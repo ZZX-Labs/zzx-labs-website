@@ -1,21 +1,23 @@
 (function(){
   "use strict";
   const W=window,D=document;
-  if(W.ZZXBitcoinTickerCharts?.__version>=2)return;
+  if(W.ZZXBitcoinTickerCharts?.__version>=4)return;
 
   const SHARED=[
-    ["ZZXHistoryClient","/__partials/widgets/_shared/zzx-history-client.js",6],
-    ["ZZXChartEngine","/__partials/widgets/_shared/zzx-chart-engine.js",4]
+    ["ZZXHistoryClient","/__partials/widgets/_shared/zzx-history-client.js",7],
+    ["ZZXChartEngine","/__partials/widgets/_shared/zzx-chart-engine.js",5]
   ];
 
   function resolved(path){return W.ZZXAPI?.url?W.ZZXAPI.url(path):path}
 
-  function loadScript(path,test){
+  function loadScript(path,test,version){
     if(test())return Promise.resolve();
 
     return new Promise((done,fail)=>{
       const src=resolved(path);
-      const target=new URL(src,location.href).href;
+      const address=new URL(src,location.href);
+      if(version)address.searchParams.set("zzxdep",String(version));
+      const target=address.href;
       const existing=[...D.scripts].find(s=>s.src===target);
 
       if(existing){
@@ -30,7 +32,10 @@
       }
 
       const s=D.createElement("script");
-      s.src=src;s.defer=true;
+      s.src=target;s.defer=true;
+      const timeout=W.setTimeout(()=>{s.remove();fail(new Error(`${path} timed out`));},12000);
+      s.addEventListener("load",()=>W.clearTimeout(timeout),{once:true});
+      s.addEventListener("error",()=>W.clearTimeout(timeout),{once:true});
       s.addEventListener("load",()=>test()?done():fail(new Error(`${path} loaded without global`)),{once:true});
       s.addEventListener("error",()=>fail(new Error(`failed to load ${path}`)),{once:true});
       (D.head||D.documentElement).appendChild(s);
@@ -41,7 +46,7 @@
     for(const [name,path,version] of SHARED){
       await loadScript(
         path,
-        ()=>Number(W[name]?.__version||0)>=Number(version||1)
+        ()=>Number(W[name]?.__version||0)>=Number(version||1),version
       );
     }
   }
@@ -119,7 +124,7 @@
   }
 
   async function refresh(root,state){
-    if(state.busy)return;
+    if(state.busy){state.queued=true;return;}
     state.busy=true;
 
     const status=root.querySelector("[data-chart-status]");
@@ -127,7 +132,10 @@
     if(button)button.disabled=true;
     if(status)status.textContent="loading history";
 
+    let requestKey;
+    const currentKey=()=>["source","timeframe","resolution","recipe"].map(name=>root.querySelector(`[data-chart-${name}]`)?.value||"").join("|");
     try{
+      requestKey=currentKey();
       const source=root.querySelector("[data-chart-source]")?.value||"global-bpi";
       const timeframe=root.querySelector("[data-chart-timeframe]")?.value||"24h";
       const resolution=root.querySelector("[data-chart-resolution]")?.value||"auto";
@@ -137,9 +145,15 @@
         source,timeframe,resolution,maxPoints:6000
       });
 
+      if(!root.isConnected||requestKey!==currentKey()){state.queued=true;return;}
+      if(!Array.isArray(data.points)||!data.points.length)throw new Error("No history samples for selected source/timeframe");
       state.source=source;
       state.recipe=recipe;
-      state.chart.setData(data.points||[],recipe);
+      // Keep the view on periodic reconciliation; reset for changed controls.
+      const preserve=state.appliedKey===requestKey;
+      state.appliedKey=requestKey;
+      state.chart.setData(data.points||[],recipe,{preserveView:preserve,followRight:true});
+      requestAnimationFrame(()=>state.chart.resize?.());
 
       if(status){
         status.textContent=`${data.points?.length||0} points · ${data.resolution||resolution} · ${recipe.label} · ${data.transport||"history"}`;
@@ -152,11 +166,13 @@
         range.textContent="—";
       }
     }catch(error){
-      if(status)status.textContent=`history error: ${String(error?.message||error)}`;
-      state.chart.setData([],state.recipes[0]);
+      if(requestKey===currentKey()&&status){
+        status.textContent=`history unavailable · ${state.chart.points?.length?"previous series retained · ":""}${String(error?.message||error)}`;
+      }
     }finally{
       state.busy=false;
       if(button)button.disabled=false;
+      if(state.queued&&root.isConnected){state.queued=false;W.setTimeout(()=>refresh(root,state),0);}
     }
   }
 
@@ -177,8 +193,10 @@
     const price=Number(detail.priceUsd);
     if(!(Number.isFinite(price)&&price>0))return;
 
-    const volume=Number(detail.volumeBtc);
-    const t=Date.now();
+    const volume=detail.volumeBtc==null?NaN:Number(detail.volumeBtc);
+    const sourceTime=detail.sourceTimestamp||detail.timestamp;
+    const t=sourceTime?new Date(sourceTime).getTime():NaN;
+    if(detail.stale||!Number.isFinite(t)||Date.now()-t>W.ZZXBitcoinTickerConstants.staleAfterMs||t>Date.now())return;
     if(t-Number(state.lastLiveAt||0)<500)return;
     state.lastLiveAt=t;
 
@@ -195,8 +213,8 @@
       close:price,
       price,
       volume_24h_btc:Number.isFinite(volume)?volume:null,
-      high_24h:Number.isFinite(Number(detail.highUsd))?Number(detail.highUsd):null,
-      low_24h:Number.isFinite(Number(detail.lowUsd))?Number(detail.lowUsd):null
+      high_24h:detail.highUsd!=null&&Number.isFinite(Number(detail.highUsd))?Number(detail.highUsd):null,
+      low_24h:detail.lowUsd!=null&&Number.isFinite(Number(detail.lowUsd))?Number(detail.lowUsd):null
     },recipe,{maxPoints:6000,followRight:true});
 
     const status=root.querySelector("[data-chart-status]");
@@ -248,23 +266,23 @@
     root.querySelector("[data-chart-refresh]")?.addEventListener("click",()=>refresh(root,state));
     root.querySelector("[data-chart-reset]")?.addEventListener("click",()=>state.chart.resetZoom());
 
-    W.addEventListener("zzx:bpi-selection",async event=>{
-      await populateSources(root);
+    const subscriptions=new AbortController();
+    W.addEventListener("zzx:bpi-selection",event=>{
       appendLiveSelection(root,state,event?.detail);
-    });
+    },{signal:subscriptions.signal});
 
     W.addEventListener("zzx:bitcoin-ticker-panel",event=>{
       if(event?.detail?.root!==root||event?.detail?.panel!=="charts"||event?.detail?.open!==true)return;
       requestAnimationFrame(()=>state.chart.resize?.());
       refresh(root,state);
-    });
+    },{signal:subscriptions.signal});
 
     // Keep Chart Lab responsive without refetching a full multi-thousand-point
     // history payload every market tick. Live ticker state updates elsewhere;
     // the historical series is reconciled on a bounded cadence only while the
     // pane is actually visible.
     async function loop(){
-      if(!root.isConnected)return;
+      if(!root.isConnected){subscriptions.abort();state.chart.destroy?.();return;}
       const panel=root.querySelector('[data-panel="charts"]');
       if(D.visibilityState!=="hidden"&&panel&&!panel.hidden){
         await refresh(root,state);
@@ -273,11 +291,13 @@
     }
     state.refreshTimer=setTimeout(loop,15000);
 
+    const initialPanel=root.querySelector('[data-panel="charts"]');
+    if(initialPanel&&!initialPanel.hidden)await refresh(root,state);
     return state;
   }
 
   W.ZZXBitcoinTickerCharts=Object.freeze({
-    __version:2,
+    __version:4,
     mount,
     refresh
   });
