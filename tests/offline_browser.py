@@ -1,106 +1,111 @@
-"""Real DOM regressions with synthetic data and external networking blocked."""
+"""Native browser regressions with intercepted assets and synthetic market data."""
 import json
+import mimetypes
 from pathlib import Path
 import sys
+from urllib.parse import unquote,urlsplit
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from tools.widgets.browser_driver import Browser
-
-BOOTSTRAP=r'''
-const assets=arguments[0],prefix=arguments[1];
-window.ZZX={PREFIX:prefix};window.__zzx_partials_ready=true;
-window.__zzxTest={errors:[],missing:new Set()};
-window.addEventListener('error',e=>window.__zzxTest.errors.push(String(e.message)));
-window.addEventListener('unhandledrejection',e=>window.__zzxTest.errors.push(String(e.reason)));
-document.head.innerHTML='<base href="https://zzx.test'+prefix+'/">';
-document.body.innerHTML='<div id="ticker-container"></div>';
-const NativeURL=window.URL;window.URL=class extends NativeURL{
-  constructor(value,base){super(value,base==='about:blank'?document.baseURI:base)}
-};
-const storage=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{
-  getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)
-}});
-assets['/bitcoin/bpi/api/latest.json']=JSON.stringify({price_usd:90000,unweighted_price_usd:90000,
-  updated_at:new Date().toISOString(),national_bpi:{US:{weighted_price_usd:90100}},global_bpi:{weighted_price_usd:90200}});
-const lookup=raw=>{const u=new URL(raw,document.baseURI);let path=u.pathname;
- if(prefix&&path.startsWith(prefix+'/'))path=path.slice(prefix.length);
- return u.origin==='https://zzx.test'?assets[path]:undefined;};
-window.fetch=async raw=>{const address=typeof raw==='string'?raw:raw.url||String(raw),body=lookup(address);
- if(body===undefined)window.__zzxTest.missing.add(address.split('?')[0]);
- return new Response(body??'Not supplied',{status:body===undefined?404:200});};
-const native=Node.prototype.appendChild;
-Node.prototype.appendChild=function(node){
- if(node.tagName==='SCRIPT'&&node.src){
-  const text=lookup(node.src),src=node.src;node.type='application/x-zzx-test';const result=native.call(this,node);
-  queueMicrotask(()=>{if(text===undefined){window.__zzxTest.missing.add(src);node.dispatchEvent(new Event('error'));return;}
-   try{(0,eval)(text+'\n//# sourceURL='+src);node.dispatchEvent(new Event('load'));}
-   catch(error){window.__zzxTest.errors.push(src+': '+error);node.dispatchEvent(new Event('error'));}});return result;
- }
- if(node.tagName==='LINK'&&node.rel==='stylesheet'){
-  const text=lookup(node.href);node.rel='zzx-test';const result=native.call(this,node);
-  if(text!==undefined){const style=document.createElement('style');style.textContent=text;native.call(this,style);
-    node.dataset.zzxLoaded='1';}
-  queueMicrotask(()=>node.dispatchEvent(new Event(text===undefined?'error':'load')));return result;
- }
- return native.call(this,node);
-};
-window.WebSocket=class{constructor(){throw new Error('offline fixture')}};
-const shim=document.createElement('script');shim.src=prefix+'/__partials/bitcoin-ticker-widget.js';document.head.appendChild(shim);
-'''
+from tools.widgets.browser_assets import AssetInterceptor
 
 SNAPSHOT=r'''
+const root=document.querySelector('[data-widget-root="bitcoin-ticker"]');
 return {result:window.ZZXWidgetsCore?.lastResults,
- errors:window.__zzxTest.errors,missing:[...window.__zzxTest.missing],
- ticker:document.querySelector('[data-btc]')?.textContent,priceUsd:window.ZZXBPISelection?.priceUsd,
+ errors:window.__zzxTestErrors||[],ticker:root?.querySelector('[data-btc]')?.textContent,
+ priceUsd:window.ZZXBPISelection?.priceUsd,
+ tickerStatus:root?.querySelector('[data-state-text]')?.textContent,
+ provider:root?.querySelector('[data-provider-detail]')?.textContent,
+ versions:{api:window.ZZXAPI?.__version,price:window.ZZXPrice?.__version},
  slots:[...document.querySelectorAll('.btc-slot')].map(s=>({id:s.dataset.widget,
-  mounted:s.querySelector('[data-widget-root]')?.dataset.zzxMounted||null})),
- hud:!!window.ZZXHUD};
+  mounted:s.querySelector('[data-widget-root]')?.dataset.zzxMounted||null})),hud:!!window.ZZXHUD};
 '''
 
 def main():
     manifest=json.loads((ROOT/'__partials/widgets/manifest.json').read_text(encoding='utf-8'))
-    enabled={r['id'] for r in manifest['widgets'] if r.get('enabled') is not False}
+    enabled={row['id'] for row in manifest['widgets'] if row.get('enabled') is not False}
     if not enabled:raise AssertionError('No enabled widgets were discovered')
     assets={}
     for base in [ROOT/'__partials',ROOT/'static/js/modules']:
         for path in base.rglob('*'):
-            if path.is_file() and path.suffix in ['.html','.css','.js','.json']:
-                assets['/'+path.relative_to(ROOT).as_posix()]=path.read_text(encoding='utf-8',errors='replace')
+            if path.is_file() and path.suffix in ['.html','.css','.js','.mjs','.json']:
+                assets['/'+path.relative_to(ROOT).as_posix()]=path.read_bytes()
+    fixtures={
+      '/bitcoin/bpi/api/latest.json':{'price_usd':90000,'unweighted_price_usd':90000,
+        'updated_at':None,'weighted_average':{'price_usd':90100,'unweighted_price_usd':90000},
+        'national_bpi':{'US':{'weighted_price_usd':90100,'unweighted_price_usd':90000}},
+        'global_bpi':{'weighted_price_usd':90200,'unweighted_price_usd':90000}},
+      '/bitcoin/bpi/api/currencies.json':{'order':['USD'],'names':{'USD':'US Dollar'}},
+      '/bitcoin/bpi/api/symbols.json':{'symbols':{'USD':'$'}},
+      '/bitcoin/bpi/api/exchange_rates.json':{'rates':{'USD':1}},
+      '/bitcoin/bpi/api/exchanges.json':{'sources':{}},
+      '/bitcoin/bpi/api/bpi_index_policy.json':{'default_country':'US'}
+    }
+    # Use a fresh source timestamp, not a future date, to test Live freshness.
+    from datetime import datetime,timezone
+    fixtures['/bitcoin/bpi/api/latest.json']['updated_at']=datetime.now(timezone.utc).isoformat()
     results=[]
     with Browser() as browser:
-        browser.cdp('Network.enable')
-        browser.cdp('Network.setBlockedURLs',{'urls':['http://*','https://*']})
         for prefix,width in [('',390),('/repo',390),('',1280),('/repo',1280)]:
-            browser.navigate('about:blank')
+            missing=set();blocked=set()
+            def handle(address):
+                parsed=urlsplit(address)
+                if parsed.hostname!='zzx.test':blocked.add(address.split('?')[0]);return None
+                path=unquote(parsed.path)
+                if prefix and path.startswith(prefix+'/'):path=path[len(prefix):]
+                if path=='/tests/hud.html':
+                    body=f'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><div id="ticker-container"></div><script src="{prefix}/__partials/bitcoin-ticker-widget.js" defer></script>'
+                    return 200,'text/html; charset=utf-8',body
+                if path in fixtures:return 200,'application/json',json.dumps(fixtures[path])
+                if path in assets:
+                    mime='text/javascript' if path.endswith(('.js','.mjs')) else mimetypes.guess_type(path)[0] or 'application/octet-stream'
+                    return 200,mime,assets[path]
+                missing.add(path);return 404,'text/plain','Not supplied in test assets'
+            initialization='''window.ZZX={PREFIX:%s};window.__zzx_partials_ready=true;
+              window.__zzxTestErrors=[];
+              addEventListener('error',event=>{if(event.message)window.__zzxTestErrors.push(event.message)});
+              addEventListener('unhandledrejection',event=>window.__zzxTestErrors.push(String(event.reason)));
+              window.WebSocket=class {constructor(){throw new Error('offline fixture')}};'''%json.dumps(prefix)
+            identifier=browser.cdp('Page.addScriptToEvaluateOnNewDocument',{'source':initialization})['identifier']
             browser.cdp('Emulation.setDeviceMetricsOverride',{'width':width,'height':844,'deviceScaleFactor':1,'mobile':width<600})
-            browser.execute(BOOTSTRAP,assets,prefix)
-            browser.wait('return (window.ZZXWidgetsCore?.lastResults?.mounted||0)>='+str(len(enabled)),60)
-            browser.wait("return document.querySelector('[data-btc]')?.textContent && document.querySelector('[data-btc]').textContent!=='—'",30)
-            result=browser.execute(SNAPSHOT)
-            assert result['hud'],result
-            assert not result['errors'],result
-            mounted={row['id'] for row in result['slots'] if row['mounted']=='1'}
-            assert enabled<=mounted,{'not_mounted':sorted(enabled-mounted),'result':result}
-            controls=browser.execute(r'''
-              const root=document.querySelector('[data-hud-root]'),handle=document.querySelector('[data-hud-handle]');
-              document.querySelector('[data-hud-mode="hidden"]').click();
-              const hide=root.dataset.hudState==='hidden'&&getComputedStyle(root).display==='none'&&getComputedStyle(handle).display!=='none';
-              document.querySelector('[data-hud-show]').click();const show=root.dataset.hudState!=='hidden';
-              document.querySelector('[data-hud-mode="ticker-only"]').click();const ticker=root.dataset.hudState==='ticker-only';
-              const leaked=[...root.querySelectorAll('.btc-slot')].some(s=>!['runtime','bitcoin-ticker'].includes(s.dataset.widget)&&getComputedStyle(s).display!=='none');
-              document.querySelector('[data-hud-mode="full"]').click();
-              const panel=root.querySelector('[data-panel="fx"]');root.querySelector('[data-open-panel="fx"]').click();const opened=!panel.hidden;
-              panel.querySelector('[data-panel-close]').click();
-              return {hide,show,ticker,full:root.dataset.hudState==='full',noLeak:!leaked,opened,closed:panel.hidden,
-               denominations:root.querySelector('[data-denom-grid]').children.length,
-               modes:[...root.querySelector('[data-source-select]').options].map(o=>o.value),
-               overflow:root.scrollWidth>root.clientWidth+1};''')
-            for key in ['hide','show','ticker','full','noLeak','opened','closed']:
-                assert controls[key],{key:controls}
-            assert controls['denominations']==8,controls
-            assert controls['modes']==['off','bpi','global-bpi'],controls
-            assert not controls['overflow'],controls
-            assert result['priceUsd']==90000,result
-            result.update(prefix=prefix,width=width,controls=controls);results.append(result)
+            with AssetInterceptor(browser,handle) as interceptor:
+                try:
+                    browser.navigate('https://zzx.test'+prefix+'/tests/hud.html')
+                    browser.wait('return !!window.ZZXWidgetsCore?.lastResults',60)
+                    browser.wait("return document.querySelector('[data-btc]')?.textContent && document.querySelector('[data-btc]').textContent!=='—'",30)
+                    result=browser.execute(SNAPSHOT)
+                    assert result['hud'],result
+                    assert not result['errors'],result
+                    mounted={row['id'] for row in result['slots'] if row['mounted']=='1'}
+                    assert enabled<=mounted,{'not_mounted':sorted(enabled-mounted),'result':result}
+                    controls=browser.execute(r'''
+                      const root=document.querySelector('[data-hud-root]'),handle=document.querySelector('[data-hud-handle]');
+                      document.querySelector('[data-hud-mode="hidden"]').click();
+                      const hide=root.dataset.hudState==='hidden'&&getComputedStyle(root).display==='none'&&getComputedStyle(handle).display!=='none';
+                      document.querySelector('[data-hud-show]').click();const show=root.dataset.hudState!=='hidden';
+                      document.querySelector('[data-hud-mode="ticker-only"]').click();const ticker=root.dataset.hudState==='ticker-only';
+                      const leaked=[...root.querySelectorAll('.btc-slot')].some(s=>!['runtime','bitcoin-ticker'].includes(s.dataset.widget)&&getComputedStyle(s).display!=='none');
+                      document.querySelector('[data-hud-mode="full"]').click();
+                      const panel=root.querySelector('[data-panel="fx"]');root.querySelector('[data-open-panel="fx"]').click();const opened=!panel.hidden;
+                      panel.querySelector('[data-panel-close]').click();
+                      return {hide,show,ticker,full:root.dataset.hudState==='full',noLeak:!leaked,opened,closed:panel.hidden,
+                       denominations:root.querySelector('[data-denom-grid]').children.length,
+                       modes:[...root.querySelector('[data-source-select]').options].map(option=>option.value),overflow:root.scrollWidth>root.clientWidth+1};''')
+                    for key in ['hide','show','ticker','full','noLeak','opened','closed']:assert controls[key],{key:controls}
+                    assert controls['denominations']==8,controls
+                    assert controls['modes']==['off','bpi','global-bpi'],controls
+                    assert not controls['overflow'],controls
+                    assert result['priceUsd']==90000,result
+                    assert not interceptor.errors,interceptor.errors
+                    result.update(prefix=prefix,width=width,controls=controls,missing=sorted(missing),blocked=sorted(blocked));results.append(result)
+                except BaseException:
+                    try:diagnostic=browser.execute(SNAPSHOT)
+                    except Exception as error:diagnostic={'snapshot_error':str(error)}
+                    diagnostic.update(prefix=prefix,width=width,missing=sorted(missing),blocked=sorted(blocked),interceptor_errors=interceptor.errors)
+                    print(json.dumps({'browser_failure':diagnostic},indent=2),flush=True)
+                    raise
+                finally:
+                    browser.cdp('Page.removeScriptToEvaluateOnNewDocument',{'identifier':identifier})
+                    browser.navigate('about:blank')
     print(json.dumps({'enabled_widget_count':len(enabled),'cases':results},indent=2))
 if __name__=='__main__':main()
