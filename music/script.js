@@ -84,9 +84,16 @@ function _isPromo(s=''){
 }
 
 /* ---------------- boot ---------------- */
-(async function boot(){
-  const root = document.querySelector('[data-mp]');
-  if (!root) return;
+const mounted = new WeakMap();
+export function mountMusicPlayer(root) {
+  if (!root) return Promise.resolve();
+  if (mounted.has(root)) return mounted.get(root);
+  const promise = boot(root);
+  mounted.set(root, promise);
+  promise.catch(() => mounted.delete(root));
+  return promise;
+}
+async function boot(root){
 
   const cfg = getCfg(root);
 
@@ -102,6 +109,8 @@ function _isPromo(s=''){
 
   // State
   let manifest = { stations: [], playlists: [] };
+  let externalTracks = [];
+  const externalKey = 'zzx:external-library';
   let queue = [];
   let cursor = -1;
   let usingStations = (cfg.startSource !== 'playlists');
@@ -157,14 +166,14 @@ function _isPromo(s=''){
         renderRadioList(R, tr.title, '—', stationHistory(tr.title));
         highlightList(R, cursor, usingStations);
         startMetaPolling(tr.title);
-        ensureMeter(audio);
+        ensureMeter(audio, root);
       } else {
         audio.src = tr.url;
         await audio.play();
 
         setPlayIcon(R, true);
         highlightList(R, cursor, usingStations);
-        ensureMeter(audio);
+        ensureMeter(audio, root);
 
         try{
           const meta = await fetchTrackMeta(tr, cfg.corsProxy);
@@ -248,20 +257,21 @@ function _isPromo(s=''){
     const stTitle = queue[0]?.title || 'Live Station';
     renderRadioList(R, stTitle, '—', stationHistory(stTitle));
     setNow(R, stTitle, 'Radio');
-    if (autoPlay || cfg.autoplay || cfg.autoplayMuted) playAt(0);
+    if (autoPlay || cfg.autoplay) playAt(0);
   }
   async function onPickMusic(autoPlay){
     setSwitch(true);
     const file = R.sel.playlists?.value; if (!file) return;
     const base = cfg.manifestUrl.replace(/\/manifest\.json$/i,'/');
-    let tracks = await loadM3U({ path:file, base, audioBase:cfg.audioBase, isStation:false });
+    let tracks = file === externalKey ? externalTracks.slice() : await loadM3U({ path:file, base, audioBase:cfg.audioBase, isStation:false });
+    if (!tracks.length) { setNow(R, 'Playlist unavailable', 'No accessible tracks'); return; }
     if (cfg.shuffle && tracks.length>1){
       for (let i=tracks.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [tracks[i],tracks[j]]=[tracks[j],tracks[i]]; }
     }
     queue = tracks; cursor = 0;
     renderPlaylist(R, queue, (i)=> playAt(i)); // ✅ fixed name
     setNow(R, queue[0]?.title || '—', 'Playlist');
-    if (autoPlay || cfg.autoplay || cfg.autoplayMuted) playAt(0);
+    if (autoPlay || cfg.autoplay) playAt(0);
   }
 
   wireControls(R, audio, cfg, { playPause, stop, prev, next, onPickStations, onPickMusic, setSwitch });
@@ -271,11 +281,39 @@ function _isPromo(s=''){
 
   setSwitch(cfg.startSource === 'playlists');
 
-  const mf = await (async ()=>{ try{ const r=await fetch(cfg.manifestUrl,{cache:'no-store'}); return r.ok? await r.json():{}; }catch{ return {}; }})();
+  const mf = await (async ()=>{ try{ const r=await fetch(cfg.manifestUrl,{cache:'default',signal:AbortSignal.timeout(10000)}); if(!r.ok) throw Error(`HTTP ${r.status}`); root.dataset.mediaStatus='online'; return await r.json(); }catch{ root.dataset.mediaStatus='offline'; return {}; }})();
   manifest.stations  = Array.isArray(mf?.stations)  ? mf.stations  : [];
   manifest.playlists = Array.isArray(mf?.playlists) ? mf.playlists : [];
   fillSelect(R.sel.stations,  manifest.stations);
   fillSelect(R.sel.playlists, manifest.playlists);
+  // Source status is independent of the playback state. Existing queue/audio
+  // remain untouched when an external catalog changes or a server disconnects.
+  const sourceStatus = document.createElement('div');
+  sourceStatus.className = 'mp-external-status small';
+  sourceStatus.setAttribute('role','status');
+  sourceStatus.textContent = 'External archive: checking';
+  root.append(sourceStatus);
+  async function connectExternal() {
+    try {
+      if (!window.ZZXWidgetSync) await import('../__partials/widgets/_shared/zzx-widget-sync.js');
+      const bus = window.ZZXWidgetSync;
+      bus.media();
+      bus.subscribe(root, snap => {
+        const entry = snap.data.media;
+        if (!entry) return;
+        const v = entry.value;
+        externalTracks = (v?.items || []).filter(x => x.collection === 'musicplayer' && /\.(mp3|ogg|wav|flac|m4a|aac|opus)(?:[?#]|$)/i.test(x.url)).map(x => ({title:x.title || x.id || 'Track',url:x.url}));
+        let opt = Array.from(R.sel.playlists.options).find(o => o.value === externalKey);
+        if (!opt && externalTracks.length) {
+          opt = new Option('External music archive', externalKey);
+          R.sel.playlists.add(opt);
+        }
+        if (opt) opt.disabled = !externalTracks.length;
+        sourceStatus.textContent = v ? `External archive: ${v.online && entry.status === 'online' ? 'online' : 'offline'} · ${externalTracks.length} tracks` : `External archive: ${entry.status}${entry.error ? ' — '+entry.error : ''}`;
+      });
+    } catch (_) { sourceStatus.textContent = 'External archive: unavailable'; }
+  }
+  void connectExternal();
 
   let mode = cfg.startSource;
   if (mode === 'auto'){
@@ -288,11 +326,13 @@ function _isPromo(s=''){
   } else if (manifest.playlists.length){
     R.sel.playlists.selectedIndex = 0; await onPickMusic(false);
   } else {
-    setNow(R, 'No playlists found', '—');
+    setNow(R, root.dataset.mediaStatus === 'offline' ? 'Media library unavailable' : 'No playlists found', '—');
   }
 
   if (cfg.autoplay && cfg.autoplayMuted && !audio.src) {
     if (mode==='stations' && manifest.stations.length) await onPickStations(true);
     else if (manifest.playlists.length) await onPickMusic(true);
   }
-})();
+ }
+const nativeRoot = document.querySelector('.page-music [data-mp]:not([data-mp-hud]), .zzx-music [data-mp]:not([data-mp-hud])');
+if (nativeRoot) mountMusicPlayer(nativeRoot).catch(error => console.warn('[MusicPlayer]', error));
