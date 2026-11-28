@@ -1,9 +1,9 @@
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXBitcoinTickerExchangeRates?.__version>=1)return;
+  if(W.ZZXBitcoinTickerExchangeRates?.__version>=2)return;
 
-  const finite=v=>{const n=Number(v);return Number.isFinite(n)?n:NaN};
+  const finite=v=>{const n=v==null||String(v).trim()===""?NaN:Number(v);return Number.isFinite(n)?n:NaN};
   const code=v=>String(v||"").trim().toUpperCase();
 
   function catalog(data){
@@ -69,7 +69,7 @@
         if(!/^[A-Z]{3}$/.test(c))continue;
 
         if(typeof row==="number"){
-          if(row>0)out.set(c,row);
+          if(Number.isFinite(row)&&row>0)out.set(c,row);
           continue;
         }
 
@@ -86,6 +86,7 @@
     parse(data?.exchange_rates);
     parse(data?.data?.rates);
     if(out.size===1)parse(data);
+    out.set("USD",1);
     return out;
   }
 
@@ -182,7 +183,7 @@
   }
 
   const api=Object.freeze({
-    __version:1,
+    __version:2,
     catalog,symbols,localRates,rate,quoteFromUsd,
     populateCurrencies,render,mount
   });
