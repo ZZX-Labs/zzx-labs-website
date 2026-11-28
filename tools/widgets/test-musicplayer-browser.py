@@ -9,14 +9,32 @@ def source(p):
     s=(ROOT/p).read_text()
     s=re.sub(r'^import\s+.*?;\s*', '',s,flags=re.M|re.S)
     return re.sub(r'\bexport\s+(?=(?:async\s+)?(?:function|const|let|class)\b)','',s)
-code='\n'.join(source(p) for p in ['music/modules/utils.js','music/modules/ui.js','music/modules/m3u.js'])
+code='\n'.join(source(p) for p in ['music/modules/utils.js','music/modules/hardware.js','music/modules/ui.js','music/modules/m3u.js'])
 code+='\nconst fetchStreamMeta=async()=>null;const fetchTrackMeta=async()=>null;\n'+source('music/script.js').replace('import.meta.url', '"https://zzx.test/music/script.js"').replace("await import('../__partials/widgets/_shared/zzx-widget-sync.js')", "Promise.resolve()")
 code+='\nwindow.testPlayer={mountMusicPlayer,parseM3U,parsePLS,loadM3U,mediaURL, state:()=>({mode,selected,queue,cursor,volume,muted,shuffle,loop,pending,subtitle,audio,localStatus,remoteStatus})};'
+def site_css():
+    """Apply the provided site cascade in-memory; no external browser navigation."""
+    master=ROOT/'static/styles.css'
+    if not master.exists(): return ''
+    def include(match):
+        path=(master.parent/match.group(1)).resolve()
+        if not path.is_file(): return ''
+        # Existing local font registry is injected separately below.
+        if path.parent.name=='fonts': return ''
+        return '@layer '+match.group(2)+'{\n'+path.read_text()+'\n}'
+    result=re.sub(r"@import\s+url\(['\"]([^'\"]+)['\"]\)\s+layer\(([^)]+)\)\s*;",include,master.read_text())
+    for family,file in [('AdultSwimFont','Adult-Swim-Font.ttf'),('IBMPlexMono','IBMPlexMono-Regular.ttf')]:
+        font=ROOT/'static/fonts'/file
+        if font.exists():
+            data=base64.b64encode(font.read_bytes()).decode()
+            result+='@font-face{font-family:'+family+';src:url(data:font/ttf;base64,'+data+') format("truetype");font-display:swap;}'
+    return result
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
     page=b.new_page(viewport={'width':1100,'height':800}); errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_content('<main class="page-music music-layout"><div class="mp-shell"><div id="native" data-mp></div></div></main><div style="width:410px">'+(ROOT/'__partials/widgets/musicplayer/widget.html').read_text()+'</div>')
     page.evaluate('document.body.classList.add("page-music")')
+    page.add_style_tag(content=site_css())
     page.add_style_tag(path=str(ROOT/'music/style.css'))
     page.add_style_tag(path=str(ROOT/'music/music-player.zzx-skin.css'))
     page.add_style_tag(content=(ROOT/'__partials/widgets/musicplayer/widget.css').read_text().split('\n',1)[1])
@@ -29,22 +47,43 @@ with sync_playwright() as p:
     }''')
     page.add_script_tag(content=code)
     page.evaluate('testPlayer.mountMusicPlayer(document.querySelector("[data-mp-hud]"))')
+    page.evaluate('document.fonts.ready')
     page.wait_for_function('testPlayer.state().queue.length===1')
     hud=page.locator('[data-mp-hud]');native=page.locator('#native')
     assert hud.locator('[data-title]').inner_text()=='Radio 1'
     assert native.locator('[data-title]').inner_text()=='Radio 1'
     assert page.evaluate('audioInstances.length')==0
     hud.locator('[data-act=play]').click();page.wait_for_function('testPlayer.state().audio?.paused===false')
-    assert native.locator('[data-act=play]').inner_text()=='⏸'
+    assert native.locator('[data-act=play]').get_attribute('aria-label')=='Pause'
     native.locator('[data-act=play]').click();assert page.evaluate('testPlayer.state().audio.paused')
     hud.locator('.mp-pl-music').select_option('test.m3u');page.wait_for_function('testPlayer.state().queue.length===2')
     assert hud.locator('.mp-list li').count()==2
+    assert hud.locator('[data-source-mode]').inner_text()=='PLAYLIST'
+    hud.locator('[data-src-toggle]').click();page.wait_for_function('testPlayer.state().mode==="stations" && testPlayer.state().queue.length===1')
+    hud.locator('.mp-preset').focus();hud.locator('.mp-preset').press('End');page.wait_for_function('testPlayer.state().selected==="radio2.m3u" && testPlayer.state().queue.length===1')
+    assert native.locator('[data-preset-readout]').inner_text()=='Radio 2'
+    knob=hud.locator('.mp-preset');knob.scroll_into_view_if_needed();bb=knob.bounding_box();x=bb['x']+bb['width']/2;y=bb['y']+bb['height']/2
+    page.mouse.move(x,y);page.mouse.down();page.mouse.move(x,y+120,steps=6)
+    assert hud.locator('[data-preset-readout]').inner_text()=='Radio 1'
+    assert page.evaluate('testPlayer.state().selected')=='radio2.m3u'
+    page.mouse.up();page.wait_for_function('testPlayer.state().selected==="radio.m3u" && testPlayer.state().queue.length===1')
+    native.locator('[data-src-toggle]').click();page.wait_for_function('testPlayer.state().mode==="playlists" && testPlayer.state().queue.length===2')
+    assert hud.locator('[data-src-toggle]').get_attribute('aria-pressed')=='false'
     assert page.evaluate('testPlayer.state().audio===null')
     hud.locator('.mp-list li').nth(1).click();page.wait_for_function('testPlayer.state().audio?.paused===false')
     assert native.locator('[data-title]').inner_text()=='Track Two'
     assert page.evaluate('audioInstances.filter(x=>!x.paused).length')==1
     page.evaluate('''()=>{const el=document.querySelector('[data-mp-hud] .mp-volume');el.value='.71';el.dispatchEvent(new Event('input'));}''')
     assert abs(float(native.locator('.mp-volume').input_value())-.71)<.001
+    assert native.locator('[data-vol-readout]').inner_text()=='71%'
+    hud.locator('.mp-volume').focus();hud.locator('.mp-volume').press('ArrowRight');assert native.locator('[data-vol-readout]').inner_text()=='72%'
+    hud.locator('.mp-volume').press('ArrowLeft')
+    assert native.locator('[data-vol-readout]').inner_text()=='71%'
+    knob=hud.locator('.mp-volume');knob.scroll_into_view_if_needed();bb=knob.bounding_box();x=bb['x']+bb['width']/2;y=bb['y']+bb['height']/2
+    page.mouse.move(x,y);page.mouse.down();page.mouse.move(x,y+28,steps=4);page.mouse.up()
+    assert native.locator('[data-vol-readout]').inner_text()=='51%'
+    hud.locator('.mp-volume').focus();hud.locator('.mp-volume').press('Home');assert native.locator('[data-vol-readout]').inner_text()=='0%'
+    page.evaluate('''()=>{const el=document.querySelector('[data-mp-hud] .mp-volume');el.value='.71';el.dispatchEvent(new Event('input'));}''')
     hud.locator('[data-act=mute]').click();assert page.evaluate('testPlayer.state().audio.muted')
     hud.locator('[data-act=loop1]').click();assert native.locator('[data-act=loop1]').get_attribute('aria-pressed')=='true'
     page.evaluate('window.oldAudio=testPlayer.state().audio;window.oldList=document.querySelector("[data-mp-hud] .mp-list");window.oldTrack=oldList.firstChild;')
@@ -61,10 +100,16 @@ with sync_playwright() as p:
     assert page.evaluate('testPlayer.mediaURL("javascript:alert(1)","https://zzx.test/")') is None
     assert page.evaluate('''async()=>{const a=await testPlayer.loadM3U({path:'https://media.test/remote.m3u',base:'https://media.test/'});return a[0].url}''')=='https://media.test/track.mp3'
     # Layout at several actual card widths; controls stay in bounds.
-    for width in [280,360,520]:
+    for width in [280,360,520,820]:
         page.evaluate('(w)=>document.querySelector(".zzx-music-hud").parentElement.style.width=w+"px"',width)
         assert hud.evaluate('(el)=>el.scrollWidth<=el.clientWidth+2'),width
         assert hud.locator('.mp-controls').evaluate('(el)=>getComputedStyle(el).flexWrap==="nowrap" && getComputedStyle(el).overflowX==="auto" && el.getBoundingClientRect().right<=el.closest("[data-mp]").getBoundingClientRect().right+2'),width
+    # Same skin and markup at matched widths; no blue-tinted surface.
+    assert native.locator('.mp-now').evaluate('(el)=>getComputedStyle(el).backgroundColor')==hud.locator('.mp-now').evaluate('(el)=>getComputedStyle(el).backgroundColor')
+    assert hud.locator('.mp-controls svg').count()==8
+    if os.environ.get('MP_SCREENSHOT'):
+        page.evaluate('document.querySelector(".zzx-music-hud").parentElement.style.width="410px"')
+        native.screenshot(path=os.environ['MP_SCREENSHOT']+'-full.png');hud.screenshot(path=os.environ['MP_SCREENSHOT']+'-hud.png')
     assert not errors,errors
     # A real Chromium audio element, with a generated two-channel WAV as a
     # deterministic network substitute. This tests decoder + analyser, not live URLs.
