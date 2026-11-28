@@ -24,6 +24,9 @@ return {result:window.ZZXWidgetsCore?.lastResults,
 def main():
     manifest=json.loads((ROOT/'__partials/widgets/manifest.json').read_text(encoding='utf-8'))
     enabled={row['id'] for row in manifest['widgets'] if row.get('enabled') is not False}
+    disabled={row['id'] for row in manifest['widgets'] if row.get('enabled') is False}
+    registry=json.loads((ROOT/'__partials/widgets/bitcoin-ticker/widget-integrations.json').read_text(encoding='utf-8'))
+    expected_switches={row['id'] for row in registry['widgets']}
     if not enabled:raise AssertionError('No enabled widgets were discovered')
     assets={}
     for base in [ROOT/'__partials',ROOT/'static/js/modules']:
@@ -32,7 +35,7 @@ def main():
                 assets['/'+path.relative_to(ROOT).as_posix()]=path.read_bytes()
     fixtures={
       '/bitcoin/bpi/api/latest.json':{'price_usd':90000,'unweighted_price_usd':90000,
-        'updated_at':None,'weighted_average':{'price_usd':90100,'unweighted_price_usd':90000},
+        'updated_at':'2099-01-01T00:00:00Z','weighted_average':{'price_usd':90100,'unweighted_price_usd':90000},
         'national_bpi':{'US':{'weighted_price_usd':90100,'unweighted_price_usd':90000}},
         'global_bpi':{'weighted_price_usd':90200,'unweighted_price_usd':90000}},
       '/bitcoin/bpi/api/currencies.json':{'order':['USD'],'names':{'USD':'US Dollar'}},
@@ -73,6 +76,25 @@ def main():
                     browser.navigate('https://zzx.test'+prefix+'/tests/hud.html')
                     browser.wait('return !!window.ZZXWidgetsCore?.lastResults',60)
                     browser.wait("return document.querySelector('[data-btc]')?.textContent && document.querySelector('[data-btc]').textContent!=='—'",30)
+                    browser.wait('return document.querySelectorAll("[data-widget-toggle]").length==='+str(len(expected_switches)),30)
+                    module_result=browser.execute(r"""
+                      const api=window.ZZXBitcoinTickerWidgetModules;
+                      const disabledIds=arguments[0];
+                      for(const id of disabledIds)api.setVisible(id,true);
+                      api.updateAll(document.querySelector('[data-widget-root="bitcoin-ticker"]'));
+                      return {switchIds:[...document.querySelectorAll('[data-widget-toggle]')].map(b=>b.dataset.widgetToggle),
+                        disabled:disabledIds.map(id=>{
+                          const slot=document.querySelector('.btc-slot[data-widget="'+id+'"]');
+                          const b=document.querySelector('[data-widget-toggle="'+id+'"]');
+                          return {id,state:api.runtimeState(id).state,hidden:getComputedStyle(slot).display==='none',
+                            unmounted:!slot.querySelector('[data-widget-root]'),buttonDisabled:b?.disabled,
+                            pressed:b?.getAttribute('aria-pressed'),label:b?.querySelector('[data-module-status]')?.textContent};
+                        })};
+                    """,sorted(disabled))
+                    assert set(module_result['switchIds'])==expected_switches,module_result
+                    for item in module_result['disabled']:
+                        assert item['state']=='off' and item['hidden'] and item['unmounted'] and item['buttonDisabled'] and item['pressed']=='false' and item['label']=='OFF',item
+                    assert not any(path.startswith('/__partials/widgets/'+id+'/') for path in missing for id in disabled),missing
                     result=browser.execute(SNAPSHOT)
                     assert result['hud'],result
                     assert not result['errors'],result
@@ -97,7 +119,7 @@ def main():
                     assert not controls['overflow'],controls
                     assert result['priceUsd']==90000,result
                     assert not interceptor.errors,interceptor.errors
-                    result.update(prefix=prefix,width=width,controls=controls,missing=sorted(missing),blocked=sorted(blocked));results.append(result)
+                    result.update(prefix=prefix,width=width,controls=controls,modules=module_result,missing=sorted(missing),blocked=sorted(blocked));results.append(result)
                 except BaseException:
                     try:diagnostic=browser.execute(SNAPSHOT)
                     except Exception as error:diagnostic={'snapshot_error':str(error)}
