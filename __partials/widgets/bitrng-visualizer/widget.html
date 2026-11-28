@@ -1,1 +1,11 @@
-<section class="btc-card zzx-expanded" data-expanded-id="bitrng-visualizer"><header><strong class="btc-card__title">BitRNG Visualizer</strong><span class="zx-status" data-zx="status" data-status="loading" role="status">Loading</span></header><canvas data-zx="canvas" aria-label="Visualization"></canvas><div class="zx-controls"><button type="button" data-zx="run">Pause</button></div><div class="zx-note" data-zx="meta"></div><div class="zx-note">Visual only; not an entropy source.</div></section>
+<section class="btc-card bitrng-viz" data-bitrng-viz aria-label="BitRNG Visualizer">
+  <header class="brv-head"><div><div class="btc-card__title">BitRNG Visualizer</div><div class="brv-caption">Web Crypto · Engine output analysis</div></div><span data-brv="status" role="status">Loading</span></header>
+  <div class="brv-controls">
+    <label>View<select data-brv="view"><option value="matrix">Bit matrix</option><option value="histogram">Byte histogram</option><option value="waveform">Byte waveform</option><option value="dice">Dice rolls</option></select></label>
+    <label>Sample interval<select data-brv="interval"><option value="0">Manual</option><option value="5000">5 sec</option><option value="30000">30 sec</option><option value="60000">60 sec</option></select></label>
+    <button type="button" data-brv="sample">New demo sample</button><button type="button" data-brv="pause" aria-pressed="false">Pause</button><button type="button" data-brv="clear">Clear</button>
+  </div>
+  <div class="brv-stage"><canvas data-brv="canvas" aria-label="Random demonstration sample plot"></canvas></div>
+  <div class="brv-metrics"><div><span>Engine / mode</span><strong data-brv="engine">—</strong></div><div><span>Sample size</span><strong data-brv="size">—</strong></div><div><span>Set bits</span><strong data-brv="ones">—</strong></div><div><span>Distinct values</span><strong data-brv="distinct">—</strong></div><div><span>Sample Shannon entropy</span><strong data-brv="shannon">—</strong></div><div><span>Generated</span><strong data-brv="time">—</strong></div></div>
+  <p class="brv-caption" data-brv="note">Independent demonstration samples; not an entropy source, security test or proof of randomness.</p>
+</section>
