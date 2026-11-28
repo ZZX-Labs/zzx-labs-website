@@ -187,6 +187,7 @@
 
     try{
       const result=await W.ZZXDifficultyProvider.load(state.core);
+      W.ZZXAudioAlert?.observe("difficulty-adjustment","remaining",result?.data?.remainingBlocks);
       render(root,result);
       state.lastGood=true;
     }catch(error){
