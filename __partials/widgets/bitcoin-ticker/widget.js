@@ -4,7 +4,7 @@
 
   function q(root,sel){return root?root.querySelector(sel):null}
   function set(root,sel,value){const el=q(root,sel);if(el)el.textContent=String(value??"—")}
-  function finite(v){const n=Number(v);return Number.isFinite(n)?n:NaN}
+  function finite(v){const n=v==null||v===""?NaN:Number(v);return Number.isFinite(n)?n:NaN}
   function positive(v){const n=finite(v);return n>0?n:NaN}
 
   function safeGet(key){try{return W.localStorage.getItem(key)}catch(_){return null}}
@@ -85,19 +85,19 @@
 
     const modules=[
       ["ZZXBitcoinTickerConstants","js/constants.js",13],
-      ["ZZXBitcoinTickerDeps","js/deps.js",10],
+      ["ZZXBitcoinTickerDeps","js/deps.js",12],
       ["ZZXBitcoinTickerFetch","js/fetch.js"],
-      ["ZZXBitcoinTickerSelection","js/selection.js",12],
-      ["ZZXBitcoinTickerUnits","js/units.js",7],
-      ["ZZXBitcoinTickerExchangeRates","js/exchange-rates.js",1],
+      ["ZZXBitcoinTickerSelection","js/selection.js",13],
+      ["ZZXBitcoinTickerUnits","js/units.js",8],
+      ["ZZXBitcoinTickerExchangeRates","js/exchange-rates.js",2],
       ["ZZXBitcoinTickerExchanges","js/exchanges.js",4],
       ["ZZXBitcoinTickerPurchasingPower","js/purchasing-power.js",2],
-      ["ZZXBitcoinTickerNationalDebts","js/national-debts.js",1],
-      ["ZZXBitcoinTickerNationalBalances","js/national-balances.js",2],
-      ["ZZXBitcoinTickerNationalTrade","js/national-trade.js",1],
+      ["ZZXBitcoinTickerNationalDebts","js/national-debts.js",2],
+      ["ZZXBitcoinTickerNationalBalances","js/national-balances.js",3],
+      ["ZZXBitcoinTickerNationalTrade","js/national-trade.js",2],
       ["ZZXBitcoinTickerPanels","js/panels.js",9],
-      ["ZZXBitcoinTickerWidgetModules","js/widget-modules.js",7],
-      ["ZZXBitcoinTickerCharts","js/charts.js",2]
+      ["ZZXBitcoinTickerWidgetModules","js/widget-modules.js",8],
+      ["ZZXBitcoinTickerCharts","js/charts.js",4]
     ];
 
     for(const [globalName,relative,minVersion] of modules){
@@ -113,6 +113,11 @@
       await new Promise((done,fail)=>{
         const s=D.createElement("script");
         s.src=src;s.defer=true;
+        const timeout=W.setTimeout(()=>{
+          s.remove();fail(new Error(`module timed out: ${relative}`));
+        },10000);
+        s.addEventListener("load",()=>W.clearTimeout(timeout),{once:true});
+        s.addEventListener("error",()=>W.clearTimeout(timeout),{once:true});
         s.addEventListener("load",done,{once:true});
         s.addEventListener(
           "error",
@@ -141,9 +146,11 @@
     const now=Date.now();
     if(!force&&state.config&&now-state.configAt<W.ZZXBitcoinTickerConstants.configTtlMs)return state.config;
 
+    // Record attempts too: an unavailable mirror must not be retried every tick.
+    state.lastStaticLatestFetchAt=now;
     const E=W.ZZXBitcoinTickerConstants.endpoints;
     const [latest,indexPolicy,exchangesData,currenciesData,ratesData,symbolsData]=await Promise.all([
-      W.ZZXBitcoinTickerFetch.json(E.latest),
+      W.ZZXBitcoinTickerFetch.json(E.latest,{optional:true}),
       W.ZZXBitcoinTickerFetch.json(E.indexPolicy,{optional:true}),
       W.ZZXBitcoinTickerFetch.json(E.exchanges,{optional:true}),
       W.ZZXBitcoinTickerFetch.json(E.currencies,{optional:true}),
@@ -155,7 +162,7 @@
     const symbols=W.ZZXBitcoinTickerExchangeRates.symbols(symbolsData||{});
     const rates=W.ZZXBitcoinTickerExchangeRates.localRates(ratesData||{});
 
-    const observed=observeLatest(latest);
+    const observed=latest ? observeLatest(latest) : (W.ZZXLiveBPI?.snapshot?.() || state.lastGoodLatest);
     state.config={latest:observed,indexPolicy:indexPolicy||{},exchangesData,currenciesData,ratesData,symbolsData,fiat,symbols,rates};
     state.configAt=now;
     if(observed){
@@ -293,17 +300,18 @@
     const C=W.ZZXBitcoinTickerConstants;
     const now=Date.now();
     const liveLatest=W.ZZXLiveBPI?.snapshot?.();
-    const liveAt=liveLatest?.updated_at?new Date(liveLatest.updated_at).getTime():NaN;
-    const liveAge=Number.isFinite(liveAt)?now-liveAt:Infinity;
+    const liveAt=liveLatest?.observed_at||liveLatest?.updated_at;
+    const liveTime=liveAt?new Date(liveAt).getTime():NaN;
+    const liveAge=Number.isFinite(liveTime)?now-liveTime:Infinity;
 
     if(liveLatest&&liveAge>=0&&liveAge<C.liveFreshMs){
       config.latest=liveLatest;
       state.lastGoodLatest=liveLatest;
       state.lastGoodLatestAt=now;
     }else if(
-      !state.lastGoodLatest ||
       now-state.lastStaticLatestFetchAt>=C.latestFallbackTtlMs
     ){
+      state.lastStaticLatestFetchAt=now;
       try{
         const staticLatest=await W.ZZXBitcoinTickerFetch.json(C.endpoints.latest);
         if(staticLatest){
@@ -334,6 +342,12 @@
 
     if(!Number.isFinite(priceQuote))throw new Error(`Invalid ${currency} conversion`);
 
+    if(!root.isConnected)return;
+    // Discard work for a selection changed while FX conversion was in flight.
+    if(currency!==(q(root,"[data-currency-select]")?.value||"USD") ||
+       sourceId!==(W.ZZXPrice?.mode?.()||W.ZZXBitcoinTickerSelection.weightingMode())){
+      state.queued=true;return;
+    }
     const symbol=config.symbols.get(currency)||`${currency} `;
 
     set(root,"[data-currency-symbol]",symbol);
@@ -355,9 +369,9 @@
 
     renderDenoms(root,priceQuote,symbol);
 
-    const sourceClock=quote.sourceTimestamp||quote.timestamp;
+    const sourceClock=quote.sourceTimestamp;
     const age=sourceClock?Date.now()-new Date(sourceClock).getTime():NaN;
-    const stale=Number.isFinite(age)&&age>W.ZZXBitcoinTickerConstants.staleAfterMs;
+    const stale=quote.stale||!Number.isFinite(age)||age<0||age>W.ZZXBitcoinTickerConstants.staleAfterMs;
 
     set(root,"[data-provider-detail]",
       `${quote.label} · ${quote.mode} · FX ${fx.provider} · 1 USD = ${format(fx.rate)} ${currency}`
@@ -378,6 +392,7 @@
       volumeBtc:quote.volumeBtc,
       timestamp:quote.timestamp,
       sourceTimestamp:quote.sourceTimestamp||null,
+      stale,
       mode:quote.mode,
       weightingMode:quote.weightingMode||"off",
       weightingApplied:!!quote.weightingApplied,
@@ -407,7 +422,7 @@
     }
 
     state.busy=true;
-    status(root,"Loading","stale");
+    if(!state.selection)status(root,"Loading","stale");
 
     state.refreshPromise=(async()=>{
       try{
@@ -432,7 +447,7 @@
   }
 
   async function boot(root,core){
-    if(!root)return;
+    if(!root||root.__zzxBitcoinTickerState)return;
 
     const state={
       core:core||W.ZZXWidgetsCore||null,
@@ -443,6 +458,14 @@
       auxBusy:false,auxQueued:null,auxAt:0,timer:null,referenceType:null
     };
     root.__zzxBitcoinTickerState=state;
+    const subscriptions=new AbortController();
+    function listen(name,handler){
+      W.addEventListener(name,handler,{signal:subscriptions.signal});
+    }
+    state.destroy=()=>{
+      subscriptions.abort();W.clearTimeout(state.timer);
+      state.queued=false;state.auxQueued=null;
+    };
 
     try{
       await ensureModules(state.core);
@@ -450,7 +473,8 @@
 
       // Start the shared 2.5 s market feed, but never make the first ticker
       // paint wait for browser/exchange fallback work.
-      W.ZZXLiveBPI.start().catch(error=>{
+      W.ZZXBitcoinTickerDeps.ensureAuxiliary();
+      W.ZZXBitcoinTickerDeps.ensureLive().then(()=>W.ZZXLiveBPI.start()).catch(error=>{
         if(!state.selection){
           set(root,"[data-provider-detail]",`live feed fallback: ${String(error?.message||error)}`);
         }
@@ -466,7 +490,7 @@
       W.ZZXBitcoinTickerNationalTrade.mount(root,state);
       W.ZZXBitcoinTickerPanels.mount(root,state);
 
-      W.addEventListener("zzx:live-bpi",event=>{
+      listen("zzx:live-bpi",event=>{
         if(event?.detail&&state.config){
           state.config.latest=event.detail;
           state.lastGoodLatest=event.detail;
@@ -476,14 +500,14 @@
         refresh(root,state,false);
       });
 
-      W.addEventListener("zzx:bpi-weighting",()=>{
+      listen("zzx:bpi-weighting",()=>{
         W.ZZXBitcoinTickerExchanges.populateSources(root,state.config||{});
         refresh(root,state,false);
       });
 
-      W.addEventListener("zzx:canonical-bitcoin-price",()=>refresh(root,state,false));
+      listen("zzx:canonical-bitcoin-price",()=>refresh(root,state,false));
 
-      W.addEventListener("zzx:bitcoin-ticker-panel",event=>{
+      listen("zzx:bitcoin-ticker-panel",event=>{
         if(event?.detail?.root!==root||event?.detail?.open!==true)return;
         refreshAux(root,state,{panel:event.detail.panel,force:false});
       });
@@ -531,8 +555,11 @@
       });
 
       async function loop(){
-        if(!root.isConnected)return;
-        await refresh(root,state,false);
+        if(!root.isConnected){state.destroy();return;}
+        if(D.visibilityState!=="hidden"){
+          await refresh(root,state,false);
+          refreshAux(root,state).catch(()=>{});
+        }
         state.timer=W.setTimeout(loop,W.ZZXBitcoinTickerConstants.refreshMs);
       }
       state.timer=W.setTimeout(loop,W.ZZXBitcoinTickerConstants.refreshMs);
