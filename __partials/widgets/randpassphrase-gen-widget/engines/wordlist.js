@@ -1,0 +1,6 @@
+// Original ZZX compound-token vocabulary, not Diceware or BIP39.
+const prefixes = 'amber ancient arctic autumn azure bright brisk bronze calm cedar clear cloud cobalt coral cosmic crimson crystal dawn deep desert distant dusky eastern ember emerald evening faint fern forest frost gentle golden granite green hidden high indigo ivory jade lunar maple misty morning mossy northern ocean olive opal pale pine quiet rapid rocky rose ruby sage silver solar spring still summer swift velvet winter'.split(' ');
+const nouns = 'anchor apple arch arrow atlas badger basin beacon birch bloom brook canyon castle cave cliff comet crane creek crown delta dune eagle elm falcon feather field finch flame flute forge fox garden glade globe grove harbor hawk heron hill island lantern leaf lotus meadow moon mountain nest oak orchard otter peak pebble pearl planet pond raven reef ridge river robin rock shell shore star'.split(' ');
+if (prefixes.length !== 64 || nouns.length !== 64 || new Set(prefixes).size !== 64 || new Set(nouns).size !== 64) throw Error('Built-in vocabulary inventory invalid');
+export const BUILTIN = Object.freeze(prefixes.flatMap(a=>nouns.map(b=>`${a}.${b}`)));
+export const BUILTIN_NAME = 'ZZX compound list';
