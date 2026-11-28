@@ -157,6 +157,9 @@
       engineSelect.appendChild(option);
     }
 
+    const countInput=q(root,'[data-bitrng-count]'), sidesInput=q(root,'[data-bitrng-sides]');
+    countInput.value=modules.preference('count','8');sidesInput.value=modules.preference('sides','20');
+    function diceFields(){q(root,'[data-bitrng-dice-config]').hidden=engineSelect.value!=='polyhedra';q(root,'[data-bitrng-custom-sides]').hidden=modeSelect.value!=='custom';}
     function syncModes(preferred) {
       const engine = modules.getEngine(engineSelect.value);
       const modes = engine?.modes?.length ? engine.modes : ["default"];
@@ -174,7 +177,7 @@
       safeSet(STORE.mode, modeSelect.value);
 
       const dice = engineSelect.value === "polyhedra";
-      formatSelect.disabled = dice;
+      formatSelect.disabled = dice;diceFields();
       setText(root, "[data-bitrng-output-kind]", dice ? "dice" : formatSelect.value);
     }
 
@@ -182,7 +185,7 @@
     engineSelect.value = engineList.some((engine) => engine.id === savedEngine) ? savedEngine : (engineList[0]?.id || "raw");
 
     const savedFormat = safeGet(STORE.format, "hex");
-    formatSelect.value = ["hex", "base64", "base32"].includes(savedFormat) ? savedFormat : "hex";
+    formatSelect.value = Array.from(formatSelect.options).some(o=>o.value===savedFormat) ? savedFormat : "hex";
 
     const savedAuto = safeGet(STORE.auto, "0");
     autoSelect.value = Array.from(autoSelect.options).some((option) => option.value === savedAuto) ? savedAuto : "0";
@@ -222,18 +225,18 @@
       const snapshot=lastResult.metadata;
       setText(root,"[data-bitrng-value]",rendered.text);
       setText(root,"[data-bitrng-output-kind]",rendered.kind);
-      setText(root,"[data-bitrng-bits]",rendered.bits?`${rendered.bits} output bits`:"8 dice rolls");
+      setText(root,"[data-bitrng-bits]",rendered.bits?`${rendered.bits} output bits`:`${lastResult.raw.rolls.length} dice rolls`);
       setText(root,"[data-bitrng-updated]",new Date(snapshot.generatedAt).toLocaleTimeString());
       setText(root,"[data-bitrng-source]",snapshot.source);
-      setText(root,"[data-bitrng-network]",contextInput&&!contextInput.checked?"Disabled":networkLabel(snapshot.network));
+      setText(root,"[data-bitrng-network]",lastResult.engine==="raw-direct"?"Not used (direct CSPRNG)":contextInput&&!contextInput.checked?"Disabled":networkLabel(snapshot.network));
       setText(root,"[data-bitrng-health]",snapshot.health);
-      setText(root,"[data-bitrng-entropy]",`${snapshot.bits} seed bits (not an entropy estimate)`);
+      setText(root,"[data-bitrng-entropy]",`${snapshot.bits} ${lastResult.engine==="raw-direct"?"random input":"seed"} bits (not an entropy estimate)`);
       setState(root,"ready","ready");note(rendered.hint);controls();
     }
     async function generate(manual=true) {
       if(running){rerun=true;return;}
       running=true;const token=++revision;wipe();setText(root,"[data-bitrng-value]","—");controls();setState(root,"running","generating");
-      const cfg={engine:engineSelect.value,mode:modeSelect.value,includeNetwork:contextInput?.checked??true};
+      const cfg={engine:engineSelect.value,mode:modeSelect.value,includeNetwork:contextInput?.checked??true,count:Number(countInput.value),sides:Number(sidesInput.value)};
       try {
         const result=await modules.generate(cfg);
         if(token!==revision||!root.isConnected){if(result.raw instanceof Uint8Array)result.raw.fill(0);return;}
@@ -244,7 +247,8 @@
     }
     function settingsChanged(){revision++;wipe();setText(root,"[data-bitrng-value]","—");controls();void generate(false);}
     engineSelect.addEventListener("change",()=>{safeSet(STORE.engine,engineSelect.value);syncModes();settingsChanged();});
-    modeSelect.addEventListener("change",()=>{safeSet(STORE.mode,modeSelect.value);settingsChanged();});
+    modeSelect.addEventListener("change",()=>{safeSet(STORE.mode,modeSelect.value);diceFields();settingsChanged();});
+    for(const [input,key] of [[countInput,"count"],[sidesInput,"sides"]])input.addEventListener("change",()=>{if(input.checkValidity()){modules.save(key,input.value);settingsChanged();}else note("Invalid dice setting.");});
     formatSelect.addEventListener("change",()=>{safeSet(STORE.format,formatSelect.value);present();});
     contextInput?.addEventListener("change",()=>{modules.save("context",contextInput.checked?"1":"0");settingsChanged();});
     autoSelect.addEventListener("change",()=>{safeSet(STORE.auto,autoSelect.value);scheduleAuto();});
