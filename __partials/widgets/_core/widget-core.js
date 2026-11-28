@@ -111,7 +111,7 @@
     const prefix =
       getPrefix();
 
-    return prefix
+    return prefix && value !== prefix && !value.startsWith(prefix + "/")
       ? prefix + value
       : value;
   }
@@ -189,7 +189,8 @@
       await fetch(
         requestURL,
         {
-          cache: "no-store"
+          cache: "no-store",
+          signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined
         }
       );
 
@@ -210,7 +211,8 @@
       await fetch(
         requestURL,
         {
-          cache: "no-store"
+          cache: "no-store",
+          signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined
         }
       );
 
@@ -539,7 +541,7 @@
     let existing =
       D.querySelector(
         selector
-      );
+      ) || Array.from(D.querySelectorAll("link[rel=stylesheet]")).find(link => absoluteURL(link.href) === source);
 
     /*
       Asset-version changed or previous request failed.
@@ -623,7 +625,7 @@
               )
             );
           },
-          1200
+          8000
         );
       });
     }
@@ -696,7 +698,7 @@
             )
           );
         },
-        1200
+        8000
       );
     });
   }
@@ -1911,6 +1913,8 @@
           ? "1"
           : "0";
 
+
+      if (!cssOK) throw new Error(`Stylesheet load failed: ${css}`);
 
       // -----------------------------------------------------------------------
       // JS
