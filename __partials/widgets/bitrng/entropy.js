@@ -44,7 +44,7 @@ function secureRandomBytes(length) {
   return out;
 }
 
-async function getNetworkContext({ fetchJSON, fetchText } = {}) {
+async function getNetworkContext({ fetchJSON, fetchText, networkContext, includeNetwork = true } = {}) {
   const result = {
     available: false,
     tipHeight: null,
@@ -53,6 +53,18 @@ async function getNetworkContext({ fetchJSON, fetchText } = {}) {
     mempoolVsize: null,
     mempoolFee: null
   };
+
+  if (!includeNetwork) return result;
+  if (networkContext !== undefined) {
+    // The HUD already acquires Bitcoin data. Never await a network request in the UI.
+    const n = networkContext || {};
+    for (const key of ["tipHeight", "mempoolCount", "mempoolVsize", "mempoolFee"]) {
+      if (Number.isSafeInteger(n[key]) && n[key] >= 0) result[key] = n[key];
+    }
+    if (typeof n.tipHash === "string" && /^[0-9a-f]{64}$/i.test(n.tipHash)) result.tipHash = n.tipHash;
+    result.available = result.tipHeight !== null || result.tipHash !== null || result.mempoolCount !== null;
+    return result;
+  }
 
   if (typeof fetchText !== "function" || typeof fetchJSON !== "function") {
     return result;
@@ -76,9 +88,9 @@ async function getNetworkContext({ fetchJSON, fetchText } = {}) {
 
   if (mempoolResult.status === "fulfilled" && mempoolResult.value && typeof mempoolResult.value === "object") {
     const m = mempoolResult.value;
-    if (Number.isFinite(Number(m.count))) result.mempoolCount = Number(m.count);
-    if (Number.isFinite(Number(m.vsize))) result.mempoolVsize = Number(m.vsize);
-    if (Number.isFinite(Number(m.total_fee))) result.mempoolFee = Number(m.total_fee);
+    if (m.count != null && Number.isSafeInteger(Number(m.count)) && Number(m.count) >= 0) result.mempoolCount = Number(m.count);
+    if (m.vsize != null && Number.isSafeInteger(Number(m.vsize)) && Number(m.vsize) >= 0) result.mempoolVsize = Number(m.vsize);
+    if (m.total_fee != null && Number.isSafeInteger(Number(m.total_fee)) && Number(m.total_fee) >= 0) result.mempoolFee = Number(m.total_fee);
   }
 
   result.available = Boolean(
@@ -92,7 +104,11 @@ async function getNetworkContext({ fetchJSON, fetchText } = {}) {
 
 export async function getEntropySnapshot(helpers = {}) {
   const random = secureRandomBytes(64); // 512 bits from browser CSPRNG
-  const network = await getNetworkContext(helpers);
+  let timer;
+  const network = await Promise.race([
+    getNetworkContext(helpers),
+    new Promise(resolve => { timer = setTimeout(() => resolve({available:false}), 1500); })
+  ]).finally(() => clearTimeout(timer));
 
   const context = JSON.stringify({
     domain: "zzx-labs.bitrng.v2",
@@ -103,17 +119,15 @@ export async function getEntropySnapshot(helpers = {}) {
 
   // Hashing the CSPRNG output together with public context gives a fixed-size,
   // domain-separated 512-bit seed. Security does not depend on the public context.
-  const entropyBytes = await sha512(concatBytes([
-    "zzx-labs.bitrng.v2|",
-    random,
-    "|",
-    context
-  ]));
+  const material = concatBytes(["zzx-labs.bitrng.v2|", random, "|", context]);
+  let entropyBytes;
+  try { entropyBytes = await sha512(material); }
+  finally { random.fill(0); material.fill(0); } // best effort; JS is not a secure erasure environment
 
   return {
     entropyBytes,
     source: "Web Crypto API",
-    health: "secure",
+    health: "CSPRNG available",
     rate: "on-demand",
     bits: 512,
     network,
