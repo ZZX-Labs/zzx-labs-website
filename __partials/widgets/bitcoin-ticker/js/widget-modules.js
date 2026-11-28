@@ -1,7 +1,7 @@
 (function(){
   "use strict";
   const W=window,D=document;
-  if(W.ZZXBitcoinTickerWidgetModules?.__version>=7)return;
+  if(W.ZZXBitcoinTickerWidgetModules?.__version>=8)return;
 
   const STORAGE="zzx.widget.bitcoin-ticker.widget-visibility.v4";
 
@@ -47,7 +47,7 @@
 
   function runtimeState(id){
     const slot=slotFor(id);
-    if(!slot)return {state:"error",slot:null,label:"slot missing"};
+    if(!slot)return {state:"unknown",slot:null,label:"slot missing"};
 
     const requested=requestedVisible(id);
     const visible=requested && slot.getAttribute("data-ticker-visible")!=="false";
@@ -59,7 +59,8 @@
       return {state:"loading",slot,label:reported||"loading"};
     }
 
-    if(/error|offline|failed|failure|stale|unavailable|warning|warn|dead|broken/.test(reported)){
+    if(/stale|warning|warn/.test(reported))return {state:"stale",slot,label:reported};
+    if(/error|offline|failed|failure|unavailable|dead|broken/.test(reported)){
       return {state:"error",slot,label:reported||"error"};
     }
 
@@ -69,10 +70,13 @@
     );
 
     if(!hasContent){
-      return {state:"error",slot,label:"widget not mounted"};
+      return {state:"loading",slot,label:"widget not mounted"};
     }
 
-    return {state:"on",slot,label:reported||"live"};
+    if(/^(ok|live|online|healthy|connected|success)$/.test(reported)){
+      return {state:"on",slot,label:reported};
+    }
+    return {state:"unknown",slot,label:reported||"mounted; provider status not reported"};
   }
 
   function setSlotVisibility(slot,visible){
@@ -177,6 +181,8 @@
     if(state==="on")return "LIVE";
     if(state==="off")return "OFF";
     if(state==="loading")return "LOADING";
+    if(state==="unknown")return "UNKNOWN";
+    if(state==="stale")return "STALE";
     return "ERROR";
   }
 
@@ -290,7 +296,7 @@
 
     const legend=D.createElement("span");
     legend.className="bitcoin-ticker__module-legend";
-    legend.textContent="green: live · red: off/error · yellow: loading/connecting/refreshing";
+    legend.textContent="green: reported live · red: off/error · yellow: loading/stale/unknown";
 
     toolbar.append(on,off,legend);
     host.appendChild(toolbar);
@@ -354,7 +360,15 @@
   async function mount(root){
     destroyMonitor(root);
 
-    const registry=await loadRegistry();
+    let registry;
+    try{registry=await loadRegistry()}catch(_){registry={widgets:[]}}
+    const widgets=new Map((registry.widgets||[]).map(item=>[item.id,item]));
+    for(const slot of D.querySelectorAll('.btc-slot[data-widget], [data-widget-slot]')){
+      const id=slot.getAttribute("data-widget")||slot.getAttribute("data-widget-slot");
+      if(!id||id==="bitcoin-ticker"||id==="runtime"||widgets.has(id))continue;
+      widgets.set(id,{id,label:slot.querySelector('.btc-card__title, h2, h3')?.textContent?.trim()||id,group:"Additional Widgets"});
+    }
+    registry={...registry,widgets:[...widgets.values()]};
     applyStoredVisibility(registry);
     render(root,registry);
 
@@ -425,7 +439,7 @@
   }
 
   const api=Object.freeze({
-    __version:7,
+    __version:8,
     mount,
     setVisible,
     visible,
