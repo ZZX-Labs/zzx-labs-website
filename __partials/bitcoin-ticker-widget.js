@@ -1,176 +1,100 @@
 // __partials/bitcoin-ticker-widget.js
-// DROP-IN REPLACEMENT
-//
-// Purpose (and ONLY purpose):
-// - Ensure the HUD boots via /static/js/modules/ticker-loader.js (prefix-aware)
-// - Ensure the ticker NEVER renders “raw/unstyled” by FORCE-injecting required CSS primitives
-// - Do NOT load runtime.js directly
-//
-// NOTES (critical fixes, no new architecture):
-// - NORMALIZE PREFIX: never allow "." or "./" (those create ./__partials/... 404s in Core)
-// - KEEP CSS injection first (prevents “raw ticker” flashes)
-// - KEEP idempotency
-//
-// FIX (your instability case):
-// - Ensure ticker-loader boots even if partials events never fire
-// - Still safe/idempotent if it *does* fire later
-
+// CSS-first compatibility shim. ticker-loader.js remains the HUD orchestrator.
 (function () {
-  "use strict";
+  'use strict';
+  const W=window,D=document;
+  const report=error=>console.error('[ticker shim]',error);
+  if(W.ZZXTickerShim?.__version>=2){W.ZZXTickerShim.start().catch(report);return;}
 
-  const W = window;
-  const D = document;
+  const assets=new Map();
+  let pending=null;
 
-  // Prevent duplicate injection across reinjections / partial reloads
-  if (W.__ZZX_PARTIAL_TICKER_SHIM_BOOTED) return;
-  W.__ZZX_PARTIAL_TICKER_SHIM_BOOTED = true;
-
-  // ----------------------------
-  // Versioning (optional)
-  // ----------------------------
-  function assetVersion() {
-    const el = D.querySelector('meta[name="asset-version"]');
-    const v = el ? (el.getAttribute("content") || "").trim() : "";
-    return v;
-  }
-
-  function withV(href) {
-    const v = assetVersion();
-    if (!v) return href;
-    try {
-      const u = new URL(href, location.href);
-      if (!u.searchParams.has("v")) u.searchParams.set("v", v);
-      return u.href;
-    } catch (_) {
-      return href;
-    }
-  }
-
-  // ----------------------------
-  // Prefix + join (NO ../ ever)
-  // ----------------------------
-  function getPrefix() {
-    // Prefer already-established prefix
-    let p = W.ZZX?.PREFIX;
-    if (typeof p === "string") p = p.trim();
-
-    // Fall back to html attribute if needed
-    if (!p) {
-      const htmlPrefix = D.documentElement?.getAttribute("data-zzx-prefix");
-      if (typeof htmlPrefix === "string") p = htmlPrefix.trim();
-    }
-
-    // CRITICAL: never allow "." or "./" (it generates ./__partials/... paths)
-    if (p === "." || p === "./") p = "";
-
-    // Remove trailing slashes
-    p = String(p || "").replace(/\/+$/g, "");
-
-    // Persist normalized prefix so everyone agrees
-    W.ZZX = Object.assign({}, W.ZZX || {}, { PREFIX: p });
-
+  function getPrefix(){
+    const clean=value=>typeof value==='string'?value.trim():'';
+    let p=clean(W.ZZX?.PREFIX);
+    if(!p||['.','./','/'].includes(p))p=clean(D.documentElement?.getAttribute('data-zzx-prefix'));
+    if(['.','./','/'].includes(p))p='';
+    p=p.replace(/\/+$/,'');
+    W.ZZX=Object.assign({},W.ZZX||{},{PREFIX:p});
     return p;
   }
-
-  function join(prefix, path) {
-    if (!path) return path;
-    const s = String(path);
-
-    // absolute URL
-    if (/^https?:\/\//i.test(s)) return s;
-
-    // must be absolute-path to be prefix-joined
-    if (!s.startsWith("/")) return s;
-
-    const p = String(prefix || "").replace(/\/+$/, "");
-    if (!p || p === "." || p === "/") return s;
-
-    return p + s;
+  function url(path,prefix){
+    const target=new URL(prefix+path,W.location.href);
+    const version=D.querySelector('meta[name="asset-version"]')?.getAttribute('content')?.trim();
+    if(version&&!target.searchParams.has('v'))target.searchParams.set('v',version);
+    return target.href;
   }
-
-  // ----------------------------
-  // Idempotent CSS loader (critical to prevent raw ticker)
-  // ----------------------------
-  function cssKey(href) {
-    try {
-      return btoa(unescape(encodeURIComponent(href))).replace(/=+$/g, "");
-    } catch (_) {
-      return String(href).replace(/[^a-z0-9_-]/gi, "_");
-    }
+  function controller(){
+    if(typeof W.ZZXTickerLoader?.boot==='function')return W.ZZXTickerLoader;
+    if(typeof W.ZZXWidgetsCore?.boot==='function')return W.ZZXWidgetsCore;
+    return null;
   }
-
-  function ensureCSSOnce(href) {
-    const h = withV(href);
-    const key = "zzxcss:" + cssKey(h);
-    if (D.querySelector(`link[data-zzx-css="${key}"]`)) return;
-
-    const l = D.createElement("link");
-    l.rel = "stylesheet";
-    l.href = h;
-    l.setAttribute("data-zzx-css", key);
-    (D.head || D.documentElement).appendChild(l);
+  function stylesheetReady(node){
+    if(node?.dataset.zzxLoaded==='1')return true;
+    try{return !!node?.sheet;}catch(_){return false;}
   }
-
-  function ensurePrimitivesCSS() {
-    const prefix = getPrefix();
-
-    // REQUIRED primitives (btc-card, btc-rail, ticker-only rules, handle rules)
-    const wrapperCSS = join(prefix, "/__partials/bitcoin-ticker-widget.css");
-
-    // Optional: ticker widget styling itself
-    const tickerCSS = join(prefix, "/__partials/widgets/bitcoin-ticker/widget.css");
-
-    ensureCSSOnce(wrapperCSS);
-    ensureCSSOnce(tickerCSS);
+  function loadAsset(target,css){
+    if(!css&&controller())return Promise.resolve();
+    if(assets.has(target))return assets.get(target);
+    const candidates=css?D.querySelectorAll('link[rel="stylesheet"]'):D.scripts;
+    let node=[...candidates].find(el=>(css?el.href:el.src)===target);
+    if(node?.dataset.zzxFailed==='1'){node.remove();node=null;}
+    if(css&&stylesheetReady(node))return Promise.resolve();
+    const request=new Promise((resolve,reject)=>{
+      const created=!node;
+      node ||=D.createElement(css?'link':'script');
+      let timer,settled=false;
+      const finish=ok=>{
+        if(settled)return;
+        settled=true;W.clearTimeout(timer);
+        node.removeEventListener('load',loaded);
+        node.removeEventListener('error',failed);
+        node.dataset.zzxLoaded=ok?'1':'0';
+        node.dataset.zzxFailed=ok?'0':'1';
+        if(ok){resolve();return;}
+        if(created)node.remove();
+        reject(new Error(`Unable to initialize ${target}`));
+      };
+      const loaded=()=>finish(css?stylesheetReady(node):!!controller());
+      const failed=()=>finish(false);
+      node.addEventListener('load',loaded,{once:true});
+      node.addEventListener('error',failed,{once:true});
+      timer=W.setTimeout(()=>finish(css?stylesheetReady(node):!!controller()),12000);
+      if(created){
+        if(css){node.rel='stylesheet';node.href=target;}
+        else{node.src=target;node.async=false;node.dataset.zzxTickerLoader='1';}
+        (D.head||D.documentElement).appendChild(node);
+      }
+    });
+    assets.set(target,request);
+    const clear=()=>{if(assets.get(target)===request)assets.delete(target);};
+    request.then(clear,clear);
+    return request;
   }
-
-  // ----------------------------
-  // Idempotent JS loader for ticker-loader
-  // ----------------------------
-  function ensureTickerLoader() {
-    // ticker-loader.js is the single source of truth now
-    if (D.querySelector('script[data-zzx-ticker-loader="1"]')) return;
-
-    const src = withV(join(getPrefix(), "/static/js/modules/ticker-loader.js"));
-
-    const s = D.createElement("script");
-    s.src = src;
-    s.defer = true;
-    s.setAttribute("data-zzx-ticker-loader", "1");
-    (D.head || D.documentElement).appendChild(s);
+  function start(){
+    if(pending)return pending;
+    const operation=(async()=>{
+      const prefix=getPrefix();
+      // Start both CSS requests together, then wait before injecting the loader.
+      await Promise.all([
+        loadAsset(url('/__partials/bitcoin-ticker-widget.css',prefix),true),
+        loadAsset(url('/__partials/widgets/bitcoin-ticker/widget.css',prefix),true)
+      ]);
+      await loadAsset(url('/static/js/modules/ticker-loader.js',prefix),false);
+      return await controller().boot();
+    })();
+    pending=operation;
+    const clear=()=>{if(pending===operation)pending=null;};
+    operation.then(clear,clear);
+    return operation;
   }
-
-  // ----------------------------
-  // Boot
-  // ----------------------------
-  function boot() {
-    // 1) CSS first — prevents “raw ticker”
-    ensurePrimitivesCSS();
-
-    // 2) Orchestrator
-    ensureTickerLoader();
-  }
-
-  let done = false;
-  function finish() {
-    if (done) return;
-    done = true;
-    boot();
-  }
-
-  // Always boot on DOM readiness (covers pages where partials events never fire)
-  if (D.readyState === "loading") {
-    D.addEventListener("DOMContentLoaded", finish, { once: true });
-  } else {
-    finish();
-  }
-
-  // Also boot when partials-ready fires (covers pages that inject header/footer after)
-  W.addEventListener("zzx:partials-ready", finish, { once: true });
-  W.addEventListener("zzx:partials:ready", finish, { once: true });
-
-  // If prefix already known, normalize immediately (prevents "." / "./" bugs)
-  if (W.ZZX && typeof W.ZZX.PREFIX === "string") {
-    getPrefix();
-  }
+  function run(){start().catch(report);}
+  W.ZZXTickerShim=Object.freeze({__version:2,start});
+  // Preserve the old installation marker without treating it as load success.
+  W.__ZZX_PARTIAL_TICKER_SHIM_BOOTED=true;
+  getPrefix();
+  if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',run,{once:true});
+  else run();
+  W.addEventListener('zzx:partials-ready',run);
+  W.addEventListener('zzx:partials:ready',run);
 })();
