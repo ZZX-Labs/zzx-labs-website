@@ -184,6 +184,7 @@
       state.items=(result.items || []).sort((a,b)=>(b.ts || 0)-(a.ts || 0));
       state.route=result.route || "direct";
       state.updatedAt=Date.now();
+      W.ZZXAudioAlert?.observe("btc-news",String(source.id),JSON.stringify(state.items.slice(0,10).map(x=>x.id||x.url)),"notification","Bitcoin news feed updated");
 
       render(root,state);
       status(root,"live","ok");
