@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Chromium chat UI with intercepted inference and speech APIs; local bridge tests."""
+import importlib.util,json,os,pathlib,posixpath,re,shutil
+from playwright.sync_api import sync_playwright
+ROOT=pathlib.Path(__file__).resolve().parents[2]; P='__partials/widgets/aipdabe/'; W=ROOT/P
+spec=importlib.util.spec_from_file_location('bridge',ROOT/'tools/widgets/aipdabe-local-bridge.py');bridge=importlib.util.module_from_spec(spec);spec.loader.exec_module(bridge)
+import io
+origin='http://127.0.0.1:8000'; requests=[]
+app=bridge.create_app(['test-model'],origin,lambda v: requests.append(v) or 'Test reply');payload={'agent':'aipdabe','messages':[{'role':'user','content':'Test'}]}
+def call(data=payload,source=origin,method='POST'):
+ raw=json.dumps(data).encode();result={}
+ def start(status,headers):result.update(status=int(status.split()[0]),headers=dict(headers))
+ result['body']=b''.join(app({'PATH_INFO':'/api/aipdabe','HTTP_ORIGIN':source,'HTTP_HOST':'127.0.0.1:8768','REQUEST_METHOD':method,'CONTENT_TYPE':'application/json','CONTENT_LENGTH':str(len(raw)),'wsgi.input':io.BytesIO(raw)},start));return result
+assert call(source='https://other.invalid')['status']==403
+assert call({**payload,'model':'other'})['status']==400
+assert call({**payload,'messages':[{'role':'system','content':'bad'}]})['status']==400
+r=call();assert r['status']==200 and json.loads(r['body'])['reply']=='Test reply' and requests[0]['model']=='test-model' and r['headers']['Cache-Control']=='no-store'
+assert call(method='OPTIONS')['status']==204
+assert call({**payload,'agent':'bean'})['status']==400
+try:
+ bridge.create_app(['test-model'],'https://public.invalid')
+except ValueError:pass
+else:raise AssertionError('nonloopback origin accepted')
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path=os.getenv('CHROMIUM') or shutil.which('chromium'),args=['--no-sandbox','--disable-dev-shm-usage']);page=b.new_page(viewport={'width':1000,'height':1400},accept_downloads=True);errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.set_default_timeout(5000)
+ page.set_content('<body style="background:#101010;margin:10px"><div id="slot" style="width:480px;margin:auto">'+(W/'widget.html').read_text()+'</div>');page.add_style_tag(path=str(W/'widget.css'))
+ page.evaluate('''()=>{window.calls=[];window.fail=false;window.slow=false;window.legacy=false;window.bad=false;window.other=false;window.speechLog=[];window.fixture={fetch:async(u,o)=>{const url=new URL(u);calls.push({url:url.href,body:o.body?JSON.parse(o.body):null});if(url.pathname.endsWith('widget-sources.json'))return new Response(JSON.stringify({agents:{"aipdabe":legacy?'/api/aipdabe':{endpoint:other?'/api/other':'/api/aipdabe',models:['model-a','model-b']}}}));if(slow)await new Promise(r=>setTimeout(r,150));if(fail)return new Response('',{status:503});return new Response(JSON.stringify(bad?{reply:42}:legacy?{reply:'Legacy reply only'}:{reply:'Fixture reply <script>bad()</script>',sources:[{url:'https://example.invalid/report',title:'Fixture source',publisher:'Test publisher',excerpt:'<script>literal</script>'},{url:'https://example.invalid/report',title:'Duplicate'},{url:'javascript:alert(1)'},{url:'https://user:pass@example.invalid/'}]}));},speechSynthesis:{speaking:false,pending:false,getVoices:()=>[{name:'Local voice',lang:'en-US',localService:true,voiceURI:'local'},{name:'Cloud voice',lang:'en-US',localService:false,voiceURI:'remote'}],addEventListener(){},speak(u){speechLog.push([u.voice.name,u.rate,u.pitch,u.volume]);this.speaking=true;window.lastU=u;},cancel(){this.speaking=false;}},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},SpeechRecognition:class{start(){window.lastR=this;}abort(){window.abortedSpeech=true;}},addEventListener:window.addEventListener.bind(window)};}''')
+ urls={}
+ def module(name):
+  if name not in urls:
+   src=(ROOT/name).read_text();src=re.sub(r'(from\s*["\'])(\.[^"\']+)(["\'])',lambda m:m[1]+module(posixpath.normpath(posixpath.join(posixpath.dirname(name),m[2])))+m[3],src)
+   urls[name]=page.evaluate('s=>URL.createObjectURL(new Blob([s],{type:"text/javascript"}))',src)
+  return urls[name]
+ page.evaluate('''async u=>{const m=await import(u);window.ctrl=m.mountAipdabe(document.querySelector('.zzx-aipdabe'),new URL('https://fixture.invalid/__partials/widgets/aipdabe/'),fixture);}''',module(P+'controller.js'))
+ q=lambda k:page.locator('[data-aipdabe='+k+']');wait=lambda s:page.wait_for_function('(s)=>document.querySelector("[data-aipdabe=state]").textContent===s',arg=s)
+ assert page.evaluate('calls.length')==0 and q('send').is_disabled() and q('mic').is_disabled();q('connect').click();wait('CONFIGURED')
+ page.locator('.zzx-aipdabe > details summary').click();page.locator('[data-select=model]').select_option(label='model-b');page.locator('[data-select=context]').select_option(label='1')
+ q('input').fill('First');q('send').click();wait('REPLIED');assert q('turns').inner_text()=='1 turn' and q('chat').locator('script').count()==0 and page.evaluate('calls.at(-1).body.model')=='model-b' and page.evaluate('calls.at(-1).body.agent')=='aipdabe'
+ assert q('chat').locator('a').count()==1 and q('chat').locator('a').get_attribute('href')=='https://example.invalid/report';assert q('chat').locator('summary').inner_text()=='1 backend-supplied reference(s) — unverified';q('input').fill('Second');q('input').press('Control+Enter');wait('REPLIED');assert page.evaluate('calls.at(-1).body.messages.length')==3;assert page.evaluate('calls.at(-1).body.messages.every(m=>Object.keys(m).sort().join()==="content,role")')
+ q('input').fill('Third');page.evaluate('fail=true');q('send').click();wait('ERROR');assert q('input').input_value()=='Third' and q('turns').inner_text()=='2 turns';page.evaluate('fail=false;bad=true');q('send').click();wait('ERROR');assert q('turns').inner_text()=='2 turns';page.evaluate('bad=false;slow=true');q('send').click();q('cancel').click();wait('CANCELLED');page.wait_for_timeout(250);assert q('turns').inner_text()=='2 turns' and q('input').input_value()=='Third'
+ page.evaluate('slow=false');q('send').click();wait('REPLIED');assert q('turns').inner_text()=='3 turns';assert page.evaluate('calls.at(-1).body.messages.map(x=>x.content)[0]')=='Second'
+ d=page.locator('[data-knob=rate]');d.focus();d.press('ArrowRight');assert page.locator('[data-read=rate]').inner_text()=='1.25';box=d.bounding_box();x=box['x']+box['width']/2;y=box['y']+box['height']/2;page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+30,y-30,steps=5);page.mouse.up();assert float(page.locator('[data-read=rate]').inner_text())>1.25
+ q('speak').click();assert page.evaluate('speechLog.at(-1)[0]')=='Local voice';q('stop').click();q('remote').check();page.locator('[data-select=voice]').select_option(label='Cloud voice (en-US) / remote');q('speak').click();assert page.evaluate('speechLog.at(-1)[0]')=='Cloud voice';q('stop').click();q('remote').uncheck();assert page.locator('[data-select=voice] option').count()==1
+ q('consent').check();q('mic').click();page.evaluate('''()=>{const x=[{transcript:'Dictated test'}];x.isFinal=true;lastR.onresult({results:[x]});lastR.onend();}''');assert q('input').input_value()=='Dictated test';assert q('turns').inner_text()=='3 turns';q('mic').click();page.locator('#slot').evaluate('e=>e.hidden=true');page.wait_for_timeout(100);assert page.evaluate('abortedSpeech');page.locator('#slot').evaluate('e=>e.hidden=false')
+ with page.expect_download() as dl:q('export').click()
+ export=json.loads(pathlib.Path(dl.value.path()).read_text());assert export['agent']=='aipdabe' and len(export['messages'])==6 and dl.value.suggested_filename=='aipdabe-conversation.json' and len(export['messages'][1]['sources'])==1
+ page.evaluate('legacy=true');q('connect').click();wait('CONFIGURED');assert page.locator('[data-knob=model]').is_disabled();q('send').click();wait('REPLIED');assert not page.evaluate('"model" in calls.at(-1).body');assert q('chat').locator('summary').last.inner_text()=='No source references supplied';page.evaluate('legacy=false;other=true');q('connect').click();wait('CONFIGURED');assert q('turns').inner_text()=='0 turns' and 'Provider changed' in q('status').inner_text();q('clear').click();assert q('turns').inner_text()=='0 turns' and q('input').input_value()==''
+ page.locator('.zzx-aipdabe > details summary').click();
+ for width in (280,360,520,960):
+  page.locator('#slot').evaluate('(e,w)=>e.style.width=w+"px"',width);assert page.locator('.zzx-aipdabe').evaluate('e=>e.scrollWidth<=e.clientWidth+2'),width
+ page.locator('#slot').evaluate('e=>e.style.width="480px"');q('input').fill('TEST FIXTURE: Explain Bitcoin block headers.');q('send').click();wait('REPLIED')
+ if os.getenv('AIPDABE_SCREENSHOT'):
+  q('chat').locator('summary').last.click();page.locator('.zzx-aipdabe').screenshot(path=os.environ['AIPDABE_SCREENSHOT'])
+ # Exercise the blockchain explorer independently of chat.
+ page.evaluate(r"""async u=>{const m=await import(u),id='a'.repeat(64),b='b'.repeat(64);const t={txid:id,vin:[{txid:b,vout:0,prevout:{value:100}}],vout:[{value:90}],fee:10,weight:401,status:{confirmed:false}};const check=(ok,msg)=>{if(!ok)throw Error(msg)};const rejects=(f,msg)=>{let rejected=false;try{f()}catch(e){rejected=true}check(rejected,msg)};check(m.tx(t,id).fee===10,'fee');check(m.tx({...t,vin:[{txid:b,vout:0,prevout:null}]},id).fee===null,'missing input');check(m.tx({...t,vin:[{is_coinbase:true}],fee:0},id).fee===null,'coinbase');check(m.tx({...t,vin:[{txid:b,vout:0,prevout:{value:90}}],fee:0},id).fee===0,'zero fee');rejects(()=>m.tx({...t,fee:11},id),'fee mismatch');rejects(()=>m.tx({...t,vout:[{value:1.5}]},id),'fractional sats');rejects(()=>m.tx({...t,vout:[{value:2100000000000001}]},id),'maximum supply');rejects(()=>m.query('outpoint',id+':4294967296'),'outpoint range');check(m.outspend({spent:false}).spent===false,'unspent');rejects(()=>m.block({id,height:2,tx_count:1,size:1,weight:4,timestamp:1,merkle_root:b},id,1),'height mismatch');rejects(()=>m.endpoint('javascript:alert(1)','https://fixture.invalid/'),'unsafe endpoint');}""",module(P+'engines/bitcoin.js'))
+ page.evaluate(r"""()=>{const old=fixture.fetch;window.exCalls=[];window.txA='a'.repeat(64);window.txB='b'.repeat(64);window.blk='c'.repeat(64);window.badTx=false;window.exFail=false;window.exSlow=false;const st={confirmed:true,block_height:100,block_hash:blk};const t={txid:txA,vin:[{txid:txB,vout:0,prevout:{value:1200,scriptpubkey_address:'fixture-input'}}],vout:[{value:1000,scriptpubkey_address:'fixture-output'},{value:100}],fee:100,weight:401,status:st};fixture.fetch=async(u,o)=>{const url=new URL(u);if(url.pathname.endsWith('widget-sources.json'))return new Response(JSON.stringify({agents:{aipdabe:'/api/aipdabe'},explorers:{aipdabe:'/esplora'}}));if(url.hostname==='mempool.space'||url.pathname.startsWith('/esplora/')){exCalls.push(url.href);if(exSlow)await new Promise(r=>setTimeout(r,200));if(exFail)return new Response('',{status:503});if(url.pathname.includes('/outspend/'))return new Response(JSON.stringify({spent:true,txid:txB,vin:0,status:st}));if(url.pathname.includes('/block-height/'))return new Response(blk);if(url.pathname.includes('/block/'))return new Response(JSON.stringify({id:blk,height:100,tx_count:5,size:800,weight:3000,timestamp:1234567890,previousblockhash:txB,merkle_root:txA}));if(url.pathname.endsWith('/mempool'))return new Response(JSON.stringify({count:0,vsize:0,total_fee:0}));return new Response(JSON.stringify({...t,txid:badTx?txB:url.pathname.endsWith(txB)?txB:txA}));}return old(u,o);};}""")
+ x=lambda k:page.locator('[data-btc='+k+']')
+ def acquired():page.wait_for_function('document.querySelector("[data-btc=status]").textContent.startsWith("Snapshot acquired")')
+ x('query').fill('invalid');x('lookup').click();page.wait_for_function('document.querySelector("[data-btc=status]").textContent.includes("Invalid hash")');assert page.evaluate('exCalls.length')==0
+ x('query').fill('a'*64);x('lookup').click();acquired();assert 'Calculated fee (sat)\n100' in x('readout').inner_text();assert 'Virtual size (vB)\n101' in x('readout').inner_text()
+ with page.expect_download() as dl:x('save').click()
+ snap=json.loads(pathlib.Path(dl.value.path()).read_text());assert snap['data']['fee']==100 and snap['data']['totalIn']==1200 and snap['data']['totalOut']==1100
+ q('input').fill('existing draft');x('context').click();assert q('input').input_value()=='existing draft';q('input').fill('');before=page.evaluate('calls.length');x('context').click();assert 'provider-reported Bitcoin snapshot' in q('input').input_value() and page.evaluate('calls.length')==before
+ x('readout').get_by_role('button',name='Check output spend').first.click();acquired();assert 'Spending transaction\n'+'b'*64 in x('readout').inner_text() and 'Parent transaction\n'+'a'*64 in x('readout').inner_text()
+ x('readout').get_by_role('button',name='Open spending transaction').click();acquired();assert 'TXID\n'+'b'*64 in x('readout').inner_text()
+ x('mode-select').select_option('1');x('query').fill('100');x('lookup').click();acquired();assert 'height\n100' in x('readout').inner_text();x('mode-select').select_option('2');x('query').fill('c'*64);x('lookup').click();acquired();assert 'merkleRoot' in x('readout').inner_text()
+ x('mode-select').select_option('4');x('lookup').click();acquired();assert 'Transactions\n0' in x('readout').inner_text() and 'Aggregate fee / vB\nNot reported' in x('readout').inner_text()
+ x('configure').click();page.wait_for_function('document.querySelector("[data-btc=status]").textContent.startsWith("Configured endpoint loaded")');x('lookup').click();acquired();assert '/esplora/mempool' in page.evaluate('exCalls.at(-1)')
+ page.evaluate('exFail=true');x('lookup').click();page.wait_for_function('document.querySelector("[data-btc=status]").textContent.includes("HTTP 503")');assert 'Transactions\n0' in x('readout').inner_text();page.evaluate('exFail=false;badTx=true');x('mode-select').select_option('0');x('query').fill('a'*64);x('lookup').click();page.wait_for_function('document.querySelector("[data-btc=status]").textContent.includes("identity mismatch")');assert 'Transactions\n0' in x('readout').inner_text()
+ page.evaluate('badTx=false;exSlow=true');x('lookup').click();x('cancel').click();page.wait_for_timeout(300);assert 'Transactions\n0' in x('readout').inner_text();page.evaluate('exSlow=false');x('lookup').click();acquired();q('input').fill('');
+ if os.getenv('AIPDABE_SCREENSHOT'):page.locator('.zzx-aipdabe').screenshot(path=os.environ['AIPDABE_SCREENSHOT'])
+ for width in (280,360,520,960):
+  page.locator('#slot').evaluate('(e,w)=>e.style.width=w+"px"',width);assert page.locator('.zzx-aipdabe').evaluate('e=>e.scrollWidth<=e.clientWidth+2'),width
+ print('PASS: Bitcoin tx, outpoint, block height/hash, mempool, validation, configurable provider, context insertion, export, cancellation, responsive')
+ page.evaluate('ctrl.destroy()');assert not errors,errors;b.close();print('PASS: chat bridge, context, speech fixtures, export and responsive layout')
