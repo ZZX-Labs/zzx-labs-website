@@ -245,3 +245,12 @@
     transition:none;
   }
 }
+
+/* Preserve existing styles; adapt to actual card width, not only viewport. */
+.bitrng {container-type:inline-size;box-sizing:border-box;}
+.bitrng__context {display:flex;align-items:center;gap:.5rem;font-size:.76rem;color:var(--bitrng-muted);}
+.bitrng__context input {accent-color:var(--bitrng-green);flex:none;}
+.bitrng__metric strong {white-space:normal;overflow-wrap:anywhere;}
+.bitrng__actions button {min-height:36px;}
+@container (max-width:650px){.bitrng__controls,.bitrng__meta{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@container (max-width:330px){.bitrng__controls,.bitrng__meta{grid-template-columns:minmax(0,1fr);}.bitrng__header{flex-direction:column;}.bitrng__actions button{flex:1 1 auto;}}
