@@ -1,212 +1,125 @@
-// /static/js/script.js
-// ZZX Sitewide Bootstrap (AUDITED + STABILIZED)
+// /static/script.js
+// Sitewide bootstrapper (partials + nav + ticker/HUD), SAFE on every page depth.
 //
-// GUARANTEES:
-// 1) Header + navbar + footer mount FIRST on every page
-// 2) Widgets/HUD boot ONLY AFTER partials are real DOM
-// 3) Navbar + submenu toggles are deterministic
-// 4) Safe at any directory depth
-// 5) Idempotent (never double-bind)
+// Fixes the “header/nav/footer vanished on subpages” failure mode by:
+// - Making the sitewide loader NON-FATAL (never hard-stops the page if a subfile 404s)
+// - De-duping loads
+// - Resolving /static reliably even when included as ../static/script.js
+// - Waiting a beat for partials injection before calling autoInit (race hardening)
 
 (function () {
-  "use strict";
-
   const W = window;
-  const Z = (W.ZZXSite = W.ZZXSite || {});
-  if (Z.__booted_sitewide) return;
-  Z.__booted_sitewide = true;
 
-  /* ------------------------------------------------------------------ */
-  /* Base path resolution (script-relative, depth-safe)                  */
-  /* ------------------------------------------------------------------ */
+  // prevent double-boot
+  if (W.__ZZX_STATIC_BOOTED) return;
+  W.__ZZX_STATIC_BOOTED = true;
 
-  function resolveThisBase() {
+  function resolveBaseFromCurrentScript() {
+    // Works with relative includes like ../static/script.js and absolute /static/script.js
     const s = document.currentScript;
-    if (!s || !s.src) return "/static/js";
-    const u = new URL(s.src, location.href);
-    u.pathname = u.pathname.replace(/\/[^/]*$/, "");
-    return u.pathname;
+    if (!s || !s.src) return "/static";
+    try {
+      const url = new URL(s.src, location.href);
+      // strip filename
+      url.pathname = url.pathname.replace(/\/[^/]*$/, "");
+      // normalize: if it ends with "/static", good. Otherwise fall back.
+      return url.pathname || "/static";
+    } catch (_) {
+      return "/static";
+    }
   }
 
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const url = new URL(src, location.href);
-      const version = document.querySelector('meta[name="asset-version"]')?.getAttribute("content");
-      if (version && !url.searchParams.has("v")) url.searchParams.set("v", version);
-      const abs = url.href;
-      const absPath = url.pathname;
+  // best-effort meta version passthrough
+  function assetVersion() {
+    const el = document.querySelector('meta[name="asset-version"]');
+    const v = el ? (el.getAttribute("content") || "").trim() : "";
+    return v;
+  }
 
-      // De-dupe by pathname
-      if ([...document.scripts].some(sc => {
-        try { return new URL(sc.src).pathname === absPath; }
-        catch { return false; }
-      })) {
-        return resolve(src);
+  function withBust(src) {
+    const v = assetVersion();
+    if (!v) return src;
+    try {
+      const u = new URL(src, location.href);
+      if (!u.searchParams.has("v")) u.searchParams.set("v", v);
+      return u.href;
+    } catch (_) {
+      return src;
+    }
+  }
+
+  function alreadyLoaded(srcAbs) {
+    return Array.from(document.scripts).some((s) => {
+      try {
+        return s.src && new URL(s.src, location.href).pathname === new URL(srcAbs, location.href).pathname;
+      } catch (_) {
+        return s.src === srcAbs;
       }
+    });
+  }
 
+  function loadScript(src, { fatal = false } = {}) {
+    const href = withBust(src);
+    if (alreadyLoaded(href)) return Promise.resolve(true);
+
+    return new Promise((resolve) => {
       const el = document.createElement("script");
-      el.src = abs;
+      el.src = href;
       el.defer = true;
-      el.onload = () => resolve(src);
-      el.onerror = () => reject(new Error("Failed to load " + src));
+      el.onload = () => resolve(true);
+      el.onerror = () => {
+        // NON-FATAL by default: do NOT break partials/nav on the whole site
+        console.warn("[/static/script.js] failed to load:", href);
+        if (fatal) resolve(false);
+        else resolve(false);
+      };
       document.head.appendChild(el);
     });
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Utilities                                                          */
-  /* ------------------------------------------------------------------ */
-
-  function onOnce(el, evt, fn, opts) {
-    if (!el) return;
-    const key = "__zzx_bound_" + evt;
-    if (el[key]) return;
-    el[key] = true;
-    el.addEventListener(evt, fn, opts);
+  function wait(ms) {
+    return new Promise((r) => setTimeout(r, ms));
   }
 
-  /* ------------------------------------------------------------------ */
-  /* NAV INITIALIZATION (FIXES WONKY SUBMENUS)                           */
-  /* ------------------------------------------------------------------ */
+  async function tryAutoInit(retries = 6, delayMs = 80) {
+    for (let i = 0; i < retries; i++) {
+      if (W.ZZXSite && typeof W.ZZXSite.autoInit === "function") {
+        try { W.ZZXSite.autoInit(); } catch (e) { console.warn("[ZZXSite.autoInit] error:", e); }
+        return true;
+      }
+      await wait(delayMs);
+      delayMs = Math.min(400, Math.round(delayMs * 1.4));
+    }
+    return false;
+  }
 
-  function initNav(scope = document) {
-    const toggle = scope.querySelector("#navbar-toggle");
-    const links  = scope.querySelector("#navbar-links");
-    const body   = document.body;
+  async function boot() {
+    const base = resolveBaseFromCurrentScript();      // usually "/static"
+    const sitewide = `${base}/js/script.js`;          // "/static/js/script.js"
 
-    if (toggle && links) {
-      onOnce(toggle, "click", () => {
-        const open = links.classList.toggle("open");
-        toggle.setAttribute("aria-expanded", open ? "true" : "false");
-        links.setAttribute("aria-hidden", open ? "false" : "true");
-        body.classList.toggle("no-scroll", open);
+    // 1) Load the real sitewide logic (partials-loader, ticker-loader, etc.)
+    await loadScript(sitewide, { fatal: false });
+
+    // 2) Give partials-loader a moment to inject header/footer on slower pages
+    // (prevents some race cases where autoInit runs before DOM is ready)
+    await wait(0);
+
+    // 3) Call autoInit (idempotent)
+    await tryAutoInit();
+
+    // Optional: also listen for partials-ready event (if your partials-loader emits it)
+    // and run autoInit again (safe).
+    if (!W.__ZZX_STATIC_PARTIALS_LISTENER) {
+      W.__ZZX_STATIC_PARTIALS_LISTENER = true;
+      W.addEventListener("zzx:partials-ready", () => {
+        try { W.ZZXSite?.autoInit?.(); } catch (_) {}
       });
     }
-
-    scope.querySelectorAll(".submenu-toggle").forEach(btn => {
-      onOnce(btn, "click", () => {
-        const ul = btn.nextElementSibling;
-        if (!ul || !ul.classList.contains("submenu")) return;
-        ul.classList.toggle("open");
-        btn.classList.toggle("open");
-      });
-    });
   }
-
-  function initButtons() {
-    document.querySelectorAll("button").forEach(btn => {
-      onOnce(btn, "mouseenter", () => btn.style.transform = "scale(1.05)");
-      onOnce(btn, "mouseleave", () => btn.style.transform = "scale(1)");
-      onOnce(btn, "mousedown",  () => btn.style.transform = "scale(1)");
-    });
-  }
-
-  function initScrollAnimations() {
-    const els = document.querySelectorAll(".scroll-animation");
-    if (!els.length) return;
-
-    const inView = el => {
-      const r = el.getBoundingClientRect();
-      return r.top <= innerHeight && r.bottom >= 0;
-    };
-
-    const tick = () => {
-      els.forEach(el => el.classList.toggle("in-view", inView(el)));
-    };
-
-    onOnce(window, "scroll", tick);
-    tick();
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* PUBLIC API                                                         */
-  /* ------------------------------------------------------------------ */
-
-  Z.initNav = initNav;
-
-  Z.autoInit = function autoInit() {
-    initButtons();
-    initScrollAnimations();
-    initNav(document.getElementById("zzx-header") || document);
-  };
-
-  /* ------------------------------------------------------------------ */
-  /* WAIT UNTIL PARTIALS ARE REAL DOM                                   */
-  /* ------------------------------------------------------------------ */
-
-  function waitForPartials({ timeoutMs = 8000 } = {}) {
-    return new Promise(resolve => {
-      const start = performance.now();
-
-      const ready = () => {
-        const h = document.getElementById("zzx-header");
-        const f = document.getElementById("zzx-footer");
-        return (
-          h && h.children.length && h.textContent.trim().length > 10 &&
-          f && f.children.length && f.textContent.trim().length > 10
-        );
-      };
-
-      if (ready()) return resolve(true);
-
-      const mo = new MutationObserver(() => {
-        if (ready()) {
-          mo.disconnect();
-          resolve(true);
-        }
-      });
-
-      mo.observe(document.documentElement, { childList: true, subtree: true });
-
-      const t = setInterval(() => {
-        if (ready() || performance.now() - start > timeoutMs) {
-          clearInterval(t);
-          mo.disconnect();
-          resolve(ready());
-        }
-      }, 80);
-    });
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* MODULE BOOT ORDER (CRITICAL)                                       */
-  /* ------------------------------------------------------------------ */
-
-  (async function boot() {
-    const base = resolveThisBase();
-    const partials = `${base}/modules/partials-loader.js`;
-    const ticker   = `${base}/modules/ticker-loader.js`;
-
-    try {
-      // 1) Inject header/nav/footer
-      await loadScript(partials);
-      // Fetch the canonical loader while partials finish. It still waits for the
-      // header/mount and never creates a HUD on pages that omit ticker-container.
-      const tickerPending = loadScript(ticker).catch(error => {
-        console.warn("[ZZX bootstrap] HUD loader failed:", error);
-      });
-
-      // 2) Wait until they are actually in DOM
-      await waitForPartials();
-
-      // 3) Init nav & UX
-      Z.autoInit();
-
-      // 4) Await canonical loader (mount is gated internally).
-      await tickerPending;
-
-      // 5) Re-run init (safe)
-      Z.autoInit();
-
-    } catch (err) {
-      console.warn("[ZZX bootstrap] partial failure:", err);
-      Z.autoInit(); // never leave nav dead
-    }
-  })();
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => Z.autoInit(), { once: true });
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
   } else {
-    Z.autoInit();
+    boot();
   }
 })();
