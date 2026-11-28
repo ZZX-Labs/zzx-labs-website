@@ -1,0 +1,3 @@
+import {TAU,dot,line,particles,fade,color} from './common.js';
+// Voronoi: deterministic animation state from visual-only seed.
+export function create(r,p){const a=particles(r,Math.min(24,Math.max(6,p.density>>3)));return(c,w,h,t)=>{const step=Math.max(6,Math.ceil(Math.max(w,h)/100),Math.round(9/p.scale)),pts=a.map(q=>[w*(.5+.42*Math.sin(q.a+t*.2*p.speed*q.s)),h*(.5+.42*Math.cos(q.b*TAU+t*.3*p.speed))]);for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){let best=Infinity,second=Infinity,k=0;for(let i=0;i<pts.length;i++){const d=(x-pts[i][0])**2+(y-pts[i][1])**2;if(d<best){second=best;best=d;k=i;}else if(d<second)second=d;}c.fillStyle=color(p,k);c.globalAlpha=second-best<450?1:.18+.5*Math.min(1,best/3000);c.fillRect(x,y,step,step);}c.globalAlpha=1;};}
