@@ -1,0 +1,1 @@
+(()=>{"use strict"; const id="beefalo"; window.ZZXWidgetsCore.onMount(id,(root,core)=>{if(!window.ZZXExpanded)throw Error("Expanded runtime unavailable");window.ZZXExpanded.mount(root,id,core);});})();
