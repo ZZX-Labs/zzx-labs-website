@@ -96,7 +96,7 @@
       ["ZZXBitcoinTickerNationalBalances","js/national-balances.js",3],
       ["ZZXBitcoinTickerNationalTrade","js/national-trade.js",2],
       ["ZZXBitcoinTickerPanels","js/panels.js",9],
-      ["ZZXBitcoinTickerWidgetModules","js/widget-modules.js",8],
+      ["ZZXBitcoinTickerWidgetModules","js/widget-modules.js",9],
       ["ZZXBitcoinTickerCharts","js/charts.js",4]
     ];
 
