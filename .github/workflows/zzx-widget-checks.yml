@@ -1,0 +1,53 @@
+name: ZZX one-shot widget checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply_inventory:
+        description: 'Reconcile inventory in the runner working copy before checking'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zzx-widget-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the exact event commit using Git
+        env:
+          CHECKOUT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$CHECKOUT_TOKEN" | base64 -w 0)"
+          printf '::add-mask::%s\n' "$AUTH_HEADER"
+          git -c "http.extraheader=AUTHORIZATION: basic $AUTH_HEADER" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          unset AUTH_HEADER CHECKOUT_TOKEN
+      - name: Run all configured and discovered checks
+        env:
+          APPLY_INVENTORY: ${{ github.event_name == 'workflow_dispatch' && inputs.apply_inventory && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          arguments=(--root .)
+          if [[ "$APPLY_INVENTORY" == 'true' ]]; then
+            arguments+=(--apply-inventory)
+          fi
+          python3 tools/widgets/run-checks.py "${arguments[@]}"
+      - name: Show inventory working-copy changes
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.apply_inventory }}
+        run: |
+          git diff --stat
+          git diff -- __partials/bitcoin-ticker-widget.html __partials/widgets/manifest.json __partials/widgets/bitcoin-ticker/widget-integrations.json
