@@ -72,6 +72,7 @@
     try{
       state.detail=await W.ZZXBitcoinPRProvider.load({force,signal:state.controller?.signal||null});
       state.model=W.ZZXBitcoinPRModel.build(state.detail.rows);
+      if(!state.detail.stale)W.ZZXAudioAlert?.observe("btc-prs","recent",JSON.stringify(state.model.rows.slice(0,10).map(x=>[x.number,x.updatedAt,x.state])),"notification","Bitcoin Core pull requests updated");
       render(root,state);
     }catch(e){
       if(e?.name!=="AbortError"){status(root,state.model?"stale":"offline",state.model?"warn":"error");set(root,"[data-btc-prs-source]",e?.message||e)}
