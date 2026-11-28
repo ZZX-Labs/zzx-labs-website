@@ -1,95 +1,53 @@
-/* __partials/script.js — mount the HUD shell, then hand startup to ticker-loader.js. */
+/* __partials/script.js — entry point; ticker-loader.js owns the entire HUD. */
 (() => {
   'use strict';
-  const W = window, D = document;
-  if (W.ZZXTickerMount) { W.ZZXTickerMount(); return; }
-  const mounts = new WeakMap(), assets = new Map();
-  const HTML = '/__partials/bitcoin-ticker-widget.html';
-  const CSS = '/__partials/bitcoin-ticker-widget.css';
-  const LOADER = '/static/js/modules/ticker-loader.js';
-
-  function asset(path, css = false) {
-    const url = new URL(path, W.location.href);
-    const version = D.querySelector('meta[name="asset-version"]')?.content?.trim();
-    if (version) url.searchParams.set('v', version);
-    const key = url.href;
-    if (assets.has(key)) return assets.get(key);
-    const promise = new Promise((resolve, reject) => {
-      const list = css ? D.querySelectorAll('link[rel="stylesheet"]') : D.scripts;
-      let el = [...list].find(node => (css ? node.href : node.src) === key);
-      if (el?.dataset.zzxMountAsset === 'loaded' || (css && el?.sheet)) {
-        resolve(); return;
-      }
-      // An existing orchestrator owns startup; the core also observes new slots.
-      if (el && !css && W.ZZXWidgetsCore?.boot) { resolve(); return; }
-      const created = !el;
-      el ||= D.createElement(css ? 'link' : 'script');
-      const cleanup = () => {
-        W.clearTimeout(timer);
-        el.removeEventListener('load', loaded);
-        el.removeEventListener('error', failed);
-      };
-      const loaded = () => { cleanup(); el.dataset.zzxMountAsset = 'loaded'; resolve(); };
-      const failed = () => {
-        cleanup(); if (created) el.remove();
-        reject(new Error(`Unable to load ${path}`));
-      };
-      const timer = W.setTimeout(failed, 12000);
-      el.addEventListener('load', loaded, { once: true });
-      el.addEventListener('error', failed, { once: true });
-      if (created) {
-        if (css) { el.rel = 'stylesheet'; el.href = key; }
-        else { el.src = key; el.async = false; el.dataset.zzxTickerLoader = '1'; }
-        D.head.appendChild(el);
-      }
-    });
-    assets.set(key, promise);
-    promise.catch(() => { if (assets.get(key) === promise) assets.delete(key); });
-    return promise;
-  }
+  const W=window,D=document;
+  let pending=null;
 
   function boot() {
-    const mount = D.getElementById('ticker-container');
-    if (!mount) return Promise.resolve();
-    if (mounts.has(mount)) return mounts.get(mount);
-    const pending = (async () => {
-      mount.dataset.tickerMountState = 'loading';
-      await asset(CSS, true);
-      if (!mount.querySelector('[data-hud-root]')) {
-        const controller = new AbortController();
-        const timer = W.setTimeout(() => controller.abort(), 12000);
-        let html;
-        try {
-          const res = await fetch(HTML, { cache: 'no-store', signal: controller.signal });
-          if (!res.ok) throw new Error(`${HTML} HTTP ${res.status}`);
-          html = await res.text();
-        } finally { W.clearTimeout(timer); }
-        // Validate before replacing any existing content.
-        const template = D.createElement('template');
-        template.innerHTML = html;
-        if (!template.content.querySelector('[data-hud-root]')) {
-          throw new Error('Ticker response does not contain the HUD shell');
-        }
-        if (!mount.isConnected) throw new Error('Ticker container was removed');
-        mount.replaceChildren(template.content.cloneNode(true));
+    if(!D.getElementById('ticker-container'))return Promise.resolve(false);
+    if(W.ZZXTickerLoader?.boot)return W.ZZXTickerLoader.boot();
+    if(pending)return pending;
+    let prefix=String(W.ZZX?.PREFIX || D.documentElement.getAttribute('data-zzx-prefix') || '').trim();
+    if(['.','./','/'].includes(prefix))prefix='';
+    prefix=prefix.replace(/\/+$/,'');
+    const url=new URL(prefix+'/static/js/modules/ticker-loader.js',W.location.href);
+    const version=D.querySelector('meta[name="asset-version"]')?.getAttribute('content')?.trim();
+    if(version)url.searchParams.set('v',version);
+    pending=new Promise((resolve,reject)=>{
+      let script=[...D.scripts].find(el=>el.src===url.href);
+      if(script?.dataset.zzxFailed==='1'){script.remove();script=null;}
+      const created=!script;
+      script ||=D.createElement('script');
+      const finish=ok=>{
+        W.clearTimeout(timer);
+        script.removeEventListener('load',loaded);
+        script.removeEventListener('error',failed);
+        if(ok && W.ZZXTickerLoader?.boot){resolve();return;}
+        script.dataset.zzxFailed='1';
+        if(created)script.remove();
+        reject(new Error('Bitcoin HUD orchestrator failed to initialize'));
+      };
+      const loaded=()=>finish(true),failed=()=>finish(false);
+      const timer=W.setTimeout(failed,12000);
+      script.addEventListener('load',loaded,{once:true});
+      script.addEventListener('error',failed,{once:true});
+      if(created){
+        script.src=url.href;script.async=false;
+        script.dataset.zzxTickerLoader='1';
+        (D.head||D.documentElement).appendChild(script);
       }
-      await asset(LOADER);
-      if (!mount.isConnected) throw new Error('Ticker container was removed');
-      await W.ZZXWidgetsCore?.boot?.();
-      mount.dataset.tickerMountState = 'loaded';
-    })();
-    mounts.set(mount, pending);
-    pending.catch(error => {
-      mounts.delete(mount);
-      mount.dataset.tickerMountState = 'error';
-      console.error('Error loading Bitcoin HUD:', error);
-      mount.dispatchEvent(new CustomEvent('zzx:ticker-mount-error', { detail: { message: String(error.message || error) } }));
-    });
-    return pending;
+    }).then(()=>W.ZZXTickerLoader.boot());
+    const request=pending;
+    request.then(()=>{if(pending===request)pending=null;},()=>{if(pending===request)pending=null;});
+    return request;
   }
-  W.ZZXTickerMount = boot;
-  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot, { once: true });
-  else boot();
-  W.addEventListener('zzx:partials-ready', boot);
-  W.addEventListener('zzx:partials:ready', boot);
+
+  function run(){boot().catch(error=>console.error('[ticker entry]',error));}
+  W.ZZXTickerMount=boot;
+  if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',run,{once:true});
+  else run();
+  // The orchestrator handles subsequent remounts and partial-ready events.
+  W.addEventListener('zzx:partials-ready',()=>{if(!W.ZZXTickerLoader)run();});
+  W.addEventListener('zzx:partials:ready',()=>{if(!W.ZZXTickerLoader)run();});
 })();
