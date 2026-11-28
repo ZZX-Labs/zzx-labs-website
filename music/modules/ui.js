@@ -1,57 +1,64 @@
 // /music/modules/ui.js — build shell + list rendering + helpers
 import { $, $$ } from './utils.js';
 
+// Monochrome SVG transport glyphs: independent of platform emoji fonts.
+const icons = {
+  prev:'<path d="M5 5v14M19 5l-12 7 12 7z"/>',
+  play:'<path d="M8 4l13 8-13 8z"/>',
+  pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+  stop:'<rect x="6" y="6" width="12" height="12" rx="1"/>',
+  next:'<path d="M19 5v14M5 5l12 7-12 7z"/>',
+  shuffle:'<path d="M3 6h3l12 12h3m-4-4 4 4-4 4M3 18h3l4-4m4-4 4-4h3m-4-4 4 4-4 4"/>',
+  loop:'<path d="M4 10V7h15m-4-4 4 4-4 4M20 14v3H5m4-4-4 4 4 4"/>',
+  loop1:'<path d="M4 10V7h15m-4-4 4 4-4 4M20 14v3H5m4-4-4 4 4 4M12 10v5"/>',
+  volume:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 010 6m3-9a8 8 0 010 12"/>',
+  mute:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/>'
+};
+function icon(name){return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${icons[name]}</svg>`;}
+function button(name,label,glyph=name){return `<button class="mp-btn" type="button" data-act="${name}" title="${label}" aria-label="${label}">${icon(glyph)}</button>`;}
+function dial(kind,label,min,max,step,value){return `<div class="mp-dial" data-dial="${kind}"><span class="mp-dial-face" aria-hidden="true"><i></i></span><input class="mp-${kind}" type="range" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${label}"></div>`;}
 export function buildShell(root, initialVolume){
   root.innerHTML = `
+    <div class="mp-brand"><span class="mp-brand-name">MusicPlayer</span><span class="mp-brand-model">ZZX / AUDIO</span></div>
     <div class="mp-top">
       <div class="mp-now">
+        <div class="mp-oled-label"><span>NOW PLAYING</span><span data-source-mode>RADIO</span></div>
         <div class="mp-title mono" data-title>—</div>
-        <div class="mp-sub small"  data-sub>—</div>
+        <div class="mp-sub small" data-sub>—</div>
+        <div class="mp-radio-now" data-radio-now hidden></div>
       </div>
-
-      <div class="mp-controls" role="toolbar" aria-label="Controls">
-        <div class="mp-switch" role="group" title="Toggle Radio / Playlists">
-          <button type="button" class="mp-switch-knob" data-src-toggle aria-pressed="true" aria-label="Radio / Playlists"></button>
-        </div>
-
-        <button class="mp-btn" type="button" data-act="prev" title="Previous (⟵)">⏮</button>
-        <button class="mp-btn" type="button" data-act="play" title="Play/Pause (Space)">▶</button>
-        <button class="mp-btn" type="button" data-act="stop" title="Stop">⏹</button>
-        <button class="mp-btn" type="button" data-act="next" title="Next (⟶)">⏭</button>
-        <button class="mp-btn" type="button" data-act="shuffle" title="Shuffle">🔀</button>
-        <button class="mp-btn" type="button" data-act="loop" title="Loop all">🔁</button>
-        <button class="mp-btn" type="button" data-act="loop1" title="Loop one">🔂</button>
-        <button class="mp-btn" type="button" data-act="mute" title="Mute/Unmute">🔇</button>
+      <div class="mp-controls" role="toolbar" aria-label="Playback controls">
+        ${button('prev','Previous')}${button('play','Play')}${button('stop','Stop')}${button('next','Next')}
+        ${button('shuffle','Shuffle')}${button('loop','Repeat all')}${button('loop1','Repeat one')}${button('mute','Mute','volume')}
       </div>
     </div>
-
     <div class="mp-middle">
       <div class="mp-time mono"><span data-cur>00:00</span> / <span data-dur>—</span></div>
       <input type="range" class="mp-seek" min="0" max="1000" value="0" step="1" aria-label="Seek">
     </div>
-
-    <div class="mp-meter" aria-label="Stereo level meters">
+    <div class="mp-meter" aria-label="Stereo level meters and volume">
       <div class="vu-rows">
-        <div class="vu-row">
-          <div class="vu-ch">L</div>
-          <div class="vu-bar">${hbar('L')}</div>
-        </div>
-        <div class="vu-row">
-          <div class="vu-ch">R</div>
-          <div class="vu-bar">${hbar('R')}</div>
-        </div>
+        <div class="mp-oled-label"><span>STEREO LEVEL</span><span>−60 / 0 dBFS</span></div>
+        <div class="vu-row"><div class="vu-ch">L</div><div class="vu-bar">${hbar('L')}</div></div>
+        <div class="vu-row"><div class="vu-ch">R</div><div class="vu-bar">${hbar('R')}</div></div>
+        <div class="mp-vu-scale" aria-hidden="true"><span>−60</span><span>−30</span><span>−12</span><span>0</span></div>
       </div>
-      <div class="mp-vol">
-        <input type="range" class="mp-volume" min="0" max="1" step="0.01" value="${initialVolume}" aria-label="Volume">
-      </div>
+      <div class="mp-vol"><span class="mp-hw-label">VOLUME</span>${dial('volume','Volume',0,1,.01,initialVolume)}<output class="mp-readout" data-vol-readout>25%</output></div>
     </div>
-
+    <div class="mp-tuner">
+      <div class="mp-source-control"><span class="mp-hw-label">SOURCE</span>
+        <div class="mp-switch" role="group" aria-label="Source selection">
+          <button type="button" class="mp-switch-knob" data-src-toggle aria-pressed="true" aria-label="Radio active; switch to playlists"><span>RADIO</span><span>PLAYLIST</span></button>
+        </div>
+      </div>
+      <div class="mp-preset-control"><span class="mp-hw-label">PRESET / TUNE</span>${dial('preset','Station or playlist preset',0,0,1,0)}</div>
+      <div class="mp-preset-oled"><div class="mp-oled-label">SELECTED PRESET</div><output data-preset-readout>—</output><div class="mp-preset-index" data-preset-index>00 / 00</div></div>
+    </div>
     <div class="mp-bottom">
       <div class="mp-left">
         <label class="small">Radio Stations (.m3u)</label>
         <select aria-label="Radio Stations" class="mp-pl mp-pl-stations"></select>
-
-        <label class="small" style="margin-top:.6rem;display:block;">Playlists (.m3u)</label>
+        <label class="small">Playlists (.m3u)</label>
         <select aria-label="Playlists" class="mp-pl mp-pl-music"></select>
       </div>
       <div class="mp-right">
@@ -81,6 +88,12 @@ export function getRefs(root){
     timeDur: $('[data-dur]', root),
     seek:    $('.mp-seek', root),
     vol:     $('.mp-volume', root),
+    preset: $('.mp-preset', root),
+    presetReadout: $('[data-preset-readout]',root),
+    presetIndex: $('[data-preset-index]',root),
+    volumeReadout: $('[data-vol-readout]',root),
+    sourceMode: $('[data-source-mode]',root),
+    radioNow: $('[data-radio-now]',root),
     list:    $('.mp-list', root),
     btn: {
       prev:    $('[data-act="prev"]', root),
@@ -187,12 +200,16 @@ export function highlightList(refs, cursor, usingStations){
   for(const li of refs.list.children){const on=li===active;li.classList.toggle('active',on);if(li.hasAttribute('aria-selected')&&li.getAttribute('aria-selected')!==String(on))li.setAttribute('aria-selected',String(on));}
 }
 
-export function setMuteIcon(refs, audio){
-  if (refs.btn?.mute) {const t=audio?.muted ? '🔇' : '🔊';if(refs.btn.mute.textContent!==t)refs.btn.mute.textContent=t;refs.btn.mute.setAttribute('aria-label',audio?.muted?'Unmute':'Mute');}
+function paintIcon(btn, glyph, label){
+  if (!btn) return;
+  if (btn.dataset.glyph !== glyph) { btn.innerHTML=icon(glyph); btn.dataset.glyph=glyph; }
+  btn.setAttribute('aria-label',label); btn.title=label;
 }
-
+export function setMuteIcon(refs, audio){
+  paintIcon(refs.btn?.mute,audio?.muted?'mute':'volume',audio?.muted?'Unmute':'Mute');
+}
 export function setPlayIcon(refs, on){
-  if (refs.btn?.play) {const t=on?'⏸':'▶';if(refs.btn.play.textContent!==t)refs.btn.play.textContent=t;refs.btn.play.setAttribute('aria-label',on?'Pause':'Play');}
+  paintIcon(refs.btn?.play,on?'pause':'play',on?'Pause':'Play');
 }
 
 export function paintTimes(refs, audio, fmtTime){
