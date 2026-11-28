@@ -1,5 +1,5 @@
 // __partials/widgets/_shared/zzx-api.js
-// ZZX-Labs shared widget API utilities — v4
+// ZZX-Labs shared widget API utilities — v5
 // DROP-IN REPLACEMENT
 //
 // Contract:
@@ -18,7 +18,7 @@
   const W = window;
   const D = document;
 
-  if (W.ZZXAPI && Number(W.ZZXAPI.__version || 0) >= 4) return;
+  if (W.ZZXAPI && Number(W.ZZXAPI.__version || 0) >= 5) return;
 
   const timers = new WeakMap();
 
@@ -56,7 +56,7 @@
     if (!value.startsWith("/")) return value;
 
     const pre = prefix();
-    return pre ? pre + value : value;
+    return pre && value !== pre && !value.startsWith(pre + "/") ? pre + value : value;
   }
 
   function bust(path) {
@@ -424,15 +424,16 @@
 
   function renderWidgetError(root, ID, message) {
     if (!root) return;
-    const parsed = new DOMParser().parseFromString(
-      card(ID, "offline", message || "widget render error"),
-      "text/html"
-    );
-    const frag = D.createDocumentFragment();
-    for (const node of Array.from(parsed.body.childNodes)) {
-      frag.appendChild(D.importNode(node, true));
+    let messageNode = root.querySelector('[data-zzx-boot-error]');
+    if (!messageNode) {
+      messageNode = D.createElement('p');
+      messageNode.setAttribute('data-zzx-boot-error', '');
+      messageNode.setAttribute('role', 'status');
+      messageNode.setAttribute('data-status', 'error');
+      messageNode.className = 'btc-card__status';
+      root.appendChild(messageNode);
     }
-    root.replaceChildren(frag);
+    messageNode.textContent = message || 'widget render error';
   }
 
   // ---------------------------------------------------------------------------
@@ -457,7 +458,8 @@
 
         if (result && typeof result.then === "function") {
           return result.then(function (value) {
-            r.__zzxApiBootState = "booted";
+            r.__zzxApiBootState = value === false ? null : "booted";
+            if(value !== false)r.querySelector('[data-zzx-boot-error]')?.remove();
             return value;
           }).catch(function (e) {
             r.__zzxApiBootState = null;
@@ -467,7 +469,8 @@
           });
         }
 
-        r.__zzxApiBootState = "booted";
+        r.__zzxApiBootState = result === false ? null : "booted";
+        if(result !== false)r.querySelector('[data-zzx-boot-error]')?.remove();
         return result;
       } catch (e) {
         r.__zzxApiBootState = null;
@@ -589,7 +592,7 @@
   // Public API
   // ---------------------------------------------------------------------------
   W.ZZXAPI = {
-    __version: 4,
+    __version: 5,
 
     prefix: prefix,
     url: url,
