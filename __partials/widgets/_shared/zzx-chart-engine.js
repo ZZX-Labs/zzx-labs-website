@@ -4,10 +4,10 @@
   const W=window;
   const D=document;
 
-  if(W.ZZXChartEngine?.__version>=4)return;
+  if(W.ZZXChartEngine?.__version>=5)return;
 
   const finite=value=>{
-    const number=Number(value);
+    const number=value==null||String(value).trim()===""?NaN:Number(value);
     return Number.isFinite(number)?number:NaN;
   };
 
@@ -975,7 +975,7 @@
   }
 
   W.ZZXChartEngine=Object.freeze({
-    __version:4,
+    __version:5,
     Chart,
     transform,
     movingAverage,
