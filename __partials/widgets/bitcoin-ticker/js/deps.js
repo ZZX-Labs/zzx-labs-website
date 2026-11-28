@@ -1,7 +1,7 @@
 (function(){
   "use strict";
   const W=window,D=document;
-  if(W.ZZXBitcoinTickerDeps?.__version>=10)return;
+  if(W.ZZXBitcoinTickerDeps?.__version>=12)return;
 
   const inflight=new Map();
   const resolve=path=>W.ZZXAPI?.url?W.ZZXAPI.url(path):path;
@@ -54,6 +54,12 @@
   function inject(src,globalName,minVersion){
     return new Promise((done,fail)=>{
       const script=D.createElement("script");
+      const timeout=W.setTimeout(()=>{
+        script.remove();
+        fail(new Error(`dependency timed out: ${globalName}`));
+      },10000);
+      script.addEventListener("load",()=>W.clearTimeout(timeout),{once:true});
+      script.addEventListener("error",()=>W.clearTimeout(timeout),{once:true});
       script.src=src;
       script.defer=true;
       script.setAttribute(
@@ -131,55 +137,26 @@
   }
 
   async function ensureShared(){
-    await Promise.all([
-      loadScript(
-        W.ZZXBitcoinTickerConstants.sharedPricePath,
-        "ZZXPrice",
-        1
-      ),
-      loadScript(
-        W.ZZXBitcoinTickerConstants.sharedFxPath,
-        "ZZXFX"
-      ),
-      loadScript(
-        W.ZZXBitcoinTickerConstants.sharedChainPath,
-        "ZZXChain"
-      ),
-      loadScript(
-        W.ZZXBitcoinTickerConstants.sharedLiveBpiPath,
-        "ZZXLiveBPI",
-        11
-      )
+    await loadScript(W.ZZXBitcoinTickerConstants.sharedPricePath,"ZZXPrice",2);
+    if(!W.ZZXPrice?.current)throw new Error("ZZXPrice dependency unavailable");
+  }
+
+  async function ensureLive(){
+    await loadScript(W.ZZXBitcoinTickerConstants.sharedLiveBpiPath,"ZZXLiveBPI",11);
+    if(!W.ZZXLiveBPI?.start||!W.ZZXLiveBPI?.snapshot){
+      throw new Error("ZZXLiveBPI dependency unavailable");
+    }
+  }
+
+  function ensureAuxiliary(){
+    return Promise.allSettled([
+      loadScript(W.ZZXBitcoinTickerConstants.sharedFxPath,"ZZXFX"),
+      loadScript(W.ZZXBitcoinTickerConstants.sharedChainPath,"ZZXChain")
     ]);
-
-    if(Number(W.ZZXPrice?.__version||0)<1 || !W.ZZXPrice?.current){
-      throw new Error("ZZXPrice dependency unavailable");
-    }
-
-    if(!W.ZZXFX?.rate){
-      throw new Error("ZZXFX dependency unavailable");
-    }
-
-    if(
-      !W.ZZXChain?.tipHeight ||
-      !W.ZZXChain?.issuedSatsAtHeight
-    ){
-      throw new Error("ZZXChain dependency unavailable");
-    }
-
-    if(
-      Number(W.ZZXLiveBPI?.__version||0)<11 ||
-      !W.ZZXLiveBPI?.start ||
-      !W.ZZXLiveBPI?.snapshot ||
-      !W.ZZXLiveBPI?.sanity
-    ){
-      throw new Error("ZZXLiveBPI v11 dependency unavailable");
-    }
-
   }
 
   W.ZZXBitcoinTickerDeps=Object.freeze({
-    __version:10,
-    ensureShared
+    __version:12,
+    ensureShared,ensureLive,ensureAuxiliary
   });
 })();
