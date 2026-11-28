@@ -1,7 +1,7 @@
 (function(){
   "use strict";
   const W=window,D=document;
-  if(W.ZZXBitcoinTickerWidgetModules?.__version>=8)return;
+  if(W.ZZXBitcoinTickerWidgetModules?.__version>=9)return;
 
   const STORAGE="zzx.widget.bitcoin-ticker.widget-visibility.v4";
 
@@ -48,6 +48,9 @@
   function runtimeState(id){
     const slot=slotFor(id);
     if(!slot)return {state:"unknown",slot:null,label:"slot missing"};
+    if(slot.getAttribute("data-widget-enabled")==="0"){
+      return {state:"off",slot,label:"disabled in widget manifest"};
+    }
 
     const requested=requestedVisible(id);
     const visible=requested && slot.getAttribute("data-ticker-visible")!=="false";
@@ -107,7 +110,7 @@
 
   function requestMount(id,slot){
     const core=W.ZZXWidgetsCore;
-    if(!slot||typeof core?.mountWidget!=="function")return;
+    if(!slot||slot.getAttribute("data-widget-enabled")==="0"||typeof core?.mountWidget!=="function")return;
 
     if(slot.children.length||String(slot.textContent||"").trim())return;
 
@@ -196,7 +199,10 @@
       button.dataset.moduleState=state;
     }
 
-    const pressed=requested?"true":"false";
+    const disabled=live.slot?.getAttribute("data-widget-enabled")==="0";
+    button.disabled=disabled;
+    button.title=disabled?"Disabled in widget manifest.":live.label;
+    const pressed=requested&&!disabled?"true":"false";
     if(button.getAttribute("aria-pressed")!==pressed){
       button.setAttribute("aria-pressed",pressed);
     }
@@ -250,7 +256,7 @@
       const next=!requestedVisible(item.id);
       setVisible(item.id,next);
       applyButtonState(b,item.id);
-      if(next){
+      if(next&&!b.disabled){
         b.dataset.moduleState="loading";
         if(status)status.textContent="LOADING";
       }
@@ -400,7 +406,8 @@
             "hidden",
             "data-status",
             "data-widget-status",
-            "data-ticker-visible"
+            "data-ticker-visible",
+            "data-widget-enabled"
           ]
         });
       }
@@ -439,7 +446,7 @@
   }
 
   const api=Object.freeze({
-    __version:8,
+    __version:9,
     mount,
     setVisible,
     visible,
