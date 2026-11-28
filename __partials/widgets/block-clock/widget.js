@@ -448,6 +448,7 @@
 
     try {
       const next = await fetchTipSnapshot(core);
+      W.ZZXAudioAlert?.observe("block-clock","height",next.height,"notification","Bitcoin chain tip changed");
 
       if (
         !state.snapshot ||
