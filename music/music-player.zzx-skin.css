@@ -1,28 +1,20 @@
 /* ZZX-Labs skin — comfortable spacing + responsive, 2-bar VU (drop-in) */
 
-:root{
-  --zzx-accent:#c0d674;
-  --zzx-accent-yellow:#e6a42b;
-  --zzx-fg:#e8e8e8;
-  --zzx-fg-dim:#9aa1aa;
-  --zzx-bg-1:#0b0f15;
-  --zzx-bg-2:#0c121a;
-  --zzx-border:rgba(255,255,255,.10);
-  --zzx-border-soft:rgba(255,255,255,.06);
+[data-mp]{
 
-  --mp-accent:var(--zzx-accent);
-  --mp-bg:var(--zzx-bg-1);
-  --mp-bg-2:var(--zzx-bg-2);
-  --mp-fg:var(--zzx-fg);
-  --mp-dim:var(--zzx-fg-dim);
-  --mp-border:var(--zzx-border);
+  --mp-accent:var(--zzx-accent,#c0d674);
+  --mp-bg:var(--zzx-bg-1,#0b0f15);
+  --mp-bg-2:var(--zzx-bg-2,#0c121a);
+  --mp-fg:var(--zzx-fg,#e8e8e8);
+  --mp-dim:var(--zzx-fg-dim,#9aa1aa);
+  --mp-border:var(--zzx-border,rgba(255,255,255,.10));
 }
 
 /* Card */
 [data-mp]{
-  background:linear-gradient(180deg, rgba(11,15,21,.97), rgba(12,18,26,.97));
+  background:linear-gradient(180deg, var(--mp-bg), var(--mp-bg-2));
   color:var(--mp-fg);
-  border:1px solid var(--zzx-border);
+  border:1px solid var(--mp-border);
   border-radius:14px;
   padding:1.1rem 1.2rem 1.15rem; /* comfy */
   overflow:hidden;               /* no visual spill on mobile */
@@ -31,7 +23,7 @@
 /* Header (title + controls delimiter) */
 .mp-top{
   display:flex; align-items:center; justify-content:space-between; gap:.85rem; flex-wrap:wrap;
-  border-bottom:1px solid var(--zzx-border-soft);
+  border-bottom:1px solid var(--zzx-border-soft,rgba(255,255,255,.06));
   padding-bottom:.7rem; margin-bottom:.75rem;
 }
 .mp-now{ min-width:240px; }
@@ -49,7 +41,7 @@
 .mp-btn{
   background:linear-gradient(180deg,#0e141d,#0a0f16);
   color:var(--mp-fg);
-  border:1px solid var(--zzx-border);
+  border:1px solid var(--mp-border);
   border-radius:9px;
   padding:.38rem .6rem; cursor:pointer;
   transition:border-color .15s ease, filter .15s ease;
@@ -64,7 +56,7 @@
 /* Slide switch */
 .mp-switch{
   width:56px; height:26px; border-radius:999px;
-  background:#121b27; border:1px solid var(--zzx-border); position:relative; margin-right:.3rem;
+  background:#121b27; border:1px solid var(--mp-border); position:relative; margin-right:.3rem;
   flex:0 0 auto;
 }
 .mp-switch-knob{
@@ -73,7 +65,7 @@
   transition:left .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
 .mp-switch-knob[aria-pressed="true"]{ background:#1a2533; box-shadow:inset 0 0 0 1px rgba(255,255,255,.05); }
-.mp-switch-knob[aria-pressed="false"]{ left:31px; background:var(--zzx-accent); border-color:#2f351c; }
+.mp-switch-knob[aria-pressed="false"]{ left:31px; background:var(--mp-accent); border-color:#2f351c; }
 
 /* Middle row (time + seek) */
 .mp-middle{
@@ -87,7 +79,7 @@
 .mp-seek::-webkit-slider-thumb,
 .mp-seek::-moz-range-thumb{
   width:16px; height:16px; border-radius:50%;
-  background:var(--zzx-accent); border:1px solid #353d26; appearance:none;
+  background:var(--mp-accent); border:1px solid #353d26; appearance:none;
 }
 
 /* Meter (2× horizontal LED rows + volume) */
@@ -115,7 +107,7 @@
 .hled.r.on{ background:#ff4a4a; box-shadow:0 0 4px #ff4a4a; opacity:1; }
 
 /* Volume */
-.mp-vol input[type="range"]{ width:100%; accent-color:var(--zzx-accent); }
+.mp-vol input[type="range"]{ width:100%; accent-color:var(--mp-accent); }
 
 /* Bottom layout (lists) */
 .mp-bottom{
@@ -129,14 +121,14 @@
 .mp-pl{
   width:100%; max-width:100%;
   background:var(--mp-bg-2); color:var(--mp-fg);
-  border:1px solid var(--zzx-border); border-radius:9px; padding:.5rem .65rem; font-size:.96rem;
+  border:1px solid var(--mp-border); border-radius:9px; padding:.5rem .65rem; font-size:.96rem;
 }
 .mp-pl.is-disabled{ opacity:.45; pointer-events:none; }
 
 /* Right side never overflows the grid */
 .mp-right{ min-width:0; overflow:hidden; }
 .mp-right .mp-list{
-  list-style:none; margin:0; padding:0; border:1px solid var(--zzx-border);
+  list-style:none; margin:0; padding:0; border:1px solid var(--mp-border);
   border-radius:10px; background:var(--mp-bg-2);
   max-height:330px; overflow:auto; max-width:100%;
 }
@@ -146,7 +138,7 @@
 
 .mp-list li{
   display:flex; justify-content:space-between; align-items:center;
-  padding:.58rem .7rem; border-bottom:1px solid var(--zzx-border-soft); cursor:pointer;
+  padding:.58rem .7rem; border-bottom:1px solid var(--zzx-border-soft,rgba(255,255,255,.06)); cursor:pointer;
 }
 .mp-list li:last-child{ border-bottom:0; }
 .mp-list li:hover{ background:rgba(255,255,255,.03); }
