@@ -7,6 +7,7 @@
   const ID = "bitrng";
   const W = window;
   const D = document;
+  const script = D.currentScript;
 
   const STORE = {
     engine: "zzx.bitrng.engine",
@@ -38,6 +39,7 @@
   }
 
   function resolveLocal(path, core) {
+    if (script?.src) return new URL(path, script.src).href;
     const local = `/__partials/widgets/bitrng/${path.replace(/^\/+/, "")}`;
     let resolved = local;
 
@@ -66,44 +68,12 @@
   let modulePromise = null;
   function loadModules(core) {
     if (!modulePromise) {
-      modulePromise = Promise.all([
-        import(resolveLocal("entropy.js", core)),
-        import(resolveLocal("engines/index.js", core)),
-        import(resolveLocal("format.js", core))
-      ]).then(([entropy, engines, format]) => ({ entropy, engines, format }));
+      modulePromise = import(resolveLocal("service.js", core)).catch(error => {
+        modulePromise = null;
+        throw error;
+      });
     }
     return modulePromise;
-  }
-
-  function defaultFetchJSON(url) {
-    return fetch(url, { cache: "no-store" }).then((response) => {
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return response.json();
-    });
-  }
-
-  function defaultFetchText(url) {
-    return fetch(url, { cache: "no-store" }).then((response) => {
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return response.text();
-    });
-  }
-
-  function getFetchers(core) {
-    const ctx = core?.ctx || core || {};
-    const api = W.ZZXAPI || {};
-
-    return {
-      fetchJSON:
-        typeof ctx.fetchJSON === "function" ? (url) => ctx.fetchJSON(url) :
-        typeof api.jsonStrict === "function" ? (url) => api.jsonStrict(url) :
-        defaultFetchJSON,
-
-      fetchText:
-        typeof ctx.fetchText === "function" ? (url) => ctx.fetchText(url) :
-        typeof api.textStrict === "function" ? (url) => api.textStrict(url) :
-        defaultFetchText
-    };
   }
 
   function setState(root, state, text) {
@@ -119,7 +89,7 @@
   }
 
   function networkLabel(network) {
-    if (!network?.available) return "offline / not needed";
+    if (!network?.available) return "No fresh context (optional)";
     const parts = [];
     if (Number.isFinite(network.tipHeight)) parts.push(`#${network.tipHeight.toLocaleString()}`);
     if (Number.isFinite(network.mempoolCount)) parts.push(`${network.mempoolCount.toLocaleString()} tx`);
@@ -138,8 +108,8 @@
         ta.style.opacity = "0";
         D.body.appendChild(ta);
         ta.select();
-        const ok = D.execCommand("copy");
-        ta.remove();
+        let ok;
+        try { ok = D.execCommand("copy"); } finally { ta.remove(); }
         ok ? resolve() : reject(new Error("copy command failed"));
       } catch (error) {
         reject(error);
@@ -158,6 +128,10 @@
     const generateButton = q(root, '[data-bitrng-action="generate"]');
     const copyButton = q(root, '[data-bitrng-action="copy"]');
     const notice = q(root, "[data-bitrng-notice]");
+    const contextInput = q(root, "[data-bitrng-context]");
+    const clearButton = q(root, '[data-bitrng-action="clear"]');
+    const revealButton = q(root, '[data-bitrng-action="reveal"]');
+    if (generateButton) generateButton.disabled = true;
 
     if (!engineSelect || !modeSelect || !formatSelect || !autoSelect) return;
 
@@ -167,12 +141,13 @@
     } catch (error) {
       setState(root, "error", "module error");
       if (notice) notice.textContent = `BitRNG module load failed: ${error?.message || error}`;
+      root.__zzxBitrngBooted = false;
+      if (generateButton) {generateButton.disabled=false; generateButton.onclick=()=>{generateButton.onclick=null;boot(root,core);};}
       return;
     }
 
-    const { entropy, engines, format } = modules;
-    const fetchers = getFetchers(core);
-    const engineList = engines.listEngines();
+    const engineList = modules.listEngines();
+    if(contextInput) contextInput.checked=modules.configuration().includeNetwork;
 
     engineSelect.replaceChildren();
     for (const engine of engineList) {
@@ -183,7 +158,7 @@
     }
 
     function syncModes(preferred) {
-      const engine = engines.getEngine(engineSelect.value);
+      const engine = modules.getEngine(engineSelect.value);
       const modes = engine?.modes?.length ? engine.modes : ["default"];
       modeSelect.replaceChildren();
 
@@ -214,128 +189,84 @@
 
     syncModes();
 
-    let running = false;
-    let rerun = false;
-    let lastText = "";
-    let autoTimer = null;
-
-    function clearAuto() {
-      if (autoTimer !== null) {
-        W.clearTimeout(autoTimer);
-        autoTimer = null;
-      }
+    let running = false, rerun = false, revision = 0, lastResult = null, lastText = "", autoTimer = null;
+    const securityNotice = "Web Crypto only; Bitcoin context is public. Output is not stored by BitRNG. ";
+    function note(text) {if(notice) notice.textContent=securityNotice+text;}
+    function controls() {
+      if(generateButton) generateButton.disabled=running;
+      if(copyButton) copyButton.disabled=running||!lastText;
+      if(revealButton) revealButton.disabled=running||!lastResult;
     }
-
+    function wipe() {
+      if(lastResult?.raw instanceof Uint8Array) lastResult.raw.fill(0);
+      else if(lastResult?.raw?.rolls) lastResult.raw.rolls.fill(0);
+      lastResult=null;lastText="";
+    }
+    function clearOutput() {
+      revision++;rerun=false;wipe();modules.clearRevealed();
+      for(const selector of ["[data-bitrng-value]","[data-bitrng-bits]","[data-bitrng-updated]","[data-bitrng-entropy]","[data-bitrng-health]","[data-bitrng-network]"])setText(root,selector,"—");
+      setState(root,"idle","cleared");controls();
+    }
+    function visible() {
+      return root.isConnected && !D.hidden && root.getClientRects().length>0;
+    }
+    function clearAuto() {if(autoTimer!==null){W.clearTimeout(autoTimer);autoTimer=null;}}
     function scheduleAuto() {
-      clearAuto();
-      const delay = Number(autoSelect.value || 0);
-      if (!delay || !root.isConnected) return;
-      autoTimer = W.setTimeout(async () => {
-        autoTimer = null;
-        await generate();
-        scheduleAuto();
-      }, delay);
+      clearAuto();const delay=Number(autoSelect.value||0);
+      if(!delay||!root.isConnected)return;
+      autoTimer=W.setTimeout(()=>{autoTimer=null;if(visible()&&!running)void generate(false);scheduleAuto();},delay-Date.now()%delay);
     }
-
-    async function generate() {
-      if (running) {
-        rerun = true;
-        return;
-      }
-
-      running = true;
-      if (generateButton) generateButton.disabled = true;
-      setState(root, "running", "generating");
-
-      try {
-        const snapshot = await entropy.getEntropySnapshot(fetchers);
-        const engine = engines.getEngine(engineSelect.value);
-        if (!engine) throw new Error(`engine not found: ${engineSelect.value}`);
-
-        const raw = await engine.run({
-          mode: modeSelect.value,
-          entropyBytes: snapshot.entropyBytes,
-          snapshot,
-          ctx: fetchers
-        });
-
-        const rendered = format.render(raw, { kind: formatSelect.value });
-        lastText = rendered.text;
-
-        setText(root, "[data-bitrng-value]", rendered.text);
-        setText(root, "[data-bitrng-output-kind]", rendered.kind);
-        setText(root, "[data-bitrng-bits]", rendered.bits ? `${rendered.bits.toLocaleString()} bits` : "dice output");
-        setText(root, "[data-bitrng-updated]", new Date(snapshot.generatedAt).toLocaleTimeString());
-        setText(root, "[data-bitrng-source]", snapshot.source);
-        setText(root, "[data-bitrng-network]", networkLabel(snapshot.network));
-        setText(root, "[data-bitrng-health]", snapshot.health);
-        setText(root, "[data-bitrng-entropy]", `${snapshot.bits} bits mixed seed`);
-
-        setState(root, "ready", "ready");
-        if (notice) notice.textContent = rendered.hint || "generated";
-      } catch (error) {
-        lastText = "";
-        setText(root, "[data-bitrng-value]", "—");
-        setState(root, "error", "error");
-        if (notice) notice.textContent = `BitRNG error: ${error?.message || error}`;
-      } finally {
-        running = false;
-        if (generateButton) generateButton.disabled = false;
-
-        if (rerun) {
-          rerun = false;
-          await generate();
-        }
-      }
+    function present() {
+      if(!lastResult)return;
+      const rendered=modules.render(lastResult.raw,{kind:formatSelect.value});lastText=rendered.text;
+      const snapshot=lastResult.metadata;
+      setText(root,"[data-bitrng-value]",rendered.text);
+      setText(root,"[data-bitrng-output-kind]",rendered.kind);
+      setText(root,"[data-bitrng-bits]",rendered.bits?`${rendered.bits} output bits`:"8 dice rolls");
+      setText(root,"[data-bitrng-updated]",new Date(snapshot.generatedAt).toLocaleTimeString());
+      setText(root,"[data-bitrng-source]",snapshot.source);
+      setText(root,"[data-bitrng-network]",contextInput&&!contextInput.checked?"Disabled":networkLabel(snapshot.network));
+      setText(root,"[data-bitrng-health]",snapshot.health);
+      setText(root,"[data-bitrng-entropy]",`${snapshot.bits} seed bits (not an entropy estimate)`);
+      setState(root,"ready","ready");note(rendered.hint);controls();
     }
-
-    engineSelect.addEventListener("change", async () => {
-      safeSet(STORE.engine, engineSelect.value);
-      syncModes();
-      await generate();
-    });
-
-    modeSelect.addEventListener("change", async () => {
-      safeSet(STORE.mode, modeSelect.value);
-      await generate();
-    });
-
-    formatSelect.addEventListener("change", async () => {
-      safeSet(STORE.format, formatSelect.value);
-      await generate();
-    });
-
-    autoSelect.addEventListener("change", () => {
-      safeSet(STORE.auto, autoSelect.value);
-      scheduleAuto();
-    });
-
-    generateButton?.addEventListener("click", generate);
-
-    copyButton?.addEventListener("click", async () => {
-      if (!lastText) return;
+    async function generate(manual=true) {
+      if(running){rerun=true;return;}
+      running=true;const token=++revision;wipe();setText(root,"[data-bitrng-value]","—");controls();setState(root,"running","generating");
+      const cfg={engine:engineSelect.value,mode:modeSelect.value,includeNetwork:contextInput?.checked??true};
       try {
-        await copyText(lastText);
-        if (notice) notice.textContent = "copied to clipboard";
-      } catch (error) {
-        if (notice) notice.textContent = `copy failed: ${error?.message || error}`;
-      }
+        const result=await modules.generate(cfg);
+        if(token!==revision||!root.isConnected){if(result.raw instanceof Uint8Array)result.raw.fill(0);return;}
+        lastResult=result;present();
+        if(manual)W.ZZXAudioAlert?.notify?.({widget:ID,category:"fx",key:"generated",message:"BitRNG generated"});
+      }catch(error){if(token===revision){clearOutput();setState(root,"error","error");note(`BitRNG error: ${error?.message||error}`);}}
+      finally{running=false;controls();if(rerun){rerun=false;void generate(false);}}
+    }
+    function settingsChanged(){revision++;wipe();setText(root,"[data-bitrng-value]","—");controls();void generate(false);}
+    engineSelect.addEventListener("change",()=>{safeSet(STORE.engine,engineSelect.value);syncModes();settingsChanged();});
+    modeSelect.addEventListener("change",()=>{safeSet(STORE.mode,modeSelect.value);settingsChanged();});
+    formatSelect.addEventListener("change",()=>{safeSet(STORE.format,formatSelect.value);present();});
+    contextInput?.addEventListener("change",()=>{modules.save("context",contextInput.checked?"1":"0");settingsChanged();});
+    autoSelect.addEventListener("change",()=>{safeSet(STORE.auto,autoSelect.value);scheduleAuto();});
+    generateButton?.addEventListener("click",()=>generate(true));
+    clearButton?.addEventListener("click",()=>{autoSelect.value="0";safeSet(STORE.auto,"0");clearAuto();clearOutput();note("Output cleared; automatic generation stopped.");});
+    revealButton?.addEventListener("click",()=>{
+      if(!lastResult)return;
+      if(!W.confirm("The visualizer can expose this exact output. Never reveal keys, passwords or secret randomness. Continue?"))return;
+      note(modules.revealToVisualizer(lastResult)?"Output revealed to the visualizer.":"Visualizer is hidden or unavailable. Enable it first.");
     });
-
-    root.__zzxBitrngStop = clearAuto;
-
-    await generate();
-    scheduleAuto();
+    copyButton?.addEventListener("click",async()=>{if(!lastText||running)return;try{await copyText(lastText);note("Copied to clipboard. Clipboard contents may remain accessible to other applications.");}catch(error){note(`Copy failed: ${error?.message||error}`);}});
+    root.__zzxBitrngStop=()=>{clearAuto();clearOutput();};
+    await generate(false);scheduleAuto();
   }
 
   function register() {
-    if (W.ZZXAPI && typeof W.ZZXAPI.register === "function") {
-      W.ZZXAPI.register(ID, boot);
-      return;
-    }
-
     if (W.ZZXWidgetsCore && typeof W.ZZXWidgetsCore.onMount === "function") {
       W.ZZXWidgetsCore.onMount(ID, boot);
+      return;
+    }
+    if (W.ZZXAPI && typeof W.ZZXAPI.register === "function") {
+      W.ZZXAPI.register(ID, boot);
       return;
     }
 
