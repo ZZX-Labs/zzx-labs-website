@@ -1,155 +1,144 @@
-// /music/modules/m3u.js — parse & loader helpers (robust M3U + PLS + nested)
-import { isAbs, join } from './utils.js';
+// /music/modules/m3u.js — robust M3U + PLS + nested playlists.
+// Preserves the original public entry points and station/track return contracts.
+const PLAYLIST_RE = /\.(m3u8?|pls)(?:[?#]|$)/i;
+const MEDIA_RE = /\.(mp3|m4a|flac|ogg|opus|oga|wav|aif|aiff|aac|mp4|m4v|webm|ogv|mov|mkv|avi|mpg|mpeg)(?:[?#]|$)/i;
+const MAX_DEPTH = 3, MAX_FETCHES = 24, MAX_ROWS = 2000, MAX_TEXT = 2_000_000;
 
-/* -------------------------------- low-level fetch -------------------------------- */
-async function fetchText(url){
-  try{
-    if (!url) return '';
-    const r = await fetch(url, { cache:'no-store' });
-    return r.ok ? await r.text() : '';
-  }catch{ return ''; }
+export function mediaURL(value, base) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    const u = new URL(value, base);
+    if (u.username || u.password || !['http:', 'https:'].includes(u.protocol)) return null;
+    if (typeof location !== 'undefined' && location.protocol === 'https:' && u.protocol !== 'https:') return null;
+    return u.href;
+  } catch { return null; }
 }
 
-/* --------------------------------- M3U parser ----------------------------------- */
-/** Returns: [{ url, title }] */
-export function parseM3U(text){
-  const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/);
-  const out = [];
-  let pendingTitle = null;
+/* Low-level fetch: bounded and abortable, with the actual redirected base. */
+async function fetchText(url, signal) {
+  const timeout = AbortSignal.timeout(8000);
+  const sig = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  const r = await fetch(url, { cache: 'default', credentials: 'omit', signal: sig });
+  if (!r.ok) throw Error(`Playlist HTTP ${r.status}`);
+  const actual = mediaURL(r.url || url, url);
+  if (!actual) throw Error('Insecure playlist redirect');
+  const length = Number(r.headers.get('Content-Length'));
+  if (length > MAX_TEXT) throw Error('Playlist too large');
+  const reader = r.body?.getReader();
+  let text = '';
+  if (reader) {
+    const decoder = new TextDecoder(); let size = 0;
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > MAX_TEXT) throw Error('Playlist too large');
+        text += decoder.decode(value, {stream:true});
+      }
+      text += decoder.decode();
+    } catch (error) { await reader.cancel().catch(()=>{}); throw error; }
+    finally { reader.releaseLock(); }
+  } else text = await r.text();
+  if (text.length > MAX_TEXT || /^\s*<(!doctype|html)/i.test(text)) throw Error('Invalid playlist');
+  return { text, url:actual };
+}
 
-  for (const raw of lines){
+/* M3U parser: retain URI as fallback title, add optional duration. */
+export function parseM3U(text) {
+  const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/);
+  const out = []; let pendingTitle = null, duration = null;
+  for (const raw of lines) {
     const line = raw.trim();
     if (!line || line.toUpperCase() === '#EXTM3U') continue;
-
-    if (line.startsWith('#EXTINF:')) {
+    if (/^#EXTINF:/i.test(line)) {
       const comma = line.indexOf(',');
       pendingTitle = comma >= 0 ? line.slice(comma + 1).trim() : null;
+      const seconds = parseFloat(line.slice(8));
+      duration = Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
       continue;
     }
-
     if (!line.startsWith('#')) {
-      out.push({ url: line, title: pendingTitle || line });
-      pendingTitle = null;
+      out.push({ url:line, title:pendingTitle || line, duration });
+      pendingTitle = null; duration = null;
+      if (out.length >= MAX_ROWS) break;
     }
   }
   return out;
 }
 
-/* ---------------------------------- PLS parser ---------------------------------- */
-/** Returns: [{ url, title }] */
-export function parsePLS(text){
+/* PLS parser: numeric ordering, BOM, optional LengthN. */
+export function parsePLS(text) {
   const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/);
-  const files = {};
-  const titles = {};
+  const entries = new Map();
   for (const raw of lines) {
-    const m = raw.match(/^\s*(File|Title)(\d+)\s*=\s*(.+)\s*$/i);
+    const m = raw.match(/^\s*(File|Title|Length)(\d+)\s*=\s*(.+?)\s*$/i);
     if (!m) continue;
-    const key = m[1].toLowerCase(); const idx = m[2]; const val = m[3].trim();
-    if (key === 'file')  files[idx]  = val;
-    if (key === 'title') titles[idx] = val;
+    const idx = Number(m[2]);
+    const row = entries.get(idx) || {};
+    row[m[1].toLowerCase()] = m[3].trim(); entries.set(idx,row);
   }
+  return [...entries].sort((a,b)=>a[0]-b[0]).filter(([,r])=>r.file).slice(0,MAX_ROWS).map(([,r])=>({
+    url:r.file, title:r.title || r.file,
+    duration:r.length !== undefined && Number.isFinite(Number(r.length)) && Number(r.length)>=0 ? Number(r.length) : null
+  }));
+}
+
+/* The actual containing playlist is the standard relative base. Legacy
+ * local music entries such as album/song.mp3 are rooted at audioBase.
+ * Explicit ./ and ../ remain relative to the containing playlist. */
+function toAbs(u, audioBase, base, isStation, depth) {
+  const legacy = audioBase && depth===0 && !isStation && MEDIA_RE.test(u) && !/^(?:[a-z][a-z\d+.-]*:|\/|\.)/i.test(u);
+  return mediaURL(u, legacy ? audioBase : base);
+}
+function dedupe(arr) { return [...new Set(arr.filter(Boolean))]; }
+function basename(u) {
+  try { return decodeURIComponent(new URL(u).pathname.split('/').pop()).replace(/\.[^.]+$/,'') || u; }
+  catch { return u; }
+}
+
+async function expandFromM3U({entries, actual, context, depth}) {
   const out = [];
-  Object.keys(files).sort((a,b)=>Number(a)-Number(b)).forEach(i=>{
-    out.push({ url: files[i], title: titles[i] || files[i] });
-  });
-  return out;
-}
-
-/* ---------------------------------- Loader -------------------------------------- */
-/**
- * loadM3U({ path, base, audioBase, isStation, selectedTitle })
- * - Resolves relative against provided bases
- * - For stations: flattens nested .pls/.m3u (common in radio dir lists)
- * - For playlists: returns track items
- */
-export async function loadM3U({ path, base, audioBase, isStation, selectedTitle }){
-  const url  = isAbs(path) ? path : join(base, path);
-  const txt  = await fetchText(url);
-  if (!txt) return [];
-
-  if (/\.(pls)(\?|#|$)/i.test(url)) {
-    return await expandFromPLS({ text: txt, isStation, audioBase, base, selectedTitle });
+  // Sequential nested expansion preserves ordering and enforces one global budget.
+  for (const e of entries) {
+    if (context.signal?.aborted) throw context.signal.reason;
+    const url = toAbs(e.url, context.audioBase, actual, context.isStation, depth);
+    if (!url) continue;
+    if (PLAYLIST_RE.test(url)) {
+      try { out.push(...await expand(url, context, depth+1)); }
+      catch (err) { if(context.signal?.aborted) throw err; }
+    } else out.push({ url, title:e.title || basename(url), duration:e.duration, isStream:false });
+    if(out.length >= MAX_ROWS) break;
   }
-
-  if (/\.(m3u8?|m3u)(\?|#|$)/i.test(url)) {
-    return await expandFromM3U({ entries: parseM3U(txt), isStation, audioBase, base, selectedTitle });
-  }
-
-  // Fallback: treat as M3U text if extension is missing/misleading
-  return await expandFromM3U({ entries: parseM3U(txt), isStation, audioBase, base, selectedTitle });
+  return out.slice(0,MAX_ROWS);
+}
+async function expandFromPLS({text, actual, context, depth}) {
+  return expandFromM3U({entries:parsePLS(text),actual,context,depth});
+}
+async function expand(url, context, depth=0) {
+  if (depth > MAX_DEPTH || context.visited.has(url) || context.budget <= 0) return [];
+  context.visited.add(url); context.budget--;
+  const {text,url:actual} = await fetchText(url,context.signal);
+  // HLS manifests are streams, not playlists of individually playable segments.
+  if (/^\s*#EXT-X-/m.test(text)) return [{url:actual,title:context.selectedTitle || basename(actual),duration:null,hls:true,isStream:false}];
+  if (/^\s*\[playlist\]/i.test(text.replace(/^\uFEFF/,'')) || /\.pls(?:[?#]|$)/i.test(actual))
+    return expandFromPLS({text,actual,context,depth});
+  return expandFromM3U({entries:parseM3U(text),actual,context,depth});
 }
 
-/* ------------------------------- expand helpers --------------------------------- */
-async function expandFromPLS({ text, isStation, audioBase, base, selectedTitle }){
-  const items = parsePLS(text);
-  if (!items.length) return [];
-  if (isStation) {
-    const urls = items.map(e => toAbs(e.url, audioBase, base));
-    const title = selectedTitle || items[0]?.title || 'Live Station';
-    return [{ title, isStream: true, urls: dedupe(urls) }];
-  }
-  return items.map(e => ({
-    title: e.title || e.url,
-    url: toAbs(e.url, audioBase, base),
-    isStream: false
-  }));
-}
-
-async function expandFromM3U({ entries, isStation, audioBase, base, selectedTitle, _depth=0 }){
-  if (!entries?.length) return [];
-  const MAX_DEPTH = 2;
-  if (_depth > MAX_DEPTH) return [];
-
-  if (isStation) {
-    const urls = [];
-    let stationTitle = selectedTitle || entries[0]?.title || 'Live Station';
-
-    for (const e of entries) {
-      const abs = toAbs(e.url, audioBase, base);
-
-      if (/\.(pls)(\?|#|$)/i.test(abs)) {
-        const plsText = await fetchText(abs);
-        const pl = parsePLS(plsText);
-        for (const p of pl) urls.push(toAbs(p.url, audioBase, base));
-        if (!selectedTitle && pl[0]?.title) stationTitle = pl[0].title;
-
-      } else if (/\.(m3u8?|m3u)(\?|#|$)/i.test(abs)) {
-        const innerTxt = await fetchText(abs);
-        const inner = parseM3U(innerTxt);
-        const got = await expandFromM3U({
-          entries: inner, isStation:true, audioBase, base, selectedTitle: stationTitle, _depth: _depth+1
-        });
-        if (got?.[0]?.urls) {
-          urls.push(...got[0].urls);
-          if (!selectedTitle && got[0].title) stationTitle = got[0].title;
-        }
-
-      } else {
-        urls.push(abs);
-        if (!selectedTitle && e.title) stationTitle = e.title;
-      }
-    }
-
-    const uniq = dedupe(urls).filter(Boolean);
-    return uniq.length ? [{ title: stationTitle, isStream: true, urls: uniq }] : [];
-  }
-
-  // Regular playlist of files/URLs
-  return entries.map(e => ({
-    title: e.title || e.url,
-    url: toAbs(e.url, audioBase, base),
-    isStream: false
-  }));
-}
-
-/* ---------------------------------- helpers ------------------------------------- */
-function toAbs(u, audioBase, base){
-  if (isAbs(u)) return u;
-  const looksMedia = /\.(mp3|m4a|flac|ogg|opus|oga|wav|aif|aiff|aac|m3u8|mpd)(\?|#|$)/i.test(u);
-  return join(looksMedia ? audioBase : base, u);
-}
-function dedupe(arr){
-  const seen = new Set(); const out = [];
-  for (const x of arr){ if (!x || seen.has(x)) continue; seen.add(x); out.push(x); }
-  return out;
+/** loadM3U({path, base, audioBase, isStation, selectedTitle, signal}) */
+export async function loadM3U({path,base,audioBase,isStation=false,selectedTitle='',signal}) {
+  // Accept both the historical directory base and the current manifest URL base.
+  const origin = typeof location !== 'undefined' ? location.href : undefined;
+  let absoluteBase;
+  try { absoluteBase = new URL(base,origin); } catch { throw Error('Invalid playlist base'); }
+  if (!absoluteBase.pathname.endsWith('/') && !/\.[^/]+$/.test(absoluteBase.pathname)) absoluteBase.pathname += '/';
+  const first = mediaURL(path,absoluteBase.href);
+  if(!first) throw Error('Invalid or insecure playlist URL');
+  const audio = audioBase ? mediaURL(audioBase,absoluteBase.href) : null;
+  const context = {audioBase:audio,isStation,selectedTitle,signal,visited:new Set(),budget:MAX_FETCHES};
+  const rows = await expand(first,context);
+  if(!isStation) return rows;
+  const urls = dedupe(rows.map(x=>x.url));
+  return urls.length ? [{title:selectedTitle || rows[0].title || 'Live Station',isStream:true,urls}] : [];
 }
