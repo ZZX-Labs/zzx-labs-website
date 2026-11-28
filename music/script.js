@@ -1,338 +1,74 @@
-// /music/script.js — drop-in orchestrator (SomaFM channels.json for meta)
-// - Audio from your M3U/PLS
-// - Metadata (listeners + lastPlaying) from channels.json via proxy
-// - Uses your existing modules in /music/modules/
-
-import { repoPrefix, clamp01, fmtTime } from './modules/utils.js';
-import { loadM3U } from './modules/m3u.js';
-import {
-  buildShell, getRefs, setNow,
-  renderPlaylist, renderRadioList,
-  updateRadioNow, updateRadioListeners,
-  highlightList, setPlayIcon, paintTimes, fillSelect
-} from './modules/ui.js';
-import { ensureMeter } from './modules/meter.js';
-import { wireControls } from './modules/controls.js';
-import { fetchTrackMeta } from './modules/metadata.js';
-import { fetchJSONViaProxy } from './modules/cors.js';
-
-/* ---------------- config ---------------- */
-function getCfg(root){
-  const pref = repoPrefix();
-  const attr = n => root.getAttribute(n);
-  return {
-    manifestUrl   : attr('data-manifest-url') || (pref + 'static/audio/music/playlists/manifest.json'),
-    audioBase     : attr('data-audio-base')   || (pref + 'static/audio/music/'),
-    autoplay      : attr('data-autoplay') === '1',
-    autoplayMuted : attr('data-autoplay-muted') === '1',
-    shuffle       : attr('data-shuffle') === '1',
-    volume        : clamp01(parseFloat(attr('data-volume') || '0.25')),
-    startSource   : attr('data-start-source') || 'stations', // 'stations' | 'playlists' | 'auto'
-    corsProxy     : (attr('data-cors-proxy') || 'allorigins-raw').trim(),
-    metaPollSec   : 8,
-    loopMode      : 'none'
-  };
+// One canonical MusicPlayer engine for the full page and every HUD view.
+import {buildShell,getRefs,setNow,renderPlaylist,renderRadioList,highlightList,paintTimes,fillSelect,setPlayIcon,setMuteIcon} from './modules/ui.js';
+import {fmtTime,clamp01} from './modules/utils.js';
+import {loadM3U,mediaURL} from './modules/m3u.js';
+import {fetchStreamMeta} from './modules/metadata.js';
+const site=new URL('../',import.meta.url), STORE='zzx.musicplayer.v2';
+const EXTERNAL='zzx:external-library', AUDIO=/\.(mp3|ogg|oga|wav|flac|m4a|aac|opus)(?:[?#]|$)/i, LIST=/\.(m3u8?|pls)(?:[?#]|$)/i;
+const safePrefs=()=>{try{return JSON.parse(sessionStorage.getItem(STORE)||'{}')||{};}catch{return {};}};
+const prefs=safePrefs(), views=new Map(); let config, started=false, manifest={stations:[],playlists:[]}, external=[], externalLists=[], mode=prefs.mode==='playlists'?'playlists':'stations', selected='', queue=[], cursor=-1, currentTitle='MusicPlayer', subtitle='Loading library…', localStatus='Checking', remoteStatus='Checking', meterStatus='Idle', volume=clamp01(prefs.volume??.25), muted=prefs.muted===true, shuffle=prefs.shuffle===true, loop=['none','all','one'].includes(prefs.loop)?prefs.loop:'none';
+let audio=null, token=0, selectionAbort, manifestBusy=false, metaTimer, metaBusy=false, history=[], nowPlaying='', listeners=null, pending=false, lastSave=0, bus, sourceKey='', seekRestore=0;
+let graph=null, raf=0, lastMeter=0;
+let restoreExternal=typeof prefs.selected==='string'&&(prefs.selected===EXTERNAL||/^https?:\/\//i.test(prefs.selected));
+function liveViews(){for(const [root] of views)if(!root.isConnected)views.delete(root);return [...views.values()];}
+function text(el,value){if(el&&el.textContent!==String(value))el.textContent=String(value);}
+function save(){if(restoreExternal)return;try{sessionStorage.setItem(STORE,JSON.stringify({mode,selected,track:queue[cursor]?.url||queue[cursor]?.urls?.[0]||'',position:audio&&!queue[cursor]?.isStream&&Number.isFinite(audio.currentTime)?audio.currentTime:seekRestore,volume,muted,shuffle,loop}));}catch{}}
+function controls(){for(const R of liveViews()){
+  setNow(R,currentTitle,subtitle);setPlayIcon(R,!!audio&&!audio.paused&&!pending);setMuteIcon(R,{muted});
+  R.switchKnob.setAttribute('aria-pressed',String(mode==='stations'));R.switchKnob.title=mode==='stations'?'Radio active — switch to playlists':'Playlists active — switch to radio';
+  for(const [key,on] of [['shuffle',shuffle],['loop',loop==='all'],['loop1',loop==='one'],['mute',muted]]){R.btn[key].classList.toggle('active',on);R.btn[key].setAttribute('aria-pressed',String(on));}
+  for(const key of ['prev','next','play','stop'])R.btn[key].disabled=!queue.length&& !pending;
+  R.vol.value=String(volume);R.sel.stations.value=mode==='stations'?selected:R.sel.stations.value;R.sel.playlists.value=mode==='playlists'?selected:R.sel.playlists.value;
+  R.sel.stations.classList.toggle('is-inactive',mode!=='stations');R.sel.playlists.classList.toggle('is-inactive',mode!=='playlists');
+  R.seek.disabled=!audio||!Number.isFinite(audio.duration)||audio.duration<=0||!!queue[cursor]?.isStream;
+  text(R.localStatus,`Local library: ${localStatus}`);text(R.remoteStatus,`External archive: ${remoteStatus}`);text(R.meterStatus,`VU: ${meterStatus}`);
+  if(audio)paintTimes(R,audio,fmtTime);else {text(R.timeCur,'00:00');text(R.timeDur,'—');R.seek.value=0;}
+  highlightList(R,cursor,mode==='stations');
+}}
+function options(){for(const R of liveViews()){
+  const a=R.sel.stations.value,b=R.sel.playlists.value;fillSelect(R.sel.stations,manifest.stations);fillSelect(R.sel.playlists,[...manifest.playlists,...(external.length?[{name:'External music archive',file:EXTERNAL}]:[]),...externalLists]);
+  if(mode==='playlists'&&selected&&!Array.from(R.sel.playlists.options).some(o=>o.value===selected)){const o=new Option('Selected archive (unavailable)',selected);o.disabled=true;R.sel.playlists.add(o);}if(a)R.sel.stations.value=a;if(b)R.sel.playlists.value=b;
+  if(mode==='stations')R.sel.stations.value=selected;else R.sel.playlists.value=selected;
+  R.sel.stations.disabled=!R.sel.stations.options.length;R.sel.playlists.disabled=!R.sel.playlists.options.length;
+}}
+function lists(){for(const R of liveViews()){
+  if(mode==='stations'&&queue.length)renderRadioList(R,queue[0].title,nowPlaying,history,listeners);else renderPlaylist(R,queue,i=>void playAt(i));
+  highlightList(R,cursor,mode==='stations');
+}}
+function first(m){return m==='stations'?manifest.stations[0]?.file:manifest.playlists[0]?.file||(external.length?EXTERNAL:externalLists[0]?.file);}
+function available(m,key){return m==='stations'?manifest.stations.some(x=>x.file===key):manifest.playlists.some(x=>x.file===key)||(key===EXTERNAL&&external.length)||externalLists.some(x=>x.file===key);}
+function stopMeta(){clearInterval(metaTimer);metaTimer=null;}
+function halt({reset=false}={}){token++;pending=false;selectionAbort?.abort();stopMeta();if(audio){audio.pause();if(reset){try{audio.currentTime=0;}catch{}}}meterStatus=graph&&audio===graph.audio?'Idle':'Unavailable';controls();}
+function release(){if(audio){const old=audio;audio=null;old.pause();old.removeAttribute('src');old.load();}if(graph){try{graph.ctx.close();}catch{}graph=null;}cancelAnimationFrame(raf);raf=0;for(const R of liveViews())for(const led of R.root.querySelectorAll('.hled.on'))led.classList.remove('on');}
+function stop(){halt({reset:true});release();seekRestore=0;subtitle='Stopped';controls();save();}
+function graphFor(a){let ctx;try{ctx=new (window.AudioContext||window.webkitAudioContext)();const source=ctx.createMediaElementSource(a), split=ctx.createChannelSplitter(2), analysers=[ctx.createAnalyser(),ctx.createAnalyser()];source.connect(ctx.destination);source.connect(split);analysers.forEach((n,i)=>{n.fftSize=256;split.connect(n,i);});graph={ctx,audio:a,analysers,buffers:analysers.map(n=>new Float32Array(n.fftSize))};void ctx.resume().catch(()=>{});return true;}catch{try{ctx?.close();}catch{}return false;}}
+function meterFrame(t){raf=0;if(!graph||audio!==graph.audio||audio.paused||document.hidden)return;if(t-lastMeter>45){lastMeter=t;const levels=graph.analysers.map((n,i)=>{const b=graph.buffers[i];n.getFloatTimeDomainData(b);const rms=Math.sqrt(b.reduce((s,v)=>s+v*v,0)/b.length);return Math.max(0,Math.min(8,Math.ceil((20*Math.log10(rms||1e-9)+69)/60*8)));});for(const R of liveViews())if(R.root.getClientRects().length)R.root.querySelectorAll('.vu-bar').forEach((bar,i)=>[...bar.children].forEach((led,j)=>led.classList.toggle('on',j<levels[i])));}raf=requestAnimationFrame(meterFrame);}
+function meterStart(){if(graph&&!raf&&!document.hidden)raf=requestAnimationFrame(meterFrame);}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;}else meterStart();});
+function attach(a,t){for(const ev of ['play','pause','timeupdate','durationchange','waiting','playing','ended','error'])a.addEventListener(ev,()=>{if(a!==audio)return;if(ev==='playing'){pending=false;subtitle=mode==='stations'?'Radio · LIVE':'Playlist · Playing';meterStart();}if(ev==='waiting'&&!a.paused)subtitle='Buffering…';if(ev==='pause'){cancelAnimationFrame(raf);raf=0;for(const R of liveViews())for(const el of R.root.querySelectorAll('.hled.on'))el.classList.remove('on');}if(ev==='ended'&&!pending){if(mode==='stations'){subtitle='Stream ended — press Play';}else void advance(1,true);}if(ev==='error'&&!pending){subtitle='Playback failed — retry or choose another';}if(ev==='timeupdate'){for(const R of liveViews())paintTimes(R,a,fmtTime);}else controls();if(ev==='timeupdate'&&Date.now()-lastSave>5000){lastSave=Date.now();save();}});}
+async function tryAudio(url,withMeter,t){
+  if(t!==token)return false;release();const a=new Audio();audio=a;a.preload='none';a.volume=volume;a.muted=muted;
+  if(withMeter){a.crossOrigin='anonymous';if(!graphFor(a)){a.removeAttribute('crossorigin');meterStatus='Unavailable';}else meterStatus='Stereo';}else meterStatus='Unavailable (source has no analyser access)';
+  attach(a,t);a.src=url;let timer;try{await Promise.race([a.play(),new Promise((_,rej)=>{timer=setTimeout(()=>rej(Error('Playback timeout')),9000);})]);if(t!==token){a.pause();return false;}return true;}finally{clearTimeout(timer);}
 }
-
-/* ---------------- soma helpers ---------------- */
-const SOMA_URL = 'https://somafm.com/channels.json';
-const SOMA_TTL = 5000; // ms
-let SOMA_CACHE = { t: 0, rows: [] };
-
-const _toInt = v => {
-  const n = parseInt(String(v ?? '').trim(), 10);
-  return Number.isFinite(n) ? n : 0;
-};
-function _mapRow(ch){
-  return {
-    id: String(ch.id || '').toLowerCase(),
-    title: String(ch.title || ''),
-    listeners: _toInt(ch.listeners),
-    lastPlaying: String(ch.lastPlaying || ''),
-  };
+async function playAt(i){if(!queue.length)return;if(i!==cursor)seekRestore=0;halt();const t=token;cursor=(i+queue.length)%queue.length;const track=queue[cursor];currentTitle=track.title;subtitle='Connecting…';pending=true;controls();
+  const urls=track.isStream?track.urls:[track.url];let failure;
+  for(const url of urls){if(t!==token)return;const meter=true;for(const withMeter of meter?[true,false]:[false]){if(t!==token)return;try{if(!await tryAudio(url,withMeter,t))return;pending=false;subtitle=track.isStream?'Radio · LIVE':'Playlist · Playing';if(!track.isStream&&seekRestore>0&&Number.isFinite(audio.duration)){audio.currentTime=Math.min(seekRestore,Math.max(0,audio.duration-.1));}seekRestore=0;if(track.isStream)startMeta(track,url,t);controls();save();return;}catch(e){failure=e;if(t!==token)return;if(e.name==='NotAllowedError')break;}}if(failure?.name==='NotAllowedError')break;}
+  if(t!==token)return;release();pending=false;subtitle=failure?.name==='NotAllowedError'?'Press Play to authorize audio':'Source unavailable — retry or choose another';controls();
 }
-async function _getSomaRows(proxy){
-  const now = Date.now();
-  if (SOMA_CACHE.rows.length && (now - SOMA_CACHE.t) < SOMA_TTL) return SOMA_CACHE.rows;
-  const j = await fetchJSONViaProxy(SOMA_URL, proxy);
-  const rows = Array.isArray(j?.channels) ? j.channels.map(_mapRow) : [];
-  if (rows.length){ SOMA_CACHE = { t: now, rows }; }
-  return rows;
+async function toggle(){if(pending){stop();return;}if(!queue.length)return;if(!audio||audio.error||audio.ended){return playAt(Math.max(0,cursor));}if(!audio.paused){audio.pause();stopMeta();subtitle='Paused';controls();save();return;}try{if(graph)await graph.ctx.resume();await audio.play();subtitle=mode==='stations'?'Radio · LIVE':'Playlist · Playing';if(mode==='stations')startMeta(queue[cursor],audio.src,token);controls();}catch{subtitle='Press Play to retry';controls();}}
+async function advance(dir,ended=false){if(!queue.length)return;seekRestore=0;if(mode==='stations'){const rows=manifest.stations;const n=rows.findIndex(x=>x.file===selected);if(rows.length)return choose('stations',rows[(n+dir+rows.length)%rows.length].file,true);return;}
+  if(ended&&loop==='one')return playAt(cursor);let n=cursor+dir;if(shuffle&&dir>0&&queue.length>1)n=(cursor+1+Math.floor(Math.random()*(queue.length-1)))%queue.length;if(n>=queue.length){if(loop==='all'||!ended)return playAt(0);subtitle='Playlist finished';controls();return;}return playAt(n);
 }
-function _idFromStreamUrl(u){
-  try{
-    const p = new URL(u, location.href).pathname.replace(/^\/+/, '').split('/')[0] || '';
-    let id = p
-      .replace(/\.(mp3|aacp?|ogg|pls|m3u8)$/i, '')
-      .replace(/-(320|256|192|160|150|144|130|128|112|104|96|80|72|64|56|48|40|32)(-(mp3|aacp?|ogg))?$/i, '')
-      .replace(/(320|256|192|160|150|144|130|128|112|104|96|80|72|64|56|48|40|32)$/i, '');
-    if (id.includes('-')) id = id.split('-')[0];
-    return id.toLowerCase();
-  }catch{return '';}
+function startMeta(track,url,t){stopMeta();if(!/(^|\.)somafm\.com$/i.test(new URL(url).hostname))return;const poll=async()=>{if(metaBusy||t!==token)return;metaBusy=true;try{const row=await fetchStreamMeta(url,config.proxy,{name:track.title});if(t!==token||!row||audio?.paused)return;listeners=row.listeners;const n=row.now;if(n&&n!==nowPlaying){if(nowPlaying)history.push(nowPlaying);history=history.slice(-50);nowPlaying=n;lists();}else for(const R of liveViews())text(R.list.querySelector('li:first-child .len'),`${listeners.toLocaleString()} • LIVE`);}catch{}finally{metaBusy=false;}};void poll();metaTimer=setInterval(poll,15000);}
+async function choose(m,key,play=false,restore=false){
+  halt();release();const t=token;selectionAbort=new AbortController();mode=m;selected=key||'';queue=[];cursor=-1;nowPlaying='';history=[];listeners=null;seekRestore=restore?Math.max(0,Number(prefs.position)||0):0;currentTitle='MusicPlayer';subtitle=key?'Loading playlist…':'No playlists available';lists();controls();if(!key)return;
+  try{const name=manifest.stations.find(x=>x.file===key)?.name;const tracks=key===EXTERNAL?external.slice():await loadM3U({path:key,base:config.manifest,audioBase:externalLists.some(x=>x.file===key)?null:config.audioBase,isStation:m==='stations',selectedTitle:name,signal:selectionAbort.signal});if(t!==token)return;queue=tracks;cursor=restore?Math.max(0,queue.findIndex(x=>(x.url||x.urls?.[0])===prefs.track)):0;if(!queue.length){cursor=-1;subtitle='Playlist empty or unavailable';}else{currentTitle=queue[cursor].title;subtitle=m==='stations'?'Radio · Ready':'Playlist · Ready';}lists();controls();save();if(play&&queue.length)await playAt(cursor);}catch(e){if(t!==token)return;subtitle='Playlist unavailable — '+e.message;controls();}
 }
-function _slug(s=''){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g,'').trim(); }
-function _isPromo(s=''){
-  const t = s.toLowerCase();
-  return (
-    t.includes('donate to somafm') ||
-    t.includes('support somafm') ||
-    t.includes('keep commercial-free') || t.includes('commercial free') ||
-    t.includes('somafm.com') ||
-    t.includes('thanks for listening') ||
-    /station id|liner|promo/.test(t)
-  );
-}
-
-/* ---------------- boot ---------------- */
-const mounted = new WeakMap();
-export function mountMusicPlayer(root) {
-  if (!root) return Promise.resolve();
-  if (mounted.has(root)) return mounted.get(root);
-  const promise = boot(root);
-  mounted.set(root, promise);
-  promise.catch(() => mounted.delete(root));
-  return promise;
-}
-async function boot(root){
-
-  const cfg = getCfg(root);
-
-  // UI
-  buildShell(root, cfg.volume);
-  const R = getRefs(root); R.root = root;
-
-  // Audio
-  const audio = new Audio();
-  audio.preload = 'metadata';
-  audio.crossOrigin = 'anonymous';
-  audio.volume = cfg.volume;
-
-  // State
-  let manifest = { stations: [], playlists: [] };
-  let externalTracks = [];
-  const externalKey = 'zzx:external-library';
-  let queue = [];
-  let cursor = -1;
-  let usingStations = (cfg.startSource !== 'playlists');
-  let lastStreamUrl = '';
-  let lastNowTitle  = '';
-  let metaTimer     = null;
-
-  const historyByStation = new Map();
-  const stationKey = (title, url)=>{
-    if (title && title.trim()) return title.trim();
-    try { const u=new URL(url, location.href); return `${u.host}${u.pathname}`; } catch { return url||'unknown'; }
-  };
-  const appendStationHistory = (stTitle, item)=>{
-    const key = stationKey(stTitle, lastStreamUrl);
-    const arr = historyByStation.get(key) || [];
-    if (!arr.length || arr[arr.length-1] !== item){
-      arr.push(item); if (arr.length>250) arr.shift(); historyByStation.set(key, arr);
-    }
-  };
-  const stationHistory = (stTitle)=> historyByStation.get(stationKey(stTitle, lastStreamUrl)) || [];
-
-  const setSwitch = (toPlaylists)=>{
-    usingStations = !toPlaylists;
-    R.switchKnob.setAttribute('aria-pressed', usingStations ? 'true' : 'false');
-    R.sel.stations?.classList.toggle('is-disabled', !usingStations);
-    R.sel.playlists?.classList.toggle('is-disabled', usingStations);
-  };
-
-  async function tryPlayStream(urls){
-    let lastErr;
-    for (const u of urls){
-      try { audio.src = u; await audio.play(); return u; } catch(e){ lastErr=e; }
-    }
-    throw (lastErr || new Error('No playable endpoints'));
-  }
-
-  async function playAt(i){
-    if (!queue.length) return;
-    cursor = (i + queue.length) % queue.length;
-    const tr = queue[cursor];
-
-    setNow(R, tr.title, usingStations ? 'Radio' : 'Playlist');
-    setPlayIcon(R, false);
-    stopMetaPolling();
-    lastNowTitle = '';
-
-    try{
-      if (tr.isStream){
-        const ok = await tryPlayStream(tr.urls);
-        lastStreamUrl = ok || tr.urls[0] || lastStreamUrl;
-
-        setPlayIcon(R, true);
-        renderRadioList(R, tr.title, '—', stationHistory(tr.title));
-        highlightList(R, cursor, usingStations);
-        startMetaPolling(tr.title);
-        ensureMeter(audio, root);
-      } else {
-        audio.src = tr.url;
-        await audio.play();
-
-        setPlayIcon(R, true);
-        highlightList(R, cursor, usingStations);
-        ensureMeter(audio, root);
-
-        try{
-          const meta = await fetchTrackMeta(tr, cfg.corsProxy);
-          if (meta){
-            const label = [meta.artist, meta.title].filter(Boolean).join(' - ') || tr.title;
-            setNow(R, label, 'Playlist');
-          }
-        }catch{}
-      }
-    }catch(e){
-      setPlayIcon(R, false);
-      setNow(R, tr.title, 'Failed to play — choose another');
-    }
-  }
-
-  function playPause(){ if (!audio.src) return playAt(0); if (audio.paused) audio.play().then(()=>setPlayIcon(R,true)).catch(()=>{}); else { audio.pause(); setPlayIcon(R,false);} }
-  function stop(){ audio.pause(); try{ audio.currentTime=0; }catch{} setPlayIcon(R,false); }
-  function prev(){ usingStations ? prevStation() : prevTrack(); }
-  function next(){ usingStations ? nextStation() : nextTrack(); }
-
-  function prevTrack(){ if (cfg.loopMode==='one') return playAt(cursor); playAt(cursor-1); }
-  function nextTrack(){
-    if (cfg.loopMode==='one') return playAt(cursor);
-    if (cfg.shuffle){
-      let j = Math.floor(Math.random()*queue.length);
-      if (queue.length>1 && j===cursor) j = (j+1)%queue.length;
-      playAt(j);
-    } else {
-      const n = cursor + 1;
-      if (n >= queue.length){ if (cfg.loopMode==='all') return playAt(0); setPlayIcon(R,false); }
-      else playAt(n);
-    }
-  }
-  function nextStation(){
-    const el = R.sel.stations; if (!el || !el.options.length) return;
-    el.selectedIndex = (el.selectedIndex + 1) % el.options.length;
-    onPickStations(true);
-  }
-  function prevStation(){
-    const el = R.sel.stations; if (!el || !el.options.length) return;
-    el.selectedIndex = (el.selectedIndex - 1 + el.options.length) % el.options.length;
-    onPickStations(true);
-  }
-
-  function stopMetaPolling(){ if (metaTimer) { clearInterval(metaTimer); metaTimer=null; } }
-  function startMetaPolling(stationTitle){
-    stopMetaPolling();
-    if (!lastStreamUrl) return;
-    pollOnce(stationTitle);
-    metaTimer = setInterval(()=>pollOnce(stationTitle), Math.max(5, cfg.metaPollSec)*1000);
-  }
-  async function pollOnce(stationTitle){
-    try{
-      const rows = await _getSomaRows(cfg.corsProxy);
-      const byId = rows.find(r => r.id === _idFromStreamUrl(lastStreamUrl));
-      let row = byId || rows.find(r => _slug(r.title) === _slug(stationTitle));
-      if (!row) return;
-
-      updateRadioListeners(R, row.listeners);
-      const nowTxt = (row.lastPlaying || '').trim();
-      if (!nowTxt || _isPromo(nowTxt)) return;
-
-      if (nowTxt !== lastNowTitle){
-        lastNowTitle = nowTxt;
-        setNow(R, stationTitle || row.title || 'Live Station', 'Radio');
-        updateRadioNow(R, nowTxt);
-        appendStationHistory(stationTitle || row.title || 'Live Station', nowTxt);
-      }
-    }catch{}
-  }
-
-  async function onPickStations(autoPlay){
-    setSwitch(false);
-    const file = R.sel.stations?.value; if (!file) return;
-    const base = cfg.manifestUrl.replace(/\/manifest\.json$/i,'/');
-    queue = await loadM3U({
-      path: file, base, audioBase: cfg.audioBase, isStation: true,
-      selectedTitle: R.sel.stations?.selectedOptions?.[0]?.textContent
-    });
-    cursor = 0;
-    const stTitle = queue[0]?.title || 'Live Station';
-    renderRadioList(R, stTitle, '—', stationHistory(stTitle));
-    setNow(R, stTitle, 'Radio');
-    if (autoPlay || cfg.autoplay) playAt(0);
-  }
-  async function onPickMusic(autoPlay){
-    setSwitch(true);
-    const file = R.sel.playlists?.value; if (!file) return;
-    const base = cfg.manifestUrl.replace(/\/manifest\.json$/i,'/');
-    let tracks = file === externalKey ? externalTracks.slice() : await loadM3U({ path:file, base, audioBase:cfg.audioBase, isStation:false });
-    if (!tracks.length) { setNow(R, 'Playlist unavailable', 'No accessible tracks'); return; }
-    if (cfg.shuffle && tracks.length>1){
-      for (let i=tracks.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [tracks[i],tracks[j]]=[tracks[j],tracks[i]]; }
-    }
-    queue = tracks; cursor = 0;
-    renderPlaylist(R, queue, (i)=> playAt(i)); // ✅ fixed name
-    setNow(R, queue[0]?.title || '—', 'Playlist');
-    if (autoPlay || cfg.autoplay) playAt(0);
-  }
-
-  wireControls(R, audio, cfg, { playPause, stop, prev, next, onPickStations, onPickMusic, setSwitch });
-  audio.addEventListener('timeupdate', ()=> paintTimes(R, audio, fmtTime));
-  audio.addEventListener('durationchange', ()=> paintTimes(R, audio, fmtTime));
-  audio.addEventListener('ended', ()=> usingStations ? setPlayIcon(R,false) : nextTrack());
-
-  setSwitch(cfg.startSource === 'playlists');
-
-  const mf = await (async ()=>{ try{ const r=await fetch(cfg.manifestUrl,{cache:'default',signal:AbortSignal.timeout(10000)}); if(!r.ok) throw Error(`HTTP ${r.status}`); root.dataset.mediaStatus='online'; return await r.json(); }catch{ root.dataset.mediaStatus='offline'; return {}; }})();
-  manifest.stations  = Array.isArray(mf?.stations)  ? mf.stations  : [];
-  manifest.playlists = Array.isArray(mf?.playlists) ? mf.playlists : [];
-  fillSelect(R.sel.stations,  manifest.stations);
-  fillSelect(R.sel.playlists, manifest.playlists);
-  // Source status is independent of the playback state. Existing queue/audio
-  // remain untouched when an external catalog changes or a server disconnects.
-  const sourceStatus = document.createElement('div');
-  sourceStatus.className = 'mp-external-status small';
-  sourceStatus.setAttribute('role','status');
-  sourceStatus.textContent = 'External archive: checking';
-  root.append(sourceStatus);
-  async function connectExternal() {
-    try {
-      if (!window.ZZXWidgetSync) await import('../__partials/widgets/_shared/zzx-widget-sync.js');
-      const bus = window.ZZXWidgetSync;
-      bus.media();
-      bus.subscribe(root, snap => {
-        const entry = snap.data.media;
-        if (!entry) return;
-        const v = entry.value;
-        externalTracks = (v?.items || []).filter(x => x.collection === 'musicplayer' && /\.(mp3|ogg|wav|flac|m4a|aac|opus)(?:[?#]|$)/i.test(x.url)).map(x => ({title:x.title || x.id || 'Track',url:x.url}));
-        let opt = Array.from(R.sel.playlists.options).find(o => o.value === externalKey);
-        if (!opt && externalTracks.length) {
-          opt = new Option('External music archive', externalKey);
-          R.sel.playlists.add(opt);
-        }
-        if (opt) opt.disabled = !externalTracks.length;
-        sourceStatus.textContent = v ? `External archive: ${v.online && entry.status === 'online' ? 'online' : 'offline'} · ${externalTracks.length} tracks` : `External archive: ${entry.status}${entry.error ? ' — '+entry.error : ''}`;
-      });
-    } catch (_) { sourceStatus.textContent = 'External archive: unavailable'; }
-  }
-  void connectExternal();
-
-  let mode = cfg.startSource;
-  if (mode === 'auto'){
-    const both = manifest.stations.length && manifest.playlists.length;
-    mode = both ? (Math.random()<0.5?'stations':'playlists')
-         : (manifest.stations.length?'stations':'playlists');
-  }
-  if (mode==='stations' && manifest.stations.length){
-    R.sel.stations.selectedIndex = 0; await onPickStations(false);
-  } else if (manifest.playlists.length){
-    R.sel.playlists.selectedIndex = 0; await onPickMusic(false);
-  } else {
-    setNow(R, root.dataset.mediaStatus === 'offline' ? 'Media library unavailable' : 'No playlists found', '—');
-  }
-
-  if (cfg.autoplay && cfg.autoplayMuted && !audio.src) {
-    if (mode==='stations' && manifest.stations.length) await onPickStations(true);
-    else if (manifest.playlists.length) await onPickMusic(true);
-  }
- }
-const nativeRoot = document.querySelector('.page-music [data-mp]:not([data-mp-hud]), .zzx-music [data-mp]:not([data-mp-hud])');
-if (nativeRoot) mountMusicPlayer(nativeRoot).catch(error => console.warn('[MusicPlayer]', error));
+function normalizeRows(rows){return Array.isArray(rows)?rows.filter(x=>x&&typeof x.file==='string'&&mediaURL(x.file,config.manifest)).map(x=>({file:x.file,name:String(x.name||x.file)})):[];}
+async function loadManifest(){if(manifestBusy)return;manifestBusy=true;try{const r=await fetch(config.manifest,{cache:'default',credentials:'omit',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();manifest={stations:normalizeRows(j.stations),playlists:normalizeRows(j.playlists)};localStatus='Online';options();if(!selected){const m=available(mode,prefs.selected)?mode:first(mode)?mode:mode==='stations'?'playlists':'stations';void choose(m,available(m,prefs.selected)?prefs.selected:first(m),false,true);}}catch(e){localStatus='Unavailable — '+e.message;if(!selected&&first('playlists'))void choose('playlists',available('playlists',prefs.selected)?prefs.selected:first('playlists'),false,true);else if(!selected)subtitle='No available library — refresh';}finally{manifestBusy=false;controls();}}
+function externalSnapshot(snap){const entry=snap?.data?.media;if(!entry)return;const value=entry.value;const online=entry.status==='online'&&value?.online;remoteStatus=online?'Online':entry.status==='loading'?'Checking':entry.error?'Unavailable — '+entry.error:'Offline';const items=online?(value.items||[]):[];const filtered=items.filter(x=>x.collection==='musicplayer'&&mediaURL(x.url,site));const tracks=filtered.filter(x=>AUDIO.test(x.url)).map(x=>({title:x.title||x.id||'Track',url:mediaURL(x.url,site)}));const playlists=filtered.filter(x=>LIST.test(x.url)).map(x=>({name:x.title||'External playlist',file:mediaURL(x.url,site)}));const key=JSON.stringify([tracks,playlists]);if(key!==sourceKey){sourceKey=key;external=tracks;externalLists=playlists;options();if(restoreExternal&&available('playlists',prefs.selected)&&!audio&&!pending){restoreExternal=false;void choose('playlists',prefs.selected,false,true);}else if(!selected&&first('playlists')&&!manifestBusy)void choose('playlists',available('playlists',prefs.selected)?prefs.selected:first('playlists'),false,true);/* Never replace an active queue on refresh. */}remoteStatus+=online?` · ${tracks.length} tracks / ${playlists.length} playlists`:'';controls();}
+async function connectExternal(){try{if(!window.ZZXWidgetSync)await import('../__partials/widgets/_shared/zzx-widget-sync.js');bus=window.ZZXWidgetSync;bus.media();externalSnapshot(bus.current());window.addEventListener('zzx:widgets:tick',e=>externalSnapshot(e.detail));}catch{remoteStatus='Unavailable';controls();}}
+function bind(R){const root=R.root;root.addEventListener('click',()=>{restoreExternal=false;},{capture:true});root.addEventListener('change',()=>{restoreExternal=false;},{capture:true});R.btn.play.onclick=()=>void toggle();R.btn.stop.onclick=stop;R.btn.prev.onclick=()=>void advance(-1);R.btn.next.onclick=()=>void advance(1);R.btn.shuffle.onclick=()=>{shuffle=!shuffle;controls();save();};R.btn.loop.onclick=()=>{loop=loop==='all'?'none':'all';controls();save();};R.btn.loop1.onclick=()=>{loop=loop==='one'?'none':'one';controls();save();};R.btn.mute.onclick=()=>{muted=!muted;if(audio)audio.muted=muted;controls();save();};R.vol.oninput=()=>{volume=clamp01(+R.vol.value);if(audio)audio.volume=volume;controls();save();};R.seek.oninput=()=>{if(audio&&Number.isFinite(audio.duration)){audio.currentTime=audio.duration*(+R.seek.value/1000);save();}};R.sel.stations.onchange=()=>void choose('stations',R.sel.stations.value);R.sel.playlists.onchange=()=>void choose('playlists',R.sel.playlists.value);R.switchKnob.onclick=()=>{const m=mode==='stations'?'playlists':'stations';const key=first(m);if(key)void choose(m,key);};R.refresh.onclick=async()=>{await loadManifest();bus?.refresh('media');if(selected&&!audio&&!pending&&available(mode,selected))void choose(mode,selected);};root.addEventListener('keydown',e=>{if(e.target.closest('button,input,select,textarea,[role=option],a'))return;if(e.code==='Space'){e.preventDefault();void toggle();}else if(e.key==='ArrowLeft')void advance(-1);else if(e.key==='ArrowRight')void advance(1);});}
+export function mountMusicPlayer(root){if(!root||views.has(root))return;buildShell(root,volume);const R=getRefs(root);R.root=root;const status=document.createElement('div');status.className='mp-source-status';status.innerHTML='<span data-local role="status"></span><span data-remote role="status"></span><span data-meter-status></span><button type="button" class="mp-btn" data-refresh>Refresh library</button>';root.append(status);R.localStatus=status.querySelector('[data-local]');R.remoteStatus=status.querySelector('[data-remote]');R.meterStatus=status.querySelector('[data-meter-status]');R.refresh=status.querySelector('[data-refresh]');views.set(root,R);bind(R);options();lists();controls();if(started)return;started=true;config={manifest:new URL(root.dataset.manifestUrl||'static/audio/music/playlists/manifest.json',site).href,audioBase:new URL(root.dataset.audioBase||'static/audio/music/',site).href,proxy:root.dataset.corsProxy||''};void loadManifest();void connectExternal();setInterval(()=>{if(localStatus!=='Online')void loadManifest();},60000);window.addEventListener('pagehide',save);}
+const native=document.querySelector('.page-music [data-mp]:not([data-mp-hud]),.zzx-music [data-mp]:not([data-mp-hud])');if(native)mountMusicPlayer(native);
