@@ -1,10 +1,10 @@
 (function(){
   "use strict";
   const W=window,D=document;
-  if(W.ZZXBitcoinTickerNationalDebts?.__version>=1)return;
+  if(W.ZZXBitcoinTickerNationalDebts?.__version>=2)return;
 
   const cache={data:null,at:0};
-  const finite=v=>{const n=Number(v);return Number.isFinite(n)?n:NaN};
+  const finite=v=>{const n=v==null||String(v).trim()===""?NaN:Number(v);return Number.isFinite(n)?n:NaN};
   const positive=v=>{const n=finite(v);return n>0?n:NaN};
   const q=(root,selector)=>root?.querySelector?.(selector)||null;
   const set=(root,selector,value)=>{
@@ -63,7 +63,7 @@
     if(
       !force &&
       cache.data &&
-      now-cache.at<W.ZZXBitcoinTickerConstants.sovereignTtlMs
+      now-cache.at<(cache.data.length?W.ZZXBitcoinTickerConstants.sovereignTtlMs:30000)
     ){
       return cache.data;
     }
@@ -286,8 +286,9 @@
   }
 
   async function update(root,state,height,issued,force=false){
-    if(force||!state.debts){
-      state.debts=await load(force);
+    const rows=await load(force);
+    if(rows!==state.debts){
+      state.debts=rows;
       populate(root,state.debts);
     }
     render(root,state.debts,height,issued);
@@ -295,7 +296,7 @@
   }
 
   const api=Object.freeze({
-    __version:1,load,populate,render,mount,update
+    __version:2,load,populate,render,mount,update
   });
   W.ZZXBitcoinTickerNationalDebts=api;
   W.ZZXBitcoinTickerDebts=api;
