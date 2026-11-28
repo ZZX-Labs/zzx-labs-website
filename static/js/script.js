@@ -180,6 +180,11 @@
     try {
       // 1) Inject header/nav/footer
       await loadScript(partials);
+      // Fetch the canonical loader while partials finish. It still waits for the
+      // header/mount and never creates a HUD on pages that omit ticker-container.
+      const tickerPending = loadScript(ticker).catch(error => {
+        console.warn("[ZZX bootstrap] HUD loader failed:", error);
+      });
 
       // 2) Wait until they are actually in DOM
       await waitForPartials();
@@ -187,8 +192,8 @@
       // 3) Init nav & UX
       Z.autoInit();
 
-      // 4) ONLY NOW boot HUD/widgets
-      await loadScript(ticker);
+      // 4) Await canonical loader (mount is gated internally).
+      await tickerPending;
 
       // 5) Re-run init (safe)
       Z.autoInit();
