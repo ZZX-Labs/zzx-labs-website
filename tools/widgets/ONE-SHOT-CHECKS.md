@@ -8,11 +8,23 @@ Commit the workflow and its files to the repository's default branch. Open Actio
 
 Leave **apply_inventory** unchecked for validation. Checking it runs additive inventory reconciliation in the disposable runner checkout, then re-audits. It does not commit, push, publish or deploy. The final step prints any resulting inventory diff for review, even when checks fail.
 
-The hosted job uses ubuntu-24.04's installed Python, Chrome and matching ChromeDriver. It does not invoke Node, npm, npx, Playwright or Node-backed Actions. There are no third-party `uses:` steps and no required package installation. The GitHub-hosted image may contain Node for unrelated tooling; this workflow does not run it.
+The hosted job uses ubuntu-24.04's installed Python, Chrome and matching ChromeDriver. It creates .venv and installs the pinned Python test dependencies in tools/widgets/checks-requirements.txt: Pillow for the discovered Factbook tests, Tree-sitter plus the JavaScript grammar for syntax checks, and websocket-client for native browser request interception. It does not invoke Node, npm, npx, Playwright or Node-backed Actions. There are no third-party uses steps. The GitHub-hosted image may contain Node for unrelated tooling; this workflow does not run it.
 
 ## Same run locally
 
-From the website checkout root:
+Install the test dependencies once in a virtual environment. In Git Bash on Windows, or Bash on Linux/macOS, from the checkout root:
+
+```bash
+python -m venv .venv
+widget_python=.venv/bin/python
+if [ -x .venv/Scripts/python.exe ]; then
+  widget_python=.venv/Scripts/python.exe
+fi
+"$widget_python" -m pip install -r tools/widgets/checks-requirements.txt
+"$widget_python" tools/widgets/run-checks.py --root .
+```
+
+When your current Python environment already has these dependencies, the original one-command entry point also works:
 
 ```bash
 python tools/widgets/run-checks.py --root .
@@ -35,9 +47,9 @@ For local browser checks, install matching Chrome/ChromeDriver through their nor
 | Inventory audit | Expected IDs, slots, current manifest, ticker switches and required asset paths. |
 | JSON syntax | Widget data/configuration JSON and tool configuration JSON. |
 | Python syntax | In-memory compilation of configured tools/tests/widget Python paths. |
-| JavaScript syntax | Chrome compiles classic HUD scripts without executing widget code. ES-module source needs a dedicated registered checker; it is not silently accepted by the classic-script compiler. |
+| JavaScript syntax | Tree-sitter parses classic scripts, ES modules and hashbang/CommonJS files, with path/line diagnostics. Parsing executes no source and does not run CommonJS selftests or validate module resolution. |
 | HTTP asset smoke | Required controllers/styles/wrapper plus enabled widget HTML/CSS/JS served under root and /repo paths. |
-| Offline browser regressions | Real DOM, actual local assets, synthetic $90,000 market fixture, root/project prefixes, 390/1280px widths, manifest-derived enabled mount count, HUD modes, no non-ticker visibility leaks, denomination ladder and FX panel controls. External HTTP/WebSocket data is blocked/substituted. |
+| Offline browser regressions | Native script, ES-module and stylesheet loading through Chrome request interception; real DOM, synthetic $90,000 market fixture, root/project prefixes, 390/1280px widths, manifest-derived enabled mount count, HUD modes, visibility, denominations and FX controls. Missing/blocked requests are reported in diagnostics. |
 | Shared price regression | Seven original price-mode/precedence assertions now executed in Chrome rather than Node. |
 | Discovered Python test files | tests/**/test_*.py, tests/**/*_test.py and equivalent tools/ paths, using unittest discovery per file. A zero-test collection fails. |
 | Additional registered tools | Commands in tools/widgets/checks.json, run with argv arrays, timeouts and no shell interpolation. |
@@ -52,14 +64,17 @@ For a pytest-based suite, register its actual command and dependency setup, then
 
 Common JavaScript/shell test suites and verification/*.cjs files that are not configured or explicitly mapped to a replacement are reported as unregistered and fail the run. Other tools are listed in the report for review. The supplied legacy tests/price.test.cjs is mapped explicitly to tests/test_price_modes.py. Additional archived VM-based suites need their own registered equivalent; they are not silently claimed as covered by this new browser suite.
 
-## Validation of this patch
+## Validation of the failure correction
 
-Six runner regression tests passed, covering continued execution after failure, opt-in repair, malformed JSON, discovered tests and zero collection, unregistered suites, and timeout handling. Three WebDriver protocol-client tests passed. Workflow structure and Python compilation were checked; embedded browser JavaScript syntax was checked during development.
+The reported CI run did reach the runner. It exposed valid ES-module/hashbang files misclassified by the old classic-script compiler, undeclared Pillow dependencies, a browser-fixture timeout and the old shared price-precedence bug. Those are addressed in this correction. The current checkout also lacks 30 expected widget asset sets and 30 manifest entries; this remains a real failing audit until the implementation files are restored and reconciliation is applied.
 
-An aggregate integration run against the supplied source plus prior corrections passed JSON/Python checks, root/project HTTP asset smoke and both non-browser regression suites. It correctly failed inventory because 30 expected widget implementations are absent from the supplied old archive. Chrome-dependent checks correctly failed because this development environment has no ChromeDriver. Real browser execution and the hosted GitHub Actions run remain unverified here; the files have not been installed or run in the remote repository.
+On the supplied full 62-widget source with this correction: all 343 HUD JavaScript files parsed, including six modules and two hashbang/CommonJS test files. Five parser regression tests passed and reject malformed syntax/JSX. The seven shared-price assertions passed in a real Chrome engine. Native browser regressions passed at 390px and 1280px for both root and /repo paths: 62 enabled widgets mounted, the synthetic quote was 90000, HUD/FX controls passed and no page errors were captured. JSON/Python checks, HTTP smoke, the three client tests and the six runner tests also passed.
+
+The complete local aggregate run had nine passing checks and one failed check: Inventory audit. No missing implementations were synthesized and no audit was weakened to make this green. Local browser testing used official Chrome-for-Testing headless-shell and matching ChromeDriver 158, attached over TCP because this development container blocks full Chrome's singleton Unix socket. The production workflow keeps its existing normal ChromeDriver launch path. The corrected workflow has not yet been rerun in your remote repository. Factbook test sources were not included in the supplied widget archive, so their full assertions still need that hosted rerun; Pillow installation/import and PNG support were checked locally.
 
 ## Primary references
 
 - [GitHub workflow syntax and manual-dispatch rules](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
 - [GitHub Ubuntu 24.04 runner software](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)
 - [ChromeDriver documentation](https://developer.chrome.com/docs/chromedriver)
+- [Python Tree-sitter bindings](https://github.com/tree-sitter/py-tree-sitter)
