@@ -36,6 +36,12 @@ jobs:
           git -c "http.extraheader=AUTHORIZATION: basic $AUTH_HEADER" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
           unset AUTH_HEADER CHECKOUT_TOKEN
+      - name: Prepare isolated Python test dependencies
+        run: |
+          set -euo pipefail
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check -r tools/widgets/checks-requirements.txt
+          printf '%s\n' "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
       - name: Run all configured and discovered checks
         env:
           APPLY_INVENTORY: ${{ github.event_name == 'workflow_dispatch' && inputs.apply_inventory && 'true' || 'false' }}
