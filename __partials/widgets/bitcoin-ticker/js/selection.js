@@ -1,9 +1,9 @@
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXBitcoinTickerSelection?.__version>=12)return;
+  if(W.ZZXBitcoinTickerSelection?.__version>=13)return;
 
-  const finite=v=>{const n=Number(v);return Number.isFinite(n)?n:NaN};
+  const finite=v=>{const n=v==null||v===""?NaN:Number(v);return Number.isFinite(n)?n:NaN};
   const positive=v=>{const n=finite(v);return n>0?n:NaN};
 
   function weightingMode(){
@@ -358,6 +358,12 @@
     const price=positive(selected?.price_usd??selected?.priceUsd);
 
     if(!Number.isFinite(price))return null;
+    // The shared authority can fall back to another price when this mode is
+    // absent. Do not label that fallback as the requested weighting mode.
+    const requested=positive(mode==="bpi"?selected?.bpi_weighted_price_usd:
+      mode==="global-bpi"?selected?.global_bpi_weighted_price_usd:
+      selected?.raw_price_usd??selected?.unweighted_price_usd);
+    if(!Number.isFinite(requested))return null;
 
     const raw=positive(selected?.raw_price_usd??selected?.unweighted_price_usd);
     const bpiWeighted=positive(selected?.bpi_weighted_price_usd);
@@ -374,7 +380,9 @@
       lowUsd:finite(reference?.low_24h??latest?.low_24h),
       volumeBtc:finite(reference?.volume_24h_btc??latest?.volume_24h_btc),
       timestamp:selected?.observed_at??latest?.observed_at??latest?.updated_at??null,
-      sourceTimestamp:selected?.source_updated_at??latest?.source_updated_at??latest?.updated_at??null,
+      sourceTimestamp:selected?.source_updated_at??
+        (selected?.authoritative===false?(latest?.source_updated_at??latest?.updated_at):selected?.observed_at)??null,
+      stale:!!selected?.stale,
       mode:mode==="bpi"?"bpi_weighted":mode==="global-bpi"?"global_bpi_weighted":"unweighted",
       weightingMode:mode,
       weightingApplied:mode!=="off",
@@ -417,7 +425,7 @@
   }
 
   W.ZZXBitcoinTickerSelection=Object.freeze({
-    __version:12,
+    __version:13,
     weightingMode,
     nativeRegion,
     weightsEnabled,
