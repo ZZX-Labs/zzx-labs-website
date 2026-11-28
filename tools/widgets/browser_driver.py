@@ -14,6 +14,7 @@ class Browser:
     def __init__(self):
         self.process = None
         self.session = None
+        self.capabilities = {}
         self.log = tempfile.TemporaryFile(mode='w+b')
         self.profile = tempfile.TemporaryDirectory(prefix='zzx-browser-')
     def request(self, method, path, payload=None):
@@ -56,6 +57,7 @@ class Browser:
             value=self.request('POST','/session',{'capabilities':{'alwaysMatch':{
                 'browserName':'chrome','goog:chromeOptions':options}}})
             self.session=value['sessionId']
+            self.capabilities=value.get('capabilities',{})
             return self
         except BaseException:
             self.close();raise
