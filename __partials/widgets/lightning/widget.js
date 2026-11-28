@@ -75,6 +75,7 @@
 
     try{
       state.model=await W.ZZXLightningNetworkProvider.load(state.core);
+      W.ZZXAudioAlert?.observe("lightning","network",JSON.stringify([state.model.nodes,state.model.channels,state.model.capacityBTC]));
       render(root,state.model);
     }catch(error){
       status(root,state.model?"stale":"offline",state.model?"warn":"error");
