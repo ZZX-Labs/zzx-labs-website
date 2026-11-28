@@ -1,0 +1,51 @@
+import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {RANKS,LINEAGE,LIMIT,PAGE,safeURL,catalog,filter,gbifPage,fields,display,readJSON} from './engines/data.js';
+const sources=[{id:'archive',label:'Speciedex catalog'},{id:'import',label:'Local JSON import'},{id:'gbif',label:'GBIF search (online)'}];
+const ranks=RANKS.map(id=>({id,label:id?id[0]+id.slice(1).toLowerCase():'All ranks'}));
+function download(record){const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)+'\n'],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='speciedex-taxon.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+export function mountSpeciedex(root,base){
+  const q=k=>root.querySelector(`[data-sp="${k}"]`), site=new URL('../../../',base), config=new URL('../_shared/widget-sources.json',base);
+  let source='archive',rank='',taxon=null,field='name',imported=null,archive=null,archiveURL=null,results=[],offset=0,total=null,end=true,submitted='',submittedRank='',pending=false,request=null,generation=0;
+  const knobs={};
+  function cancel(){generation++;request?.abort();request=null;pending=false;}
+  function status(s,detail=''){q('status').textContent=s;q('sourceStatus').textContent=detail;}
+  function resetResults(){results=[];offset=0;total=null;end=true;taxon=null;field='name';submitted='';submittedRank='';}
+  for(const [key,label] of [['source','SOURCE'],['rank','RANK'],['taxon','TAXON'],['field','FIELD / MACRO']]){
+    const wrap=document.createElement('label');wrap.className='sp-control';wrap.append(document.createTextNode(label));const dial=document.createElement('span');dial.className='mp-dial';const face=document.createElement('span');face.className='mp-dial-face';face.setAttribute('aria-hidden','true');face.append(document.createElement('i'));const input=document.createElement('input');input.type='range';input.min=0;input.max=0;input.step=1;input.disabled=true;input.dataset.knob=key;input.setAttribute('aria-label',label);dial.append(face,input);const out=document.createElement('output');wrap.append(dial,out);q('dials').append(wrap);bindRotary(input);knobs[key]={input,out,options:[]};
+    const preview=()=>{out.textContent=knobs[key].options[Number(input.value)]?.label||'—';paintRotary(input,out.textContent);};
+    input.addEventListener('input',()=>{preview();if(!input.dataset.adjusting)choose(key,knobs[key].options[Number(input.value)]?.id);});input.addEventListener('change',()=>choose(key,knobs[key].options[Number(input.value)]?.id));q(key).addEventListener('change',()=>choose(key,knobs[key].options[Number(q(key).value)]?.id));
+  }
+  function control(key,options,selected){const {input,out}=knobs[key];knobs[key].options=options;const i=Math.max(0,options.findIndex(o=>o.id===selected));q(key).replaceChildren(...options.map((o,n)=>{const el=document.createElement('option');el.value=String(n);el.textContent=o.label;return el;}));q(key).disabled=!options.length;q(key).value=String(i);input.max=String(Math.max(0,options.length-1));input.value=String(i);input.disabled=options.length<2;out.textContent=options[i]?.label||'—';paintRotary(input,out.textContent);return options[i]?.id??null;}
+  function choose(key,id){if(id==null)return;
+    if(key==='source'&&source!==id){cancel();source=id;resetResults();status(source==='gbif'?'Enter a name, then Search / load':source==='import'?'Import a local JSON catalog':'Select Search / load to retrieve catalog');if(source==='import'&&imported)applyLocal(imported,0);else if(source==='archive'&&archive)applyLocal(archive,0);else render();}
+    if(key==='rank'&&rank!==id){cancel();rank=id;if(source==='gbif'){status('Rank changed — search to apply','Displayed results retain their previous query and rank.');render();}else if(source==='import'&&imported)applyLocal(imported,0);else if(source==='archive'&&archive)applyLocal(archive,0);else render();}
+    if(key==='taxon'&&taxon!==id){taxon=id;render();}if(key==='field'&&field!==id){field=id;render();}
+  }
+  function render(){
+    control('source',sources,source);control('rank',ranks,rank);taxon=control('taxon',results.map(r=>({id:r.id,label:r.name})),taxon);const row=results.find(r=>r.id===taxon);const fs=fields(row);field=control('field',fs,field);const f=fs.find(x=>x.id===field);
+    q('heading').textContent=f?.label||'TAXON / FIELD';q('name').textContent=row?.name||'No taxon selected';q('value').textContent=row?display(f?.value):'—';q('context').textContent=row?`${display(row.rank)} · ${display(row.status)}\n${display(row.source)} · ID ${row.id}\n${submitted?'Query: '+submitted+' · ':''}Rank filter: ${submittedRank||'All'} · Records ${offset+1}–${offset+results.length}${total===null?'':` / ${total}`}`:'';
+    const lineage=q('lineage');lineage.replaceChildren();for(const key of LINEAGE){if(!row?.classification[key])continue;const cell=document.createElement('span'),label=document.createElement('small');label.textContent=key.toUpperCase();cell.append(label,document.createTextNode(row.classification[key]));lineage.append(cell);}
+    const dl=q('provenance');dl.replaceChildren();if(row)for(const [key,value] of Object.entries({'Source':row.source,'Source identifier':row.id,'Dataset key':row.datasetKey,'Accepted usage key':row.acceptedKey,'Edition / update as supplied':row.edition,'Scientific name':row.name,'Canonical name':row.canonicalName,'Authorship':row.authorship,'Taxonomic rank':row.rank,'Taxonomic status':row.status,'Common names':row.commonNames.join('; ')})){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=display(value);dl.append(dt,dd);}
+    q('citation').hidden=!row?.sourceURL;if(row?.sourceURL)q('citation').href=row.sourceURL;else q('citation').removeAttribute('href');q('export').disabled=!row||pending;q('prev').disabled=q('next').disabled=results.length<2||pending;q('back').disabled=offset===0||pending;q('more').disabled=end||pending;q('forget').disabled=!imported;q('go').disabled=pending;q('refresh').disabled=pending;
+  }
+  function applyLocal(rows,at,query=q('search').value.trim(),r=rank){const matches=filter(rows,query,r);submitted=query;submittedRank=r;total=matches.length;offset=Math.max(0,Math.min(at,Math.max(0,Math.floor((total-1)/PAGE)*PAGE)));results=matches.slice(offset,offset+PAGE);end=offset+results.length>=total;status(total?'Local catalog ready':'No matching taxa',`${rows.length.toLocaleString()} catalog records · ${total.toLocaleString()} matching · Source metadata as supplied`);render();}
+  async function search(at=0,refresh=false,paging=false){
+    const query=paging?submitted:q('search').value.trim(),r=paging?submittedRank:rank;cancel();const token=generation;const ac=new AbortController();request=ac;pending=true;status('Loading…');render();
+    try{
+      if(source==='import'){if(!imported)throw Error('Import a JSON catalog first');pending=false;applyLocal(imported,at,query,r);return;}
+      if(source==='archive'){
+        if(!archive||refresh){let settings;try{settings=await readJSON(config,{signal:ac.signal,refresh,limit:256*1024});}catch(e){if(ac.signal.aborted)throw e;throw Error('Cannot read shared source configuration: '+e.message);}
+          const configured=settings?.feeds?.['speciedex-terminal'];if(configured!==undefined&&typeof configured!=='string')throw Error('Speciedex feed must be a URL string');const candidate=configured?new URL(configured.startsWith('/')?configured.slice(1):configured,site).href:new URL('speciedex/api/hud-catalog.json',site).href;const url=safeURL(candidate);if(!url)throw Error('Catalog URL must use HTTPS (or loopback HTTP)');const records=catalog(await readJSON(url,{signal:ac.signal,refresh}),url);if(token!==generation)return;archive=records;archiveURL=url;}
+        if(token!==generation)return;pending=false;applyLocal(archive,at,query,r);return;
+      }
+      if(query.length<2||query.length>160)throw Error('Enter 2–160 characters for an online name search');if(at>99990)throw Error('GBIF paging limit reached; refine the search');
+      const url=new URL('https://api.gbif.org/v1/species/search');url.searchParams.set('q',query);url.searchParams.set('limit',PAGE);url.searchParams.set('offset',at);if(r)url.searchParams.set('rank',r);
+      const page=gbifPage(await readJSON(url,{signal:ac.signal,refresh,limit:2*1024*1024}));if(token!==generation)return;results=page.rows;offset=at;total=page.count;end=page.end||!results.length;submitted=query;submittedRank=r;pending=false;status(results.length?'GBIF search results':'No matching taxa','Online name-usage records · Not an occurrence or conservation assessment');render();
+    }catch(e){if(token!==generation)return;pending=false;status('Source unavailable: '+e.message,results.length?'Previous results retained.':'No records loaded.');render();}finally{if(token===generation)request=null;}
+  }
+  q('go').addEventListener('click',()=>search());q('refresh').addEventListener('click',()=>search(0,true));q('search').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search();}});q('back').addEventListener('click',()=>search(Math.max(0,offset-PAGE),false,true));q('more').addEventListener('click',()=>search(offset+PAGE,false,true));
+  for(const [key,dir] of [['prev',-1],['next',1]])q(key).addEventListener('click',()=>{const i=results.findIndex(r=>r.id===taxon);choose('taxon',results[(i+dir+results.length)%results.length]?.id);});
+  q('file').addEventListener('change',async()=>{const file=q('file').files?.[0];q('file').value='';if(!file)return;cancel();const token=generation;try{if(file.size>LIMIT)throw Error('Catalog exceeds 8 MiB');const rows=catalog(JSON.parse(await file.text()),'Imported catalog: '+file.name);if(token!==generation)return;imported=rows;source='import';resetResults();applyLocal(imported,0);}catch(e){if(token!==generation)return;status('Import rejected: '+e.message,'Previous catalog retained.');render();}});
+  q('forget').addEventListener('click',()=>{cancel();imported=null;if(source==='import'){resetResults();status('Imported catalog cleared');}render();});q('export').addEventListener('click',()=>{const row=results.find(r=>r.id===taxon);if(row&&!pending)download({...row,archiveURL:source==='archive'?archiveURL:null});});
+  render();
+}
