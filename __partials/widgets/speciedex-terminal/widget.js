@@ -1,0 +1,1 @@
+(()=>{"use strict"; const id="speciedex-terminal"; window.ZZXWidgetsCore.onMount(id,(root,core)=>{if(!window.ZZXExpanded)throw Error("Expanded runtime unavailable");window.ZZXExpanded.mount(root,id,core);});})();
