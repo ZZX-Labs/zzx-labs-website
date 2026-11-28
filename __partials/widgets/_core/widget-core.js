@@ -183,13 +183,13 @@
   // ===========================================================================
 
   async function fetchTextRaw(
-    requestURL
+    requestURL, cache = "no-store"
   ) {
     const response =
       await fetch(
         requestURL,
         {
-          cache: "no-store",
+          cache,
           signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined
         }
       );
@@ -205,13 +205,13 @@
 
 
   async function fetchJSONRaw(
-    requestURL
+    requestURL, cache = "no-store"
   ) {
     const response =
       await fetch(
         requestURL,
         {
-          cache: "no-store",
+          cache,
           signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined
         }
       );
@@ -799,69 +799,32 @@
         */
         W.setTimeout(
           () => {
-            if (
-              existing.dataset.zzxFailed !==
-              "1"
-            ) {
-              finish(true);
-            }
+            finish(existing.dataset.zzxLoaded === "1");
           },
-          1000
+          15000
         );
       });
     }
 
     return new Promise(resolve => {
-      const script =
-        D.createElement("script");
-
-      script.src =
-        source;
-
-      script.defer =
-        true;
-
-      script.setAttribute(
-        "data-zzx-js",
-        k
-      );
-
-      script.addEventListener(
-        "load",
-        () => {
-          script.dataset.zzxLoaded =
-            "1";
-
-          script.dataset.zzxFailed =
-            "0";
-
-          resolve(true);
-        },
-        {
-          once: true
-        }
-      );
-
-      script.addEventListener(
-        "error",
-        () => {
-          script.dataset.zzxLoaded =
-            "0";
-
-          script.dataset.zzxFailed =
-            "1";
-
-          resolve(false);
-        },
-        {
-          once: true
-        }
-      );
-
-      (
-        D.head ||
-        D.documentElement
-      ).appendChild(script);
+      const script = D.createElement("script");
+      script.src = source;
+      script.async = true;
+      script.setAttribute("data-zzx-js", k);
+      let settled = false;
+      const timer = W.setTimeout(() => finish(false), 15000);
+      function finish(ok) {
+        if (settled) return;
+        settled = true;
+        W.clearTimeout(timer);
+        script.dataset.zzxLoaded = ok ? "1" : "0";
+        script.dataset.zzxFailed = ok ? "0" : "1";
+        if (!ok) script.remove();
+        resolve(ok);
+      }
+      script.addEventListener("load", () => finish(true), {once:true});
+      script.addEventListener("error", () => finish(false), {once:true});
+      (D.head || D.documentElement).appendChild(script);
     });
   }
 
@@ -1419,33 +1382,16 @@
   async function ensureSharedProviders() {
     const results = {};
 
-    for (
-      const asset
-      of SHARED_SCRIPTS
-    ) {
-      let ok = false;
-
-      try {
-        ok =
-          await ensureScriptOnce(
-            asset.key,
-            versioned(
-              asset.path
-            )
-          );
-      } catch (_) {
-        ok = false;
-      }
-
-      results[asset.key] =
-        ok;
-
-      if (!ok) {
-        console.warn(
-          `[HUD] shared provider failed: ${asset.path}`
-        );
-      }
+    async function load(asset) {
+      try { results[asset.key] = await ensureScriptOnce(asset.key, versioned(asset.path)); }
+      catch (_) { results[asset.key] = false; }
+      if (!results[asset.key]) console.warn(`[HUD] shared provider failed: ${asset.path}`);
     }
+    // API precedes providers; price precedes FX/mempool; sync precedes expanded views.
+    await load(SHARED_SCRIPTS[0]);
+    await Promise.all([load(SHARED_SCRIPTS[1]), load(SHARED_SCRIPTS[3]), load(SHARED_SCRIPTS[4]), load(SHARED_SCRIPTS[5])]);
+    await Promise.all([load(SHARED_SCRIPTS[2]), load(SHARED_SCRIPTS[6]), load(SHARED_SCRIPTS[7])]);
+    await load(SHARED_SCRIPTS[8]);
 
     refreshContext();
 
@@ -1817,6 +1763,7 @@
       widgetId
     );
 
+    const cssPending = ensureCSSOnce(`wcss:${widgetId}`, css).catch(() => false);
     try {
       // -----------------------------------------------------------------------
       // HTML
@@ -1826,9 +1773,7 @@
 
       try {
         markup =
-          await fetchTextRaw(
-            html
-          );
+          await fetchTextRaw(html, "default");
 
       } catch (error) {
         /*
@@ -1899,10 +1844,7 @@
 
       try {
         cssOK =
-          await ensureCSSOnce(
-            `wcss:${widgetId}`,
-            css
-          );
+          await cssPending;
 
       } catch (error) {
         console.warn(
@@ -2091,6 +2033,7 @@
     let enabled = 0;
     let disabled = 0;
     let mounted = 0;
+    const pending = [];
 
     for (
       const item
@@ -2131,6 +2074,14 @@
         continue;
       }
 
+      if (widget.span === "full" || widget.span === "compact") {
+        slot.dataset.widgetSpan = widget.span;
+      }
+      if (typeof widget.rowStart === "boolean") {
+        if (widget.rowStart) slot.dataset.widgetRowStart = "true";
+        else delete slot.dataset.widgetRowStart;
+      }
+
       if (
         widget.enabled ===
         false
@@ -2154,12 +2105,20 @@
       slot.dataset.widgetEnabled =
         "1";
 
-      if (
-        await mountWidget(id)
-      ) {
-        mounted++;
+      pending.push(id);
+    }
+
+    // Priority determines dispatch order; independent asset completion may differ.
+    // Keep the number of in-flight mounts bounded to avoid saturating mobile browsers.
+    let next = 0;
+    const limit = Math.max(1, Math.min(12, Number(manifest?.layout?.mountConcurrency) || 8));
+    async function worker() {
+      while (next < pending.length) {
+        const id = pending[next++];
+        if (await mountWidget(id)) mounted++;
       }
     }
+    await Promise.all(Array.from({length: Math.min(limit, pending.length)}, worker));
 
     return {
       total:
@@ -2335,41 +2294,11 @@
       // SHARED CSS
       // -----------------------------------------------------------------------
 
-      const wrapperCSS =
-        await ensureCSSOnce(
-          "btc-wrapper",
-          versioned(
-            "/__partials/bitcoin-ticker-widget.css"
-          )
-        );
-
-      if (!wrapperCSS) {
-        console.warn(
-          "[HUD] wrapper CSS failed"
-        );
-      }
-
-      const coreCSS =
-        await ensureCSSOnce(
-          "zzx-core-css",
-          versioned(
-            "/__partials/widgets/_core/widget-core.css"
-          )
-        );
-
-      if (!coreCSS) {
-        console.warn(
-          "[HUD] core CSS failed"
-        );
-      }
-
-
-      // -----------------------------------------------------------------------
-      // SHARED PROVIDERS
-      // -----------------------------------------------------------------------
-
-      await ensureSharedProviders();
-
+      const infrastructure = Promise.all([
+        ensureCSSOnce("btc-wrapper", versioned("/__partials/bitcoin-ticker-widget.css")),
+        ensureCSSOnce("zzx-core-css", versioned("/__partials/widgets/_core/widget-core.css")),
+        ensureSharedProviders()
+      ]);
 
       // -----------------------------------------------------------------------
       // HUD SHELL
@@ -2395,9 +2324,7 @@
 
       try {
         manifest =
-          await fetchJSONRaw(
-            manifestURL()
-          );
+          await fetchJSONRaw(manifestURL(), "default");
 
       } catch (error) {
         console.warn(
@@ -2438,6 +2365,7 @@
       // MOUNT
       // -----------------------------------------------------------------------
 
+      await infrastructure;
       const result =
         await mountAllFromManifest(
           manifest
