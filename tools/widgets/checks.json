@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "inventory": "tools/widgets/sync-widget-inventory.py",
+  "json_globs": ["__partials/widgets/**/*.json", "tools/widgets/*.json"],
+  "python_globs": ["tools/**/*.py", "tests/**/*.py", "__partials/widgets/**/*.py"],
+  "test_globs": ["tests/**/test_*.py", "tests/**/*_test.py", "tools/**/test_*.py", "tools/**/*_test.py"],
+  "commands": [
+    {"name": "JavaScript syntax in Chrome", "argv": ["{python}", "tools/widgets/check-javascript.py", "--root", "{root}"], "timeout": 180},
+    {"name": "HTTP asset smoke", "argv": ["{python}", "tests/smoke.py"], "timeout": 120},
+    {"name": "Offline browser regressions", "argv": ["{python}", "tests/offline_browser.py"], "timeout": 240}
+  ],
+  "json_excludes": [],
+  "python_excludes": [],
+  "test_excludes": [],
+  "notes": {
+    "tests/price.test.cjs": "Legacy Node test replaced in this workflow by tests/test_price_modes.py using Chrome."
+  }
+}
