@@ -54,6 +54,13 @@ export function render(raw, { kind = "hex" } = {}) {
   }
 
   if (raw instanceof Uint8Array) {
+    const conversions = {
+      binary: () => Array.from(raw,b=>b.toString(2).padStart(8,'0')).join(''),
+      decimal: () => BigInt('0x'+(bytesToHex(raw)||'0')).toString(10),
+      octal: () => BigInt('0x'+(bytesToHex(raw)||'0')).toString(8),
+      base64url: () => bytesToBase64(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+    };
+    if (Object.hasOwn(conversions,kind)) return {text:conversions[kind](),hint:kind,kind,bits:raw.length*8};
     if (kind === "base64") {
       return { text: bytesToBase64(raw), hint: "base64", kind: "base64", bits: raw.length * 8 };
     }
