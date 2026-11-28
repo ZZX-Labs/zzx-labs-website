@@ -14,7 +14,7 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXPrice?.__version>=1)return;
+  if(W.ZZXPrice?.__version>=2)return;
 
   const MODE_KEY="zzx.bpi.weighting.mode.v2";
   const MODES=new Set(["off","bpi","global-bpi"]);
@@ -22,7 +22,7 @@
   let current=null;
 
   const finite=value=>{
-    const n=Number(value);
+    const n=value==null||value===""?NaN:Number(value);
     return Number.isFinite(n)?n:NaN;
   };
   const positive=value=>{
@@ -220,9 +220,12 @@
       if(active)return active;
     }
 
+    const freshFallback=activate(fromLatest(latest));
+    if(freshFallback)return freshFallback;
+
     const selected=W.ZZXBPISelection||W.ZZXSelectedBPI;
     const selectedPrice=positive(selected?.priceUsd??selected?.price_usd??W.ZZXSelectedPriceUsd);
-    if(Number.isFinite(selectedPrice)){
+    if(Number.isFinite(selectedPrice) && selected && (selected.weightingMode || "off")===mode()){
       const m=mode();
       return Object.freeze({
         provider:"ticker-selection",
@@ -243,7 +246,7 @@
       });
     }
 
-    return activate(fromLatest(latest));
+    return null;
   }
 
   function priceUsd(latest){
@@ -259,7 +262,7 @@
   });
 
   W.ZZXPrice=Object.freeze({
-    __version:1,
+    __version:2,
     mode,
     labelFor,
     fromLatest,
