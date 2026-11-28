@@ -1409,7 +1409,10 @@
       key: "zzx-shared-population",
       path:
         "/__partials/widgets/_shared/zzx-population.js"
-    }
+    },
+    {key:"zzx-shared-mempool-live",path:"/__partials/widgets/_shared/zzx-mempool-live.js"},
+    {key:"zzx-widget-sync",path:"/__partials/widgets/_shared/zzx-widget-sync.js"},
+    {key:"zzx-expanded",path:"/__partials/widgets/_shared/zzx-expanded.js"}
   ];
 
 
