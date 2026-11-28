@@ -274,6 +274,7 @@
         throw new Error("recommended fee payload contained no usable values");
       }
 
+      W.ZZXAudioAlert?.observe("fees","recommended",JSON.stringify(state.model.sourceValues));
       render(root,state);
     }catch(error){
       status(root,state.model?"stale":"offline",state.model?"warn":"error");
