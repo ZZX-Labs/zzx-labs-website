@@ -3,19 +3,19 @@
 :is(body.page-music, body.zzx-music) .music-layout {
   --accent:  var(--zzx-accent,#c0d674);
   --accent-2:var(--zzx-accent-alt,#e6a42b);
-  --muted:   var(--zzx-fg-dim,#9aa1aa);
+  --muted:   var(--zzx-fg-dim,#a5a5a5);
   --line:    rgba(255,255,255,.12);
   --line-sof:rgba(255,255,255,.08);
   --surface: rgba(255,255,255,.02);
   --text:    var(--zzx-fg,#e8e8e8);
-  --text-2:  #cfd3da;
-  --bg:      #0a0f14;
+  --text-2:  #cfcfcf;
+  --bg:      #151515;
 }
 
 /* Allow either page class */
 body.page-music,
 body.zzx-music {
-  background: var(--zzx-bg-1, #0a0f14);
+  background: #151515;
   color: var(--zzx-fg, #e8e8e8);
 }
 
@@ -65,13 +65,16 @@ body.zzx-music .music-layout > .container:first-of-type {
 .music-layout .mp-shell {
   /* center & width */
   max-width: 820px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   margin: 1rem auto 1.85rem;
 
   /* card visuals */
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: #1b1b1b;
+  border: 1px solid #383838;
   border-radius: 14px;
-  padding: 1.05rem;
+  padding: .65rem;
   box-shadow: 0 10px 28px rgba(0,0,0,.32);
 
   /* keep inner elements from visually spilling */
@@ -92,7 +95,7 @@ body.zzx-music .music-layout > .container:first-of-type {
 .music-layout .btn {
   display: inline-block;
   background: var(--accent);
-  color: #101218;
+  color: #101010;
   padding: .48rem .95rem;
   border-radius: 8px;
   text-decoration: none;
@@ -124,7 +127,7 @@ body.zzx-music .music-layout > .container:first-of-type {
   body.zzx-music main.music-layout { padding-top: calc(1.35rem + env(safe-area-inset-top, 0px)); }
 }
 @media (max-width: 640px) {
-  .music-layout .mp-shell { padding: .9rem; margin: .8rem auto 1.5rem; }
+  .music-layout .mp-shell { padding: .4rem; margin: .8rem auto 1.5rem; }
 }
 
 /* Respect reduced motion */
@@ -133,92 +136,7 @@ body.zzx-music .music-layout > .container:first-of-type {
   .music-layout .mp-shell { transition: none !important; }
 }
 
-/* -----------------------------------------------------------
-   Light player overrides so controls never wrap (incl. mute)
-   + protect left column + readable long "now playing"
-   ----------------------------------------------------------- */
-
-/* Keep the transport controls on a single row; allow horizontal scroll on very narrow screens. */
-.music-layout [data-mp]:not([data-mp-hud]) .mp-top { align-items: center; }
-.music-layout [data-mp]:not([data-mp-hud]) .mp-now { flex: 1 1 auto; min-width: 0; }
-.music-layout [data-mp]:not([data-mp-hud]) .mp-controls {
-  flex: 0 1 auto;
-  display: flex;
-  align-items: center;
-  gap: .45rem;
-  flex-wrap: nowrap;           /* prevent wrap so mute stays on the row */
-  overflow-x: auto;            /* fallback for tiny screens */
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-}
-.music-layout [data-mp]:not([data-mp-hud]) .mp-controls .mp-btn { white-space: nowrap; }
-.music-layout [data-mp]:not([data-mp-hud]) .mp-controls .mp-switch { flex: 0 0 auto; }
-
-/* Bottom grid: keep left column stable and prevent right from pushing it */
-.music-layout [data-mp]:not([data-mp-hud]) .mp-bottom {
-  display: grid;
-  gap: 1.05rem;
-  grid-template-columns: minmax(0,340px) minmax(0,1fr);
-  align-items: start;
-}
-@media (max-width: 900px){
-  .music-layout [data-mp]:not([data-mp-hud]) .mp-bottom { grid-template-columns: minmax(0,1fr); }
-}
-.music-layout [data-mp]:not([data-mp-hud]) .mp-left { min-width: 0; }
-.music-layout [data-mp]:not([data-mp-hud]) .mp-left .mp-pl { max-width: 100%; }
-
-/* Right side never overflows the grid */
-.music-layout [data-mp]:not([data-mp-hud]) .mp-right { min-width: 0; overflow: hidden; }
-.music-layout [data-mp]:not([data-mp-hud]) .mp-right .mp-list {
-  list-style: none; margin: 0; padding: 0;
-  border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
-  max-height: 330px; overflow: auto; max-width: 100%;
-}
-@media (max-width: 480px){
-  .music-layout [data-mp]:not([data-mp-hud]) .mp-right .mp-list { max-height: 48vh; }
-}
-
-/* Track rows */
-.music-layout [data-mp]:not([data-mp-hud]) .mp-list li{
-  display:flex; justify-content:space-between; align-items:center;
-  padding:.58rem .7rem; border-bottom:1px solid var(--line-sof); cursor:pointer;
-}
-.music-layout [data-mp]:not([data-mp-hud]) .mp-list li:last-child{ border-bottom:0; }
-.music-layout [data-mp]:not([data-mp-hud]) .mp-list li:hover{ background:rgba(255,255,255,.03); }
-.music-layout [data-mp]:not([data-mp-hud]) .mp-list li.active{
-  background:linear-gradient(180deg,#0f1722,#0c131c);
-  box-shadow: inset 0 0 0 1px rgba(192,214,116,.12);
-}
-
-/* Text column flexes & ellipsizes by default; readable on hover/active via horizontal scroll */
-.music-layout [data-mp]:not([data-mp-hud]) .mp-list .t{
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.music-layout [data-mp]:not([data-mp-hud]) .mp-list .len{
-  flex: 0 0 auto;
-  color: var(--muted);
-  font-family: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  font-size: .9rem;
-  margin-left: .6rem;
-}
-
-/* Let long titles be readable without breaking layout */
-.music-layout [data-mp]:not([data-mp-hud]) .mp-list li.active .t,
-.music-layout [data-mp]:not([data-mp-hud]) .mp-list li:hover .t { overflow: auto; }
-
-/* optional nicer low-profile scrollbar for the horizontal scroll */
-.music-layout [data-mp]:not([data-mp-hud]) .mp-list li .t::-webkit-scrollbar{ height:6px; }
-.music-layout [data-mp]:not([data-mp-hud]) .mp-list li .t::-webkit-scrollbar-thumb{ background:rgba(255,255,255,.18); border-radius:6px; }
-
-/* Container-based layout: viewport width is not player width. */
-.music-layout .mp-shell { box-sizing:border-box; width:100%; min-width:0; container-type:inline-size; }
-.music-layout [data-mp]:not([data-mp-hud]) .mp-controls { max-width:100%; }
-.music-layout [data-mp]:not([data-mp-hud]) .mp-controls > * { flex-shrink:0; }
-@container (max-width: 680px) {
-  .music-layout [data-mp]:not([data-mp-hud]) .mp-bottom { grid-template-columns:minmax(0,1fr); }
-  .music-layout [data-mp]:not([data-mp-hud]) .mp-top { flex-direction:column; align-items:stretch; }
-}
+/* Shared player internals live exclusively in music-player.zzx-skin.css.
+   The page wrapper must not override individual player controls or colors. */
+.music-layout h2, .music-layout h3 {font-family:var(--zzx-font-display,"AdultSwimFont",sans-serif);font-weight:400;}
+.music-layout p {font-family:var(--zzx-font-mono,"IBMPlexMono",monospace);}
