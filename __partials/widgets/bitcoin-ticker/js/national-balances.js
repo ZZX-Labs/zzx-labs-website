@@ -1,10 +1,10 @@
 (function(){
   "use strict";
   const W=window,D=document;
-  if(W.ZZXBitcoinTickerNationalBalances?.__version>=2)return;
+  if(W.ZZXBitcoinTickerNationalBalances?.__version>=3)return;
 
   const cache={data:null,at:0};
-  const finite=v=>{const n=Number(v);return Number.isFinite(n)?n:NaN};
+  const finite=v=>{const n=v==null||String(v).trim()===""?NaN:Number(v);return Number.isFinite(n)?n:NaN};
   const positive=v=>{const n=finite(v);return n>0?n:NaN};
   const q=(root,selector)=>root?.querySelector?.(selector)||null;
   const set=(root,selector,value)=>{
@@ -113,7 +113,7 @@
     if(
       !force &&
       cache.data &&
-      now-cache.at<W.ZZXBitcoinTickerConstants.sovereignTtlMs
+      now-cache.at<(cache.data.length?W.ZZXBitcoinTickerConstants.sovereignTtlMs:30000)
     ){
       return cache.data;
     }
@@ -133,9 +133,12 @@
       )
     ]);
 
-    const countries=normalizeCountries(registry);
     const balances=balanceMap(balanceData);
     const trades=tradeMap(tradeData);
+    const countries=[...new Map([
+      ...normalizeCountries(balanceData),...normalizeCountries(tradeData),
+      ...normalizeCountries(registry)
+    ].map(row=>[row.code,row])).values()].sort((a,b)=>a.name.localeCompare(b.name));
 
     const rows=countries.map(country=>{
       const balance=balances.get(country.code);
@@ -393,8 +396,9 @@
   }
 
   async function update(root,state,height,issued,force=false){
-    if(force||!state.balances){
-      state.balances=await load(force);
+    const rows=await load(force);
+    if(rows!==state.balances){
+      state.balances=rows;
       populate(root,state.balances);
     }
     render(root,state.balances,height,issued);
@@ -402,7 +406,7 @@
   }
 
   const api=Object.freeze({
-    __version:2,load,populate,render,mount,update
+    __version:3,load,populate,render,mount,update
   });
   W.ZZXBitcoinTickerNationalBalances=api;
   W.ZZXBitcoinTickerBalances=api;
