@@ -112,83 +112,14 @@
   display: none;
 }
 
-/* Dense editors, chats, media and visualizers use the full rail. Compact
-   widgets retain the two-column layout. The 92-slot inventory and future
-   additions share the generic slot rules; no per-widget stylesheet is needed.
-   data-widget-span="full" lets a future module request a full row explicitly.
-   All three existing ID-attribute conventions remain supported. */
-.btc-rail > .btc-slot[data-widget-span="full"],
+/* Layout is explicit per slot; manifest and wrapper use the same contract. */
 .btc-rail > .btc-slot[data-widget="runtime"],
-.btc-rail > .btc-slot[data-widget-slot="runtime"],
-.btc-rail > .btc-slot[data-widget-id="runtime"],
-.btc-rail > .btc-slot[data-widget="bitcoin-ticker"],
-.btc-rail > .btc-slot[data-widget-slot="bitcoin-ticker"],
-.btc-rail > .btc-slot[data-widget-id="bitcoin-ticker"],
-.btc-rail > .btc-slot[data-widget="bitrng"],
-.btc-rail > .btc-slot[data-widget-slot="bitrng"],
-.btc-rail > .btc-slot[data-widget-id="bitrng"],
-.btc-rail > .btc-slot[data-widget="mempool-visualizer"],
-.btc-rail > .btc-slot[data-widget-slot="mempool-visualizer"],
-.btc-rail > .btc-slot[data-widget-id="mempool-visualizer"],
-.btc-rail > .btc-slot[data-widget="lava-rng"],
-.btc-rail > .btc-slot[data-widget-slot="lava-rng"],
-.btc-rail > .btc-slot[data-widget-id="lava-rng"],
-.btc-rail > .btc-slot[data-widget="zzx-blog"],
-.btc-rail > .btc-slot[data-widget-slot="zzx-blog"],
-.btc-rail > .btc-slot[data-widget-id="zzx-blog"],
-.btc-rail > .btc-slot[data-widget="zzx-brief"],
-.btc-rail > .btc-slot[data-widget-slot="zzx-brief"],
-.btc-rail > .btc-slot[data-widget-id="zzx-brief"],
-.btc-rail > .btc-slot[data-widget="cyberchef-widget"],
-.btc-rail > .btc-slot[data-widget-slot="cyberchef-widget"],
-.btc-rail > .btc-slot[data-widget-id="cyberchef-widget"],
-.btc-rail > .btc-slot[data-widget="worldfactbook-widget"],
-.btc-rail > .btc-slot[data-widget-slot="worldfactbook-widget"],
-.btc-rail > .btc-slot[data-widget-id="worldfactbook-widget"],
-.btc-rail > .btc-slot[data-widget="zzx-oscs"],
-.btc-rail > .btc-slot[data-widget-slot="zzx-oscs"],
-.btc-rail > .btc-slot[data-widget-id="zzx-oscs"],
-.btc-rail > .btc-slot[data-widget="zzx-arty"],
-.btc-rail > .btc-slot[data-widget-slot="zzx-arty"],
-.btc-rail > .btc-slot[data-widget-id="zzx-arty"],
-.btc-rail > .btc-slot[data-widget="zzx-osi"],
-.btc-rail > .btc-slot[data-widget-slot="zzx-osi"],
-.btc-rail > .btc-slot[data-widget-id="zzx-osi"],
-.btc-rail > .btc-slot[data-widget="bean"],
-.btc-rail > .btc-slot[data-widget-slot="bean"],
-.btc-rail > .btc-slot[data-widget-id="bean"],
-.btc-rail > .btc-slot[data-widget="sprout"],
-.btc-rail > .btc-slot[data-widget-slot="sprout"],
-.btc-rail > .btc-slot[data-widget-id="sprout"],
-.btc-rail > .btc-slot[data-widget="zira-ai"],
-.btc-rail > .btc-slot[data-widget-slot="zira-ai"],
-.btc-rail > .btc-slot[data-widget-id="zira-ai"],
-.btc-rail > .btc-slot[data-widget="aipdabe"],
-.btc-rail > .btc-slot[data-widget-slot="aipdabe"],
-.btc-rail > .btc-slot[data-widget-id="aipdabe"],
-.btc-rail > .btc-slot[data-widget="musicplayer"],
-.btc-rail > .btc-slot[data-widget-slot="musicplayer"],
-.btc-rail > .btc-slot[data-widget-id="musicplayer"],
-.btc-rail > .btc-slot[data-widget="videoplayer"],
-.btc-rail > .btc-slot[data-widget-slot="videoplayer"],
-.btc-rail > .btc-slot[data-widget-id="videoplayer"],
-.btc-rail > .btc-slot[data-widget="speciedex-terminal"],
-.btc-rail > .btc-slot[data-widget-slot="speciedex-terminal"],
-.btc-rail > .btc-slot[data-widget-id="speciedex-terminal"],
-.btc-rail > .btc-slot[data-widget="cmatrix"],
-.btc-rail > .btc-slot[data-widget-slot="cmatrix"],
-.btc-rail > .btc-slot[data-widget-id="cmatrix"],
-.btc-rail > .btc-slot[data-widget="zmatrix"],
-.btc-rail > .btc-slot[data-widget-slot="zmatrix"],
-.btc-rail > .btc-slot[data-widget-id="zmatrix"],
-.btc-rail > .btc-slot[data-widget="gif-war-chest"],
-.btc-rail > .btc-slot[data-widget-slot="gif-war-chest"],
-.btc-rail > .btc-slot[data-widget-id="gif-war-chest"],
-.btc-rail > .btc-slot[data-widget="meme-war-chest"],
-.btc-rail > .btc-slot[data-widget-slot="meme-war-chest"],
-.btc-rail > .btc-slot[data-widget-id="meme-war-chest"] {
-  grid-column: 1 / -1;
-}
+.btc-rail > .btc-slot[data-widget-span="full"] { grid-column: 1 / -1; }
+.btc-rail > .btc-slot[data-widget-span="compact"] { grid-column: auto; }
+.btc-rail > .btc-slot[data-widget-row-start="true"][data-widget-span="compact"] { grid-column-start: 1; }
+.btc-rail { grid-auto-flow: row; }
+/* Skeletons reserve room only while actual widget assets load. */
+.btc-rail .zzx-widget[data-zzx-mounting="1"]:empty { min-height: 5rem; }
 
 /* Anti-flash card baseline. Detailed controls are in widget-core.css. */
 :where(.btc-rail) .btc-card,
