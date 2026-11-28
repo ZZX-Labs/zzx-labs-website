@@ -135,7 +135,7 @@
           );
         }
       };
-      img.src=assetURL(state.base,item.src);
+      if(img.getAttribute("src")!==item.src)img.src=item.src;
     }
 
     set(
@@ -228,6 +228,7 @@
 
   async function boot(root,core){
     if(!root)return;
+    if(root.__zzxBTCGifState)return;
     destroyOld(root);
 
     const abortController=typeof AbortController==="function"?new AbortController():null;
@@ -252,14 +253,24 @@
       state.base=widgetBase(state.core);
       await ensureModules(state.core);
 
-      [state.library,state.policy]=await Promise.all([
-        localJSON(assetURL(state.base,"gifs.json")),
-        localJSON(assetURL(state.base,"conditions.json"))
-      ]);
-
-      if(!Array.isArray(state.library?.items)||!state.library.items.length){
-        throw new Error("widget-local GIF library is empty");
-      }
+      state.policy=await localJSON(assetURL(state.base,"conditions.json"));
+      state.library={items:[]};
+      const sync=W.ZZXWidgetSync;
+      sync.media();
+      const image=q(root,"[data-gif-image]");
+      const source=q(root,"[data-gif-archive]");
+      image.addEventListener("error",()=>{state.mediaError=true;source.textContent="Selected GIF unavailable";source.dataset.status="offline";});
+      image.addEventListener("load",()=>{state.mediaError=false;});
+      let signature="";
+      sync.subscribe(root,s=>{
+        const a=s.data.media,v=a?.value;
+        if(!v){source.textContent=a?.error||"Media source loading";source.dataset.status=a?.status||"loading";return;}
+        source.textContent=v.sources.map(x=>x.name+": "+x.status).join(" | ")+(state.mediaError?" | Selected GIF unavailable":"");
+        source.dataset.status=state.mediaError||!v.online?"offline":a.status;
+        const items=v.items.filter(x=>x.collection===ID).map(x=>({...x,src:x.url,conditions:x.conditions||["neutral"]}));
+        const key=JSON.stringify(items);if(key!==signature){signature=key;state.library={items};if(items.length&&(!state.item||!items.some(x=>x.src===state.item.src)))choose(root,state,{force:true});}
+        if(s.epoch!==state.lastEpoch&&s.epoch%15000===0){state.lastEpoch=s.epoch;refreshSignals(root,state);}
+      });
 
       const auto=q(root,"[data-gif-auto]");
       const saved=safeGet(AUTO_KEY);
@@ -288,14 +299,9 @@
 
       await refreshSignals(root,state,{force:true});
       scheduleAuto(root,state);
-      animationLoop(root,state);
+      
 
-      async function signalLoop(){
-        if(!root.isConnected||abortController?.signal?.aborted)return;
-        await refreshSignals(root,state);
-        state.signalTimer=W.setTimeout(signalLoop,SIGNAL_REFRESH_MS);
-      }
-      state.signalTimer=W.setTimeout(signalLoop,SIGNAL_REFRESH_MS);
+
     }catch(error){
       status(root,"offline","error");
       set(root,"[data-gif-source]",String(error?.message||error));
