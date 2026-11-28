@@ -191,3 +191,12 @@
 [data-mp] .vu-bar{min-width:0;}
 [data-mp] .hled{min-width:0;}
 @media(prefers-reduced-motion:reduce){[data-mp] .hled,[data-mp] .mp-btn,[data-mp] .mp-switch-knob{transition:none;}}
+
+/* Both views use the same transport geometry; no fixed minimum column widths. */
+[data-mp]{box-sizing:border-box;container-type:inline-size;}
+[data-mp] .mp-controls{min-width:0;flex:0 1 auto;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:2px 2px 5px;}
+[data-mp] .mp-controls > *{flex-shrink:0;}
+[data-mp] .mp-bottom{grid-template-columns:minmax(0,340px) minmax(0,1fr);}
+[data-mp] .mp-pl{box-sizing:border-box;min-width:0;}
+[data-mp] .mp-middle{grid-template-columns:auto minmax(0,1fr);}
+@container (max-width:680px){[data-mp] .mp-top{flex-direction:column;align-items:stretch;}[data-mp] .mp-bottom{grid-template-columns:minmax(0,1fr);}}
