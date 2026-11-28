@@ -102,6 +102,7 @@
         signal:state.controller?.signal||null
       });
       state.model=W.ZZXBitcoinCommitModel.build(state.detail.rows);
+      if(!state.detail.stale)W.ZZXAudioAlert?.observe("btc-commits","latest",state.model.latest?.sha||state.model.latest?.shortSha,"notification","Bitcoin Core commit updated");
       render(root,state);
     }catch(error){
       if(error?.name!=="AbortError"){
