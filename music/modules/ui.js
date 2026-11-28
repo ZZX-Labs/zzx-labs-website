@@ -11,17 +11,17 @@ export function buildShell(root, initialVolume){
 
       <div class="mp-controls" role="toolbar" aria-label="Controls">
         <div class="mp-switch" role="group" title="Toggle Radio / Playlists">
-          <button class="mp-switch-knob" data-src-toggle aria-pressed="true" aria-label="Radio / Playlists"></button>
+          <button type="button" class="mp-switch-knob" data-src-toggle aria-pressed="true" aria-label="Radio / Playlists"></button>
         </div>
 
-        <button class="mp-btn" data-act="prev" title="Previous (⟵)">⏮</button>
-        <button class="mp-btn" data-act="play" title="Play/Pause (Space)">▶</button>
-        <button class="mp-btn" data-act="stop" title="Stop">⏹</button>
-        <button class="mp-btn" data-act="next" title="Next (⟶)">⏭</button>
-        <button class="mp-btn" data-act="shuffle" title="Shuffle">🔀</button>
-        <button class="mp-btn" data-act="loop" title="Loop all">🔁</button>
-        <button class="mp-btn" data-act="loop1" title="Loop one">🔂</button>
-        <button class="mp-btn" data-act="mute" title="Mute/Unmute">🔇</button>
+        <button class="mp-btn" type="button" data-act="prev" title="Previous (⟵)">⏮</button>
+        <button class="mp-btn" type="button" data-act="play" title="Play/Pause (Space)">▶</button>
+        <button class="mp-btn" type="button" data-act="stop" title="Stop">⏹</button>
+        <button class="mp-btn" type="button" data-act="next" title="Next (⟶)">⏭</button>
+        <button class="mp-btn" type="button" data-act="shuffle" title="Shuffle">🔀</button>
+        <button class="mp-btn" type="button" data-act="loop" title="Loop all">🔁</button>
+        <button class="mp-btn" type="button" data-act="loop1" title="Loop one">🔂</button>
+        <button class="mp-btn" type="button" data-act="mute" title="Mute/Unmute">🔇</button>
       </div>
     </div>
 
@@ -30,7 +30,7 @@ export function buildShell(root, initialVolume){
       <input type="range" class="mp-seek" min="0" max="1000" value="0" step="1" aria-label="Seek">
     </div>
 
-    <div class="mp-meter" id="vu">
+    <div class="mp-meter" aria-label="Stereo level meters">
       <div class="vu-rows">
         <div class="vu-row">
           <div class="vu-ch">L</div>
@@ -49,10 +49,10 @@ export function buildShell(root, initialVolume){
     <div class="mp-bottom">
       <div class="mp-left">
         <label class="small">Radio Stations (.m3u)</label>
-        <select class="mp-pl mp-pl-stations"></select>
+        <select aria-label="Radio Stations" class="mp-pl mp-pl-stations"></select>
 
         <label class="small" style="margin-top:.6rem;display:block;">Playlists (.m3u)</label>
-        <select class="mp-pl mp-pl-music"></select>
+        <select aria-label="Playlists" class="mp-pl mp-pl-music"></select>
       </div>
       <div class="mp-right">
         <label class="small">Tracks</label>
@@ -102,8 +102,8 @@ export function getRefs(root){
 
 /* -------- top display -------- */
 export function setNow(refs, t, s='—'){
-  if (refs.titleEl) refs.titleEl.textContent = t || '—';
-  if (refs.subEl)   refs.subEl.textContent   = s || '—';
+  if (refs.titleEl && refs.titleEl.textContent !== (t||'—')) refs.titleEl.textContent = t || '—';
+  if (refs.subEl && refs.subEl.textContent !== (s||'—')) refs.subEl.textContent = s || '—';
 }
 
 /* -------- playlists list -------- */
@@ -113,8 +113,9 @@ export function renderPlaylistList(refs, tracks, onPick){
   tracks.forEach((t,i)=>{
     const li = document.createElement('li');
     const left = document.createElement('div'); left.className='t';
-    left.textContent = `${String(i+1).padStart(2,'0')} — ${t.title || `Track ${i+1}`}`;
-    const right = document.createElement('div'); right.className='len mono'; right.textContent = '';
+    left.textContent = `${String(i+1).padStart(2,'0')} — ${t.title || `Track ${i+1}`}`; left.title=t.title||'';
+    const right = document.createElement('div'); right.className='len mono'; right.textContent = Number.isFinite(t.duration) ? `${Math.floor(t.duration/60)}:${String(Math.floor(t.duration%60)).padStart(2,'0')}` : '';
+    li.setAttribute('role','option');li.tabIndex=0;li.setAttribute('aria-selected','false');li.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onPick(i);}});
     li.appendChild(left); li.appendChild(right);
     li.addEventListener('click', ()=> onPick(i));
     refs.list.appendChild(li);
@@ -182,20 +183,20 @@ export function updateRadioListeners(refs, listeners){
 /* -------- misc UI helpers -------- */
 export function highlightList(refs, cursor, usingStations){
   if (!refs.list) return;
-  $$('.active', refs.list).forEach(li => li.classList.remove('active'));
-  if (cursor >= 0) refs.list.children[cursor + (usingStations ? 1 : 0)]?.classList.add('active');
+  const active=cursor>=0?refs.list.children[cursor+(usingStations?1:0)]:null;
+  for(const li of refs.list.children){const on=li===active;li.classList.toggle('active',on);if(li.hasAttribute('aria-selected')&&li.getAttribute('aria-selected')!==String(on))li.setAttribute('aria-selected',String(on));}
 }
 
 export function setMuteIcon(refs, audio){
-  if (refs.btn?.mute) refs.btn.mute.textContent = audio?.muted ? '🔇' : '🔊';
+  if (refs.btn?.mute) {const t=audio?.muted ? '🔇' : '🔊';if(refs.btn.mute.textContent!==t)refs.btn.mute.textContent=t;refs.btn.mute.setAttribute('aria-label',audio?.muted?'Unmute':'Mute');}
 }
 
 export function setPlayIcon(refs, on){
-  if (refs.btn?.play) refs.btn.play.textContent = on ? '⏸' : '▶';
+  if (refs.btn?.play) {const t=on?'⏸':'▶';if(refs.btn.play.textContent!==t)refs.btn.play.textContent=t;refs.btn.play.setAttribute('aria-label',on?'Pause':'Play');}
 }
 
 export function paintTimes(refs, audio, fmtTime){
-  const t = (el, txt)=>{ if (el) el.textContent = txt; };
+  const t = (el, txt)=>{ if (el && el.textContent!==txt) el.textContent = txt; };
   t(refs.timeCur, fmtTime(audio.currentTime));
   t(refs.timeDur, isFinite(audio.duration) ? fmtTime(audio.duration) : '—');
   if (refs.seek && isFinite(audio.duration) && audio.duration>0) {
