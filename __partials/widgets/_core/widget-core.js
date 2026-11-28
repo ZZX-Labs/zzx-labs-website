@@ -986,6 +986,7 @@
           {}
       );
 
+    ctx.audio = W.ZZXAudioAlert || null;
     ctx.providers = {
       api:
         W.ZZXAPI ||
@@ -1375,7 +1376,8 @@
     },
     {key:"zzx-shared-mempool-live",path:"/__partials/widgets/_shared/zzx-mempool-live.js"},
     {key:"zzx-widget-sync",path:"/__partials/widgets/_shared/zzx-widget-sync.js"},
-    {key:"zzx-expanded",path:"/__partials/widgets/_shared/zzx-expanded.js"}
+    {key:"zzx-expanded",path:"/__partials/widgets/_shared/zzx-expanded.js"},
+    {key:"zzx-audio-alert",path:"/__partials/widgets/_shared/zzx-audio-alert.js"}
   ];
 
 
@@ -1388,10 +1390,11 @@
       if (!results[asset.key]) console.warn(`[HUD] shared provider failed: ${asset.path}`);
     }
     // API precedes providers; price precedes FX/mempool; sync precedes expanded views.
-    await load(SHARED_SCRIPTS[0]);
+    await Promise.all([load(SHARED_SCRIPTS[0]),load(SHARED_SCRIPTS[9])]);
     await Promise.all([load(SHARED_SCRIPTS[1]), load(SHARED_SCRIPTS[3]), load(SHARED_SCRIPTS[4]), load(SHARED_SCRIPTS[5])]);
     await Promise.all([load(SHARED_SCRIPTS[2]), load(SHARED_SCRIPTS[6]), load(SHARED_SCRIPTS[7])]);
     await load(SHARED_SCRIPTS[8]);
+    W.ZZXAudioAlert?.start();
 
     refreshContext();
 
