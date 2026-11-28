@@ -43,6 +43,14 @@ def scan(root):
             s=f.stat();
             if collection=='videoplayer' and s.st_size <= 1:continue
             path=rel.as_posix(); item={'id':hashlib.sha256(path.encode()).hexdigest()[:20],'collection':collection,'title':f.stem,'url':'/media/'+quote(path,safe='/')+'?v='+str(s.st_mtime_ns),'bytes':s.st_size,'modified_at':datetime.fromtimestamp(s.st_mtime,timezone.utc).isoformat()}
+            if collection=='videoplayer' and f.suffix.lower()=='.mp4':
+                side=f.with_name('.'+f.name+'.zzx-vlc.json')
+                try:
+                    if not side.is_symlink() and side.stat().st_size<=4096:
+                        m=json.loads(side.read_text(encoding='utf-8'))
+                        if isinstance(m,dict) and m.get('engine')=='libvlc' and isinstance(m.get('engine_version'),str) and m.get('bytes')==s.st_size and m.get('mtime_ns')==s.st_mtime_ns:
+                            item.update(engine='libvlc',engine_version=m['engine_version'][:100],profile=str(m.get('profile',''))[:80])
+                except (OSError,ValueError):pass
             if collection.startswith('btc-gif'):item['conditions']=[rel.parts[1] if len(rel.parts)>2 else 'neutral'];item['weight']=1
             items.append(item)
     return {'schema':1,'items':items}
