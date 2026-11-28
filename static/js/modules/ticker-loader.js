@@ -323,7 +323,7 @@
     const u=withV(url), controller=new AbortController();
     const timer=W.setTimeout(()=>controller.abort(),12000);
     try {
-      const response=await fetch(u,{cache:"no-store",signal:controller.signal});
+      const response=await fetch(u,{cache:"default",signal:controller.signal});
       if(!response.ok)throw new Error(`HTML fetch failed ${response.status}: ${u}`);
       return await response.text();
     } finally { W.clearTimeout(timer); }
@@ -745,29 +745,9 @@
     ensureLocalFontsOnce().catch(() => false);
 
     // CSS before HTML.
-    const okWrapCSS =
-      await loadCSSOnce(
-        wrapperCSS()
-      );
-
-    if (!okWrapCSS) {
-      console.warn(
-        "[ticker-loader] wrapper CSS failed:",
-        wrapperCSS()
-      );
-    }
-
-    const okCoreCSS =
-      await loadCSSOnce(
-        coreCSS()
-      );
-
-    if (!okCoreCSS) {
-      console.warn(
-        "[ticker-loader] core CSS failed:",
-        coreCSS()
-      );
-    }
+    const [okWrapCSS, okCoreCSS] = await Promise.all([
+      loadCSSOnce(wrapperCSS()), loadCSSOnce(coreCSS())
+    ]);
 
     if(!okWrapCSS || !okCoreCSS) throw new Error("Required HUD stylesheet unavailable");
     return {okWrapCSS,okCoreCSS};
@@ -851,14 +831,12 @@
       mount.dataset.tickerLoaderState="loading";
 
       // Always recover infrastructure even when wrapper already exists.
-      await ensureInfrastructure();
+      const infrastructure = ensureInfrastructure();
+      const wrapperPending = hasWrapper(mount) ? Promise.resolve(null) : fetchHTML(wrapperHTML());
+      const [_, html] = await Promise.all([infrastructure, wrapperPending]);
 
       // Only replace mount HTML if wrapper is absent.
-      if (!hasWrapper(mount)) {
-        const html =
-          await fetchHTML(
-            wrapperHTML()
-          );
+      if (html !== null && !hasWrapper(mount)) {
 
         // Mount itself could have been replaced while fetching.
         const currentMount =
