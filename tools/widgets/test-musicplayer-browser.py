@@ -10,12 +10,14 @@ def source(p):
     s=re.sub(r'^import\s+.*?;\s*', '',s,flags=re.M|re.S)
     return re.sub(r'\bexport\s+(?=(?:async\s+)?(?:function|const|let|class)\b)','',s)
 code='\n'.join(source(p) for p in ['music/modules/utils.js','music/modules/ui.js','music/modules/m3u.js'])
-code+='\nconst fetchStreamMeta=async()=>null;\n'+source('music/script.js').replace('import.meta.url', '"https://zzx.test/music/script.js"').replace("await import('../__partials/widgets/_shared/zzx-widget-sync.js')", "Promise.resolve()")
+code+='\nconst fetchStreamMeta=async()=>null;const fetchTrackMeta=async()=>null;\n'+source('music/script.js').replace('import.meta.url', '"https://zzx.test/music/script.js"').replace("await import('../__partials/widgets/_shared/zzx-widget-sync.js')", "Promise.resolve()")
 code+='\nwindow.testPlayer={mountMusicPlayer,parseM3U,parsePLS,loadM3U,mediaURL, state:()=>({mode,selected,queue,cursor,volume,muted,shuffle,loop,pending,subtitle,audio,localStatus,remoteStatus})};'
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
     page=b.new_page(viewport={'width':1100,'height':800}); errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-    page.set_content('<main class="page-music"><div id="native" data-mp></div></main><div style="width:410px">'+(ROOT/'__partials/widgets/musicplayer/widget.html').read_text()+'</div>')
+    page.set_content('<main class="page-music music-layout"><div class="mp-shell"><div id="native" data-mp></div></div></main><div style="width:410px">'+(ROOT/'__partials/widgets/musicplayer/widget.html').read_text()+'</div>')
+    page.evaluate('document.body.classList.add("page-music")')
+    page.add_style_tag(path=str(ROOT/'music/style.css'))
     page.add_style_tag(path=str(ROOT/'music/music-player.zzx-skin.css'))
     page.add_style_tag(content=(ROOT/'__partials/widgets/musicplayer/widget.css').read_text().split('\n',1)[1])
     page.evaluate('''()=>{
@@ -62,12 +64,12 @@ with sync_playwright() as p:
     for width in [280,360,520]:
         page.evaluate('(w)=>document.querySelector(".zzx-music-hud").parentElement.style.width=w+"px"',width)
         assert hud.evaluate('(el)=>el.scrollWidth<=el.clientWidth+2'),width
-        assert hud.locator('.mp-controls').evaluate('(el)=>el.scrollWidth<=el.clientWidth+2'),width
+        assert hud.locator('.mp-controls').evaluate('(el)=>getComputedStyle(el).flexWrap==="nowrap" && getComputedStyle(el).overflowX==="auto" && el.getBoundingClientRect().right<=el.closest("[data-mp]").getBoundingClientRect().right+2'),width
     assert not errors,errors
     # A real Chromium audio element, with a generated two-channel WAV as a
     # deterministic network substitute. This tests decoder + analyser, not live URLs.
     real=b.new_page(viewport={'width':720,'height':800});realerrors=[];real.on('pageerror',lambda e:realerrors.append(str(e)))
-    real.set_content('<main class="page-music"><div id="native" data-mp></div></main>')
+    real.set_content('<main class="page-music music-layout"><div class="mp-shell"><div id="native" data-mp></div></div></main>')
     real.add_style_tag(path=str(ROOT/'music/music-player.zzx-skin.css'))
     stream=io.BytesIO()
     with wave.open(stream,'wb') as w:
