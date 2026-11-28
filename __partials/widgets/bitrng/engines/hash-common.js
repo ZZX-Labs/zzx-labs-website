@@ -1,0 +1,3 @@
+import {seed} from './config.js';
+export async function digest(algorithm,bytes){if(!globalThis.crypto?.subtle)throw Error('Web Crypto digest unavailable');return new Uint8Array(await crypto.subtle.digest(algorithm,bytes));}
+export function hashEngine(id,algorithm){return {id,title:`Hash · ${algorithm}`,modes:['single','double','triple'],async run({mode,entropyBytes}){const rounds=this.modes.indexOf(mode)+1;if(!rounds)throw Error('Unsupported hash mode');let value=seed(entropyBytes);for(let i=0;i<rounds;i++){const prev=value;value=await digest(algorithm,prev);if(i)prev.fill(0);}return value;}};}
