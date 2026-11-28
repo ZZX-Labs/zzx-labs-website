@@ -1,7 +1,7 @@
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXHistoryClient?.__version>=6)return;
+  if(W.ZZXHistoryClient?.__version>=7)return;
 
   const dynamicBase="/bitcoin/bpi/history";
   const staticLive="/bitcoin/bpi/api/history-live.json";
@@ -10,7 +10,7 @@
   const seriesCache=new Map();
   const seriesInflight=new Map();
   const url=p=>W.ZZXAPI?.url?W.ZZXAPI.url(p):p;
-  const finite=v=>{const n=Number(v);return Number.isFinite(n)?n:NaN};
+  const finite=v=>{const n=v==null||String(v).trim()===""?NaN:Number(v);return Number.isFinite(n)?n:NaN};
 
   async function json(path,{timeoutMs=5000}={}){
     const target=url(path);
@@ -187,5 +187,5 @@
     return {sources:[...values.values()]};
   }
 
-  W.ZZXHistoryClient=Object.freeze({__version:6,series,sources,spanMs});
+  W.ZZXHistoryClient=Object.freeze({__version:7,series,sources,spanMs});
 })();
