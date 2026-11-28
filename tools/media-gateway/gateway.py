@@ -5,7 +5,7 @@ from pathlib import Path, PurePosixPath
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote, unquote, urlsplit
 from datetime import datetime, timezone
-COLLECTIONS={'musicplayer':{'.mp3','.ogg','.m4a','.wav','.flac'},'videoplayer':{'.mp4','.webm','.ogv'},'gif-war-chest':{'.gif'},'meme-war-chest':{'.gif','.png','.jpg','.jpeg','.webp'},'btc-gif':{'.gif'},'btc-gif-price':{'.gif'}}
+COLLECTIONS={'alerts':{'.wav','.mp3','.ogg','.oga','.opus','.m4a','.aac','.flac'},'musicplayer':{'.mp3','.ogg','.m4a','.wav','.flac'},'videoplayer':{'.mp4','.webm','.ogv'},'gif-war-chest':{'.gif'},'meme-war-chest':{'.gif','.png','.jpg','.jpeg','.webp'},'btc-gif':{'.gif'},'btc-gif-price':{'.gif'}}
 MAX_EXTRACT=20*1024**3
 
 def allowed(relative):
