@@ -264,247 +264,55 @@
   }
 
 
-  function loadCSSOnce(href) {
-    const h = withV(href);
-    const key =
-      "zzxcss:" + keyify(h);
-
-    let existing =
-      D.querySelector(
-        `link[data-zzx-css="${key}"]`
-      );
-
-    if (
-      existing &&
-      existing.dataset.zzxFailed === "1"
-    ) {
-      try {
-        existing.remove();
-      } catch (_) {}
-
-      existing = null;
-    }
-
-    if (existing) {
-      if (stylesheetReady(existing)) {
-        existing.dataset.zzxLoaded = "1";
-        return Promise.resolve(true);
-      }
-
-      return new Promise((resolve) => {
-        let settled = false;
-
-        const finish = (ok) => {
-          if (settled) return;
-          settled = true;
-
-          if (ok) {
-            existing.dataset.zzxLoaded = "1";
-            existing.dataset.zzxFailed = "0";
-          } else {
-            existing.dataset.zzxFailed = "1";
-          }
-
-          resolve(Boolean(ok));
-        };
-
-        existing.addEventListener(
-          "load",
-          () => finish(true),
-          { once: true }
-        );
-
-        existing.addEventListener(
-          "error",
-          () => finish(false),
-          { once: true }
-        );
-
-        // Cached stylesheets normally still emit load,
-        // but verify sheet state as an additional fallback.
-        W.setTimeout(() => {
-          finish(
-            stylesheetReady(existing)
-          );
-        }, 1200);
-      });
-    }
-
-    return new Promise((resolve) => {
-      const link =
-        D.createElement("link");
-
-      let settled = false;
-
-      const finish = (ok) => {
-        if (settled) return;
-        settled = true;
-
-        if (ok) {
-          link.dataset.zzxLoaded = "1";
-          link.dataset.zzxFailed = "0";
-        } else {
-          link.dataset.zzxFailed = "1";
-        }
-
-        resolve(Boolean(ok));
-      };
-
-      link.rel = "stylesheet";
-      link.href = h;
-
-      link.setAttribute(
-        "data-zzx-css",
-        key
-      );
-
-      link.addEventListener(
-        "load",
-        () => finish(true),
-        { once: true }
-      );
-
-      link.addEventListener(
-        "error",
-        () => finish(false),
-        { once: true }
-      );
-
-      (
-        D.head ||
-        D.documentElement
-      ).appendChild(link);
-
-      W.setTimeout(() => {
-        finish(
-          stylesheetReady(link)
-        );
-      }, 1200);
-    });
+  // Wait for actual completion, share pending requests, and bound stalled loads.
+  const pendingAssets = new Map();
+  function knownScript(src) {
+    const path = new URL(src, location.href).pathname;
+    if (path.endsWith("/widget-core.js")) return typeof W.ZZXWidgetsCore?.boot === "function";
+    if (path.endsWith("/hud-state.js")) return !!W.ZZXHUD;
+    return false;
   }
 
-
-  // ===========================================================================
-  // JS LOADER
-  // ===========================================================================
-
-  function loadJSOnce(src) {
-    const s0 = withV(src);
-    const key =
-      "zzxjs:" + keyify(s0);
-
-    let existing =
-      D.querySelector(
-        `script[data-zzx-js="${key}"]`
-      );
-
-    // Failed script must not poison the page forever.
-    if (
-      existing &&
-      existing.dataset.zzxFailed === "1"
-    ) {
-      try {
-        existing.remove();
-      } catch (_) {}
-
-      existing = null;
-    }
-
-    if (existing) {
-      if (
-        existing.dataset.zzxLoaded === "1"
-      ) {
-        return Promise.resolve(true);
-      }
-
-      // Existing script is still loading.
-      return new Promise((resolve) => {
-        let settled = false;
-
-        const finish = (ok) => {
-          if (settled) return;
-          settled = true;
-
-          if (ok) {
-            existing.dataset.zzxLoaded = "1";
-            existing.dataset.zzxFailed = "0";
-          } else {
-            existing.dataset.zzxFailed = "1";
-          }
-
-          resolve(Boolean(ok));
-        };
-
-        existing.addEventListener(
-          "load",
-          () => finish(true),
-          { once: true }
-        );
-
-        existing.addEventListener(
-          "error",
-          () => finish(false),
-          { once: true }
-        );
-
-        // A script inserted by an earlier pass may already have
-        // executed before these listeners were attached.
-        W.setTimeout(() => {
-          if (
-            existing.dataset.zzxFailed !== "1"
-          ) {
-            finish(true);
-          }
-        }, 1000);
-      });
-    }
-
-    return new Promise((resolve) => {
-      const script =
-        D.createElement("script");
-
-      let settled = false;
-
-      const finish = (ok) => {
+  function loadAssetOnce(src, css) {
+    const url = withV(src);
+    const key = (css ? "zzxcss:" : "zzxjs:") + keyify(url);
+    if (pendingAssets.has(key)) return pendingAssets.get(key);
+    let node = D.querySelector(`${css ? "link[data-zzx-css" : "script[data-zzx-js"}="${key}"]`);
+    if (node?.dataset.zzxFailed === "1") { node.remove(); node = null; }
+    const absolute = new URL(url, location.href).href;
+    node ||= [...D.querySelectorAll(css ? 'link[rel="stylesheet"]' : 'script[src]')]
+      .find(el => (css ? el.href : el.src) === absolute && el.dataset.zzxFailed !== "1");
+    if (css ? stylesheetReady(node) : knownScript(src)) return Promise.resolve(true);
+    const promise = new Promise(resolve => {
+      node ||= D.createElement(css ? "link" : "script");
+      let timer, settled = false;
+      const finish = ok => {
         if (settled) return;
-        settled = true;
-
-        if (ok) {
-          script.dataset.zzxLoaded = "1";
-          script.dataset.zzxFailed = "0";
-        } else {
-          script.dataset.zzxFailed = "1";
-        }
-
-        resolve(Boolean(ok));
+        settled = true; W.clearTimeout(timer);
+        node.removeEventListener("load", onload);
+        node.removeEventListener("error", onerror);
+        node.dataset.zzxLoaded = ok ? "1" : "0";
+        node.dataset.zzxFailed = ok ? "0" : "1";
+        resolve(!!ok);
       };
-
-      script.src = s0;
-      script.defer = true;
-
-      script.setAttribute(
-        "data-zzx-js",
-        key
-      );
-
-      script.addEventListener(
-        "load",
-        () => finish(true),
-        { once: true }
-      );
-
-      script.addEventListener(
-        "error",
-        () => finish(false),
-        { once: true }
-      );
-
-      (
-        D.head ||
-        D.documentElement
-      ).appendChild(script);
+      const onload = () => finish(css ? stylesheetReady(node) : knownScript(src));
+      const onerror = () => finish(false);
+      node.addEventListener("load", onload, {once:true});
+      node.addEventListener("error", onerror, {once:true});
+      timer = W.setTimeout(() => finish(css ? stylesheetReady(node) : knownScript(src)), 12000);
+      if (!node.isConnected) {
+        if (css) { node.rel = "stylesheet"; node.href = url; }
+        else { node.src = url; node.async = false; }
+        node.setAttribute(css ? "data-zzx-css" : "data-zzx-js", key);
+        (D.head || D.documentElement).appendChild(node);
+      }
     });
+    pendingAssets.set(key,promise);
+    promise.then(() => { if(pendingAssets.get(key)===promise) pendingAssets.delete(key); });
+    return promise;
   }
+  function loadCSSOnce(href) { return loadAssetOnce(href,true); }
+  function loadJSOnce(src) { return loadAssetOnce(src,false); }
 
 
   // ===========================================================================
@@ -512,40 +320,22 @@
   // ===========================================================================
 
   async function fetchHTML(url) {
-    const u = withV(url);
-
-    const response =
-      await fetch(
-        u,
-        {
-          cache: "no-store"
-        }
-      );
-
-    if (!response.ok) {
-      throw new Error(
-        `HTML fetch failed ${response.status}: ${u}`
-      );
-    }
-
-    return await response.text();
+    const u=withV(url), controller=new AbortController();
+    const timer=W.setTimeout(()=>controller.abort(),12000);
+    try {
+      const response=await fetch(u,{cache:"no-store",signal:controller.signal});
+      if(!response.ok)throw new Error(`HTML fetch failed ${response.status}: ${u}`);
+      return await response.text();
+    } finally { W.clearTimeout(timer); }
   }
 
-
-  function injectHTML(
-    mount,
-    html
-  ) {
-    mount.replaceChildren();
-
-    const tpl =
-      D.createElement("template");
-
-    tpl.innerHTML = html;
-
-    mount.appendChild(
-      tpl.content
-    );
+  function injectHTML(mount,html) {
+    const tpl=D.createElement("template");
+    tpl.innerHTML=html;
+    if(!tpl.content.querySelector("[data-hud-root], .btc-rail")) {
+      throw new Error("Ticker HTML response does not contain a HUD shell");
+    }
+    mount.replaceChildren(tpl.content);
   }
 
 
@@ -816,10 +606,13 @@
     // fonts.json remains the canonical font-set contract.
     // Font loading itself does not fail merely because this
     // optional verification request is unavailable.
+    const controller = new AbortController();
+    const timer = W.setTimeout(() => controller.abort(), 5000);
     return fetch(
       withV(fontsJSON()),
       {
-        cache: "no-store"
+        cache: "no-store",
+        signal: controller.signal
       }
     )
       .then((response) => {
@@ -832,7 +625,8 @@
 
         return response.ok;
       })
-      .catch(() => false);
+      .catch(() => false)
+      .finally(() => W.clearTimeout(timer));
   }
 
 
@@ -854,6 +648,8 @@
         if (done) return;
 
         done = true;
+        W.removeEventListener("zzx:partials:ready",onReady);
+        W.removeEventListener("zzx:partials-ready",onReady);
         resolve(Boolean(ok));
       };
 
@@ -946,7 +742,7 @@
     publishManifestURL();
 
     // Fonts remain first.
-    await ensureLocalFontsOnce();
+    ensureLocalFontsOnce().catch(() => false);
 
     // CSS before HTML.
     const okWrapCSS =
@@ -973,10 +769,8 @@
       );
     }
 
-    return {
-      okWrapCSS,
-      okCoreCSS
-    };
+    if(!okWrapCSS || !okCoreCSS) throw new Error("Required HUD stylesheet unavailable");
+    return {okWrapCSS,okCoreCSS};
   }
 
 
@@ -1006,10 +800,8 @@
       );
     }
 
-    return {
-      okHUD,
-      okCore
-    };
+    if(!okHUD || !okCore) throw new Error("Required HUD/core script unavailable");
+    return {okHUD,okCore};
   }
 
 
@@ -1017,18 +809,34 @@
   // BOOT
   // ===========================================================================
 
-  let booting = false;
+  let observer=null, observedMount=null, observedParent=null;
+  function bindObserver() {
+    if(typeof MutationObserver!=="function")return;
+    const mount=getMount();
+    const parent=mount?.parentNode || D.body || D.documentElement;
+    if(observer && mount===observedMount && parent===observedParent)return;
+    if(!observer)observer=new MutationObserver(()=>{
+      const changed=getMount()!==observedMount;
+      bindObserver();
+      const current=getMount();
+      if(current && (changed || !hasWrapper(current) || typeof W.ZZXWidgetsCore?.boot!=="function")) {
+        bootOnceForCurrentMount();
+      }
+    });
+    observer.disconnect();
+    if(parent)observer.observe(parent,{childList:true,subtree:false});
+    if(mount)observer.observe(mount,{childList:true,subtree:false});
+    observedMount=mount;observedParent=parent;
+    D.__zzxTickerLoaderObserver=observer;
+  }
+
+  let bootPromise = null;
   let bootAgain = false;
 
 
-  async function bootOnceForCurrentMount() {
-    if (booting) {
-      bootAgain = true;
-      return;
-    }
-
-    booting = true;
-
+  function bootOnceForCurrentMount() {
+    if (bootPromise) { bootAgain=true; return bootPromise; }
+    bootPromise=(async () => {
     try {
       await waitForPartials();
 
@@ -1038,9 +846,9 @@
 
       const mount = getMount();
 
-      if (!mount) {
-        return;
-      }
+      if (!mount) return false;
+      bindObserver();
+      mount.dataset.tickerLoaderState="loading";
 
       // Always recover infrastructure even when wrapper already exists.
       await ensureInfrastructure();
@@ -1082,12 +890,10 @@
         ) {
           await W.ZZXWidgetsCore.boot();
         }
-      } catch (err) {
-        console.error(
-          "[ticker-loader] widget-core boot failed:",
-          err
-        );
-      }
+      } catch (err) { throw err; }
+      const active=getMount();
+      if(active?.isConnected)active.dataset.tickerLoaderState="loaded";
+      return true;
 
     } catch (err) {
       console.error(
@@ -1095,8 +901,12 @@
         err
       );
 
+      const active=getMount();
+      if(active)active.dataset.tickerLoaderState="error";
+      return false;
     } finally {
-      booting = false;
+      // The shared promise is reset below, after this async operation settles.
+
 
       if (bootAgain) {
         bootAgain = false;
@@ -1107,8 +917,13 @@
         );
       }
     }
+    })();
+    const pending=bootPromise;
+    pending.then(()=>{if(bootPromise===pending)bootPromise=null;});
+    return pending;
   }
 
+  W.ZZXTickerLoader=Object.freeze({__version:2,boot:bootOnceForCurrentMount});
 
   // ===========================================================================
   // INITIAL BOOT
@@ -1139,43 +954,6 @@
   );
 
 
-  // ===========================================================================
-  // REMOUNT OBSERVER
-  // ===========================================================================
-
-  try {
-    const observer =
-      new MutationObserver(() => {
-        const mount = getMount();
-
-        if (!mount) return;
-
-        // Wrapper was destroyed/replaced.
-        if (!hasWrapper(mount)) {
-          bootOnceForCurrentMount();
-          return;
-        }
-
-        // Wrapper exists but core may have been removed/failed.
-        if (
-          !W.ZZXWidgetsCore ||
-          typeof W.ZZXWidgetsCore.boot !==
-            "function"
-        ) {
-          bootOnceForCurrentMount();
-        }
-      });
-
-    // Observe only the ticker host and its immediate parent. Observing the
-    // entire document made every unrelated page mutation (CyberChef included)
-    // run widget-bootstrap health checks on the main thread.
-    const mount = getMount();
-    const parent = mount?.parentNode || D.body || D.documentElement;
-    observer.observe(parent, { childList: true, subtree: false });
-    if (mount) observer.observe(mount, { childList: true, subtree: false });
-
-    D.__zzxTickerLoaderObserver =
-      observer;
-
-  } catch (_) {}
+  // Observer rebinding is installed below and also called by every boot.
+  bindObserver();
 })();
