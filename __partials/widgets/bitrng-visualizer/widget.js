@@ -1,74 +1,66 @@
-// Visualizer uses the canonical BitRNG service. Never publishes a private seed.
+// One mounted canvas; lazy-load only the selected visualization engine and preset.
 (() => {
   'use strict';
   const script=document.currentScript, W=window, D=document;
   function mount(root,core){
-    if(root.__bitrngVizMounted)return;
-    root.__bitrngVizMounted=true;
+    if(root.__bitrngVizMounted)return;root.__bitrngVizMounted=true;
     const q=k=>root.querySelector(`[data-brv="${k}"]`), text=(k,v)=>{q(k).textContent=v;};
     const canvas=q('canvas'), ctx=canvas.getContext('2d');
-    let service, sample=null, paused=false, revealed=false, busy=false, revision=0, timer=null, detach=null, disposed=false;
-    let observer, intersection, onscreen=true;
-    const visible=()=>root.isConnected&&!D.hidden&&root.getClientRects().length>0;
-    function wipe(){if(sample?.raw instanceof Uint8Array)sample.raw.fill(0);else if(sample?.raw?.rolls)sample.raw.rolls.fill(0);sample=null;}
-    function render(){
-      if(!ctx)return;
-      if(!sample){ctx.clearRect(0,0,canvas.width,canvas.height);}
-      if(!visible())return;
-      const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
-      const dpr=Math.min(W.devicePixelRatio||1,2),w=rect.width,h=rect.height;
-      canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
-      const style=getComputedStyle(canvas), accent=style.getPropertyValue('--brv-accent').trim()||'#c0d674', alt=style.getPropertyValue('--brv-alt').trim()||'#e6a42b';
-      ctx.fillStyle='#080808';ctx.fillRect(0,0,w,h);ctx.font='12px monospace';
-      if(!sample){ctx.fillStyle=accent;ctx.fillText('No sample',12,22);return;}
-      const dice=!(sample.raw instanceof Uint8Array),values=dice?sample.raw.rolls:Array.from(sample.raw),view=q('view').value;
-      const margin=20, ww=w-2*margin,hh=h-2*margin;
-      if(dice||view==='dice'){
-        if(!dice){ctx.fillStyle=accent;ctx.fillText('Select the Polyhedra engine for dice samples.',12,22);return;}
-        const bw=ww/values.length;values.forEach((v,i)=>{const x=margin+i*bw,bar=v/sample.raw.sides*(hh-20);ctx.fillStyle=accent;ctx.fillRect(x+2,h-margin-bar,Math.max(1,bw-4),bar);ctx.fillStyle=alt;ctx.textAlign='center';ctx.fillText(String(v),x+bw/2,h-margin-bar-5);});ctx.textAlign='left';
-      }else if(view==='matrix'){
-        const cols= Math.max(8,Math.min(64,Math.floor(ww/9))), n=values.length*8,rows=Math.ceil(n/cols),size=Math.min(ww/cols,hh/rows),x0=(w-cols*size)/2,y0=(h-rows*size)/2;
-        for(let i=0;i<n;i++){ctx.fillStyle=(values[i>>3]>>(7-(i%8)))&1?accent:'#26301d';ctx.fillRect(x0+(i%cols)*size,y0+Math.floor(i/cols)*size,Math.max(1,size-2),Math.max(1,size-2));}
-      }else if(view==='histogram'){
-        const bins=new Array(256).fill(0);values.forEach(v=>bins[v]++);const peak=Math.max(1,...bins),bw=ww/256;ctx.fillStyle=accent;bins.forEach((v,i)=>{if(v)ctx.fillRect(margin+i*bw,h-margin-v/peak*hh,Math.max(1,bw),v/peak*hh);});ctx.fillStyle=alt;ctx.fillText('0',margin,h-4);ctx.fillText('255',w-margin-22,h-4);
-      }else{
-        ctx.strokeStyle=accent;ctx.lineWidth=1.5;ctx.beginPath();values.forEach((v,i)=>{const x=margin+i/Math.max(1,values.length-1)*ww,y=margin+(1-v/255)*hh;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
-      }
-    }
+    let service,viz,analysis,entropy,preset,draw,sample,paused=false,revealed=false,busy=false,revision=0,raf=0,timer=0,detach,disposed=false,observer,intersection,onscreen=true,start=0,last=0,w=0,h=0;
+    let presetRevision=0,ready=false,preRevealView="live";
+    const reduced=W.matchMedia('(prefers-reduced-motion: reduce)');
+    const visible=()=>root.isConnected&&!D.hidden&&root.getClientRects().length>0&&onscreen;
+    const wipeRaw=raw=>{if(raw instanceof Uint8Array)raw.fill(0);else raw?.rolls?.fill(0);};
+    function wipe(){wipeRaw(sample?.raw);sample=null;draw=null;ctx.clearRect(0,0,canvas.width,canvas.height);}
+    function dimensions(){const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return false;const dpr=Math.min(W.devicePixelRatio||1,1.5,1280/rect.width,720/rect.height);const width=Math.max(1,Math.round(rect.width*dpr)),height=Math.max(1,Math.round(rect.height*dpr));if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}w=width;h=height;return true;}
+    function paint(t=0){if(!visible()||!dimensions()||!preset)return;ctx.save();try{if(q('view').value==='live'&&!revealed&&draw)draw(ctx,w,h,t);else if(sample)analysis.drawAnalysis(ctx,w,h,q('view').value,sample.raw,preset);else{ctx.fillStyle=preset.background;ctx.fillRect(0,0,w,h);}}finally{ctx.restore();}}
+    function stopFrame(){if(raf)cancelAnimationFrame(raf);raf=0;last=0;}
+    function frame(now){raf=0;if(disposed||paused||revealed||!visible()||q('view').value!=='live'||!draw||reduced.matches)return;const fps=Number(q('fps').value)||preset.fps;if(!last||now-last>=1000/fps-.8){paint((now-start)/1000);last=now;}raf=requestAnimationFrame(frame);}
+    function animate(){stopFrame();if(!paused&&!revealed&&visible()&&q('view').value==='live'&&draw&&!reduced.matches){if(!start)start=performance.now();raf=requestAnimationFrame(frame);}}
     function describe(){
-      if(!sample){for(const k of ['engine','size','ones','distinct','shannon','time'])text(k,'—');render();return;}
-      const dice=!(sample.raw instanceof Uint8Array),v=dice?sample.raw.rolls:Array.from(sample.raw),counts=new Map();let ones=0;
-      for(const n of v){counts.set(n,(counts.get(n)||0)+1);if(!dice)for(let x=n;x;x>>=1)ones+=x&1;}
-      let entropy=0;for(const count of counts.values()){const p=count/v.length;entropy-=p*Math.log2(p);}
-      text('engine',sample.engine+' / '+sample.mode);text('size',dice?v.length+' rolls':v.length+' bytes');text('ones',dice?'N/A':`${ones}/${v.length*8} (${(ones/(v.length*8)*100).toFixed(1)}%)`);text('distinct',counts.size);text('shannon',entropy.toFixed(3)+' bits/'+(dice?'roll':'byte'));text('time',new Date(sample.at).toLocaleTimeString());
-      canvas.setAttribute('aria-label',`${revealed?'Revealed':'Demonstration'} ${q('view').value} sample, ${v.length} ${dice?'rolls':'bytes'}`);render();
+      if(!sample){for(const k of ['engine','size','ones','distinct','shannon','time'])text(k,'—');return;}
+      const dice=!(sample.raw instanceof Uint8Array),values=dice?sample.raw.rolls:sample.raw,counts=new Map();let ones=0,shannon=0;
+      for(const n of values){counts.set(n,(counts.get(n)||0)+1);if(!dice)for(let x=n;x;x>>=1)ones+=x&1;}
+      for(const n of counts.values()){const p=n/values.length;shannon-=p*Math.log2(p);}
+      text('engine',sample.engine+' / '+sample.mode);text('size',dice?values.length+' rolls':values.length+' bytes');text('ones',dice?'N/A':`${ones}/${values.length*8}`);text('distinct',counts.size);text('shannon',shannon.toFixed(3)+' bits/'+(dice?'roll':'byte'));text('time',new Date(sample.at).toLocaleTimeString());
     }
-    function status(){text('status',revealed?'REVEALED OUTPUT':paused?'Paused':'Demo sample');q('pause').textContent=paused?'Resume':'Pause';q('pause').setAttribute('aria-pressed',String(paused));text('note',revealed?'Actual output is visible. Do not share this screen. Clear or resume to discard.':'Independent demonstration samples; descriptive statistics only, not proof of cryptographic randomness.');}
+    function status(){const live=q('view').value==='live';text('status',revealed?'REVEALED OUTPUT':paused?'Paused':live?(reduced.matches?'Reduced motion':'LIVE ENTROPY'):'Demo sample');q('pause').textContent=paused?'Resume':'Pause';q('pause').setAttribute('aria-pressed',String(paused));q('preset-field').hidden=!live;q('random').disabled=!live||!ready||revealed;text('note',revealed?'Actual output is visible. Do not share this screen. Clear or resume to discard.':live?'Fresh independent CSPRNG seeds drive visual-only animation; no private BitRNG output is used.':'Independent demonstration samples; descriptive statistics only, not proof of randomness.');}
     async function demo(){
-      if(busy||!service||disposed)return;
-      const token=++revision;busy=true;q('sample').disabled=true;
-      try{const r=await service.generate(service.configuration());if(token!==revision||disposed){if(r.raw instanceof Uint8Array)r.raw.fill(0);return;}wipe();sample={...r,at:r.metadata.generatedAt};revealed=false;status();describe();}
-      catch(e){if(token===revision){wipe();describe();text('status','Unavailable: '+e.message);}}
-      finally{busy=false;q('sample').disabled=false;}
+      if(busy||!ready||disposed||revealed||!visible())return;busy=true;const token=++revision;
+      let raw,newDraw,r;
+      try{const live=q('view').value==='live';if(live){raw=entropy.freshSeed();newDraw=await viz.createEngine(preset,raw);r={raw,engine:'visual CSPRNG',mode:preset.name,at:Date.now()};}else{const result=await service.generate(service.configuration());raw=result.raw;r={...result,at:result.metadata.generatedAt};}
+        if(token!==revision||disposed){wipeRaw(raw);return;}
+        wipe();sample=r;draw=newDraw;start=performance.now();describe();status();paint();animate();
+      }catch(e){wipeRaw(raw);if(token===revision){text('status','Unavailable: '+e.message);stopFrame();}}
+      finally{busy=false;if(token!==revision&&!disposed&&!paused&&!revealed&&ready&&visible())queueMicrotask(demo);}
     }
-    function schedule(){clearTimeout(timer);if(disposed)return;const delay=Number(q('interval').value);if(!delay||paused)return;timer=setTimeout(()=>{if(!root.isConnected){dispose();return;}if(visible()&&onscreen)void demo();schedule();},delay-Date.now()%delay);}
-    function dispose(){if(disposed)return;disposed=true;revision++;clearTimeout(timer);wipe();detach?.();observer?.disconnect();intersection?.disconnect();D.removeEventListener('visibilitychange',visibility);}
-    function visibility(){if(!visible()&&revealed){revision++;wipe();revealed=false;status();describe();}else if(visible())render();}
-    q('view').onchange=()=>{service?.save('viz.view',q('view').value);describe();};
+    function schedule(){clearTimeout(timer);if(disposed||paused||revealed||!ready)return;const delay=Number(q('interval').value);if(!delay)return;timer=setTimeout(()=>{if(!root.isConnected){dispose();return;}if(visible())void demo();schedule();},delay-Date.now()%delay);}
+    async function choose(id){const token=++presetRevision;revision++;stopFrame();clearTimeout(timer);ready=false;try{const next=await viz.loadPreset(id);if(token!==presetRevision||disposed)return;preset=next;service.save('viz.preset',id);ready=true;if(!revealed){wipe();describe();if(!paused)void demo();else paint();}status();schedule();}catch(e){if(token!==presetRevision)return;ready=true;q('preset').value=preset.id;text('status','Preset unavailable; using previous configuration: '+e.message);if(!sample&&!paused&&!revealed)void demo();schedule();animate();}}
+    function visibility(){if(!visible()){stopFrame();if(revealed){revision++;wipe();revealed=false;q('view').value=preRevealView;describe();status();}}else{if(!sample&&!paused&&!busy&&ready)void demo();else{paint((performance.now()-start)/1000);animate();}}}
+    function dispose(){if(disposed)return;disposed=true;revision++;presetRevision++;clearTimeout(timer);stopFrame();wipe();detach?.();observer?.disconnect();intersection?.disconnect();D.removeEventListener('visibilitychange',visibility);reduced.removeEventListener?.('change',visibility);}
+    q('view').onchange=()=>{revision++;stopFrame();wipe();revealed=false;paused=false;service?.save('viz.view.v2',q('view').value);status();describe();void demo();schedule();};
     q('interval').onchange=()=>{service?.save('viz.interval',q('interval').value);schedule();};
-    q('sample').onclick=()=>{if(busy)return;revision++;wipe();revealed=false;status();describe();void demo();};
-    q('pause').onclick=()=>{paused=!paused;revision++;if(!paused){wipe();revealed=false;describe();if(!busy)void demo();}status();schedule();};
-    q('clear').onclick=()=>{revision++;paused=true;revealed=false;wipe();status();describe();schedule();};
-    const url=script?.src?new URL('../bitrng/service.js',script.src).href:(core?.url?.('/__partials/widgets/bitrng/service.js')||'/__partials/widgets/bitrng/service.js');
+    q('fps').onchange=()=>{service?.save('viz.fps',q('fps').value);animate();};
+    q('preset').onchange=()=>void choose(q('preset').value);
+    q('random').onclick=()=>{if(!viz)return;const n=crypto.getRandomValues(new Uint8Array(1))[0];q('preset').value=viz.presets[n].id;void choose(q('preset').value);};
+    q('sample').onclick=()=>{if(!ready)return;revision++;paused=false;revealed=false;stopFrame();wipe();status();void demo();schedule();};
+    q('pause').onclick=()=>{paused=!paused;revision++;stopFrame();if(!paused&&revealed){wipe();revealed=false;q('view').value=preRevealView;describe();}if(!paused){if(!sample)void demo();else animate();}status();schedule();};
+    q('clear').onclick=()=>{revision++;paused=true;revealed=false;stopFrame();wipe();describe();status();schedule();};
+    const local=path=>script?.src?new URL(path,script.src).href:core?.url?.('/__partials/widgets/bitrng-visualizer/'+path)||'/__partials/widgets/bitrng-visualizer/'+path;
     async function init(){try{
-      service=await import(url);if(!root.isConnected)return;
-      const view=service.preference('viz.view','matrix'), interval=service.preference('viz.interval','5000');
-      q('view').value=['matrix','histogram','waveform','dice'].includes(view)?view:'matrix';q('interval').value=['0','5000','30000','60000'].includes(interval)?interval:'5000';
-      detach=service.attachVisualizer(r=>{if(!r){if(revealed){revision++;wipe();revealed=false;status();describe();}return false;}if(!visible()){if(r.raw instanceof Uint8Array)r.raw.fill(0);return false;}revision++;paused=true;revealed=true;wipe();sample=r;status();describe();schedule();return true;});
-      observer=new ResizeObserver(()=>{if(!root.isConnected){dispose();return;}visibility();});observer.observe(canvas);
-      if(W.IntersectionObserver){intersection=new IntersectionObserver(e=>{onscreen=e[0].isIntersecting;});intersection.observe(canvas);}
-      D.addEventListener('visibilitychange',visibility);root.__zzxBitrngVizStop=dispose;await demo();schedule();
-    }catch(e){text('status','Module unavailable: '+e.message);q('sample').textContent='Retry';q('sample').onclick=()=>{q('sample').textContent='New demo sample';init();};}}
+      [service,viz,analysis,entropy]=await Promise.all([import(local('../bitrng/service.js')),import(local('engines/index.js')),import(local('engines/analysis.js')),import(local('engines/entropy.js'))]);
+      if(!root.isConnected||disposed)return;
+      const select=q('preset');select.replaceChildren();for(const p of viz.presets){const o=D.createElement('option');o.value=p.id;o.textContent=p.name;select.append(o);}
+      const saved=service.preference('viz.preset',viz.DEFAULT.id);select.value=viz.presets.some(p=>p.id===saved)?saved:viz.DEFAULT.id;
+      const view=service.preference('viz.view.v2','live'), interval=service.preference('viz.interval','5000'),fps=service.preference('viz.fps','30');
+      q('view').value=['live','matrix','histogram','waveform','dice'].includes(view)?view:'live';q('interval').value=['0','1000','5000','30000','60000'].includes(interval)?interval:'5000';q('fps').value=['15','30','60'].includes(fps)?fps:'30';
+      preset=viz.DEFAULT;ready=true;paused=reduced.matches;
+      detach=service.attachVisualizer(r=>{if(!r){if(revealed){revision++;wipe();revealed=false;q('view').value=preRevealView;describe();status();}return false;}if(!visible()){wipeRaw(r.raw);return false;}revision++;stopFrame();clearTimeout(timer);wipe();sample=r;paused=true;if(!revealed)preRevealView=q('view').value;revealed=true;q('view').value=r.raw instanceof Uint8Array?'matrix':'dice';describe();status();paint();return true;});
+      observer=new ResizeObserver(()=>{if(!root.isConnected)dispose();else visibility();});observer.observe(canvas);
+      if(W.IntersectionObserver){intersection=new IntersectionObserver(e=>{onscreen=e[0].isIntersecting;visibility();});intersection.observe(canvas);}
+      D.addEventListener('visibilitychange',visibility);reduced.addEventListener?.('change',visibility);root.__zzxBitrngVizStop=dispose;
+      status();await choose(select.value);
+    }catch(e){text('status','Module unavailable: '+e.message);q('sample').textContent='Retry';q('sample').onclick=()=>{q('sample').textContent='Reseed';init();};}}
     void init();
   }
   W.ZZXWidgetsCore.onMount('bitrng-visualizer',mount);
