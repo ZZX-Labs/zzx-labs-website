@@ -62,7 +62,7 @@
     </div>
     <div class="bitrng__metric">
       <span class="bitrng__metric-label">network context</span>
-      <strong data-bitrng-network>checking…</strong>
+      <strong data-bitrng-network>not yet sampled</strong>
     </div>
     <div class="bitrng__metric">
       <span class="bitrng__metric-label">health</span>
@@ -74,12 +74,15 @@
     </div>
   </section>
 
+  <label class="bitrng__context"><input type="checkbox" data-bitrng-context checked> Mix cached public Bitcoin context (optional)</label>
   <div class="bitrng__actions" aria-label="BitRNG actions">
     <button type="button" data-bitrng-action="generate">Generate</button>
-    <button type="button" data-bitrng-action="copy">Copy</button>
+    <button type="button" data-bitrng-action="copy" disabled>Copy</button>
+    <button type="button" data-bitrng-action="clear">Clear</button>
+    <button type="button" data-bitrng-action="reveal" disabled>Show output in visualizer</button>
   </div>
 
   <div class="bitrng__notice" data-bitrng-notice>
-    Security comes from the browser Web Crypto API. Bitcoin chain/mempool data is mixed in only as public context and is not treated as secret entropy.
+    Security comes from Web Crypto, not public Bitcoin data. Never share output intended to be secret. The visualizer uses separate samples unless you explicitly reveal this output.
   </div>
 </div>
