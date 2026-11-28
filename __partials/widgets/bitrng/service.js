@@ -17,14 +17,18 @@ export function save(name, value) {try {localStorage.setItem(key+name,String(val
 export function configuration() {
   const id=preference('engine','raw'), engine=getEngine(id)||getEngine('raw');
   const mode=preference('mode',engine.modes[0]);
-  return {engine:engine.id,mode:engine.modes.includes(mode)?mode:engine.modes[0],includeNetwork:preference('context','1')==='1'};
+  return {engine:engine.id,mode:engine.modes.includes(mode)?mode:engine.modes[0],includeNetwork:preference('context','1')==='1',count:Number(preference('count','8')),sides:Number(preference('sides','20'))};
 }
-export async function generate({engine='raw',mode,includeNetwork=true}={}) {
+export async function generate({engine='raw',mode,includeNetwork=true,count=8,sides=20}={}) {
   const e=getEngine(engine);
   if(!e || !e.modes.includes(mode)) throw Error('Unsupported engine or mode');
+  if(engine==='raw-direct'){
+    const raw=await e.run({mode});
+    return {raw,engine,mode,metadata:{source:'Web Crypto API · direct',health:'CSPRNG available',rate:'on-demand',bits:raw.length*8,network:{available:false},generatedAt:Date.now(),meta:{networkContextMixed:false,securityDependsOnNetwork:false}}};
+  }
   const snapshot=await getEntropySnapshot({networkContext:includeNetwork?networkContext():null,includeNetwork});
   try {
-    const raw=await e.run({mode,entropyBytes:snapshot.entropyBytes,snapshot});
+    const raw=await e.run({mode,entropyBytes:snapshot.entropyBytes,snapshot,count,sides});
     // The seed is not returned or stored. JS cannot guarantee complete zeroization.
     const {entropyBytes,...metadata}=snapshot;
     return {raw,metadata,engine,mode};
