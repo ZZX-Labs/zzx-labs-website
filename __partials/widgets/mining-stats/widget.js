@@ -138,6 +138,7 @@
 
     try{
       state.model=await W.ZZXMiningStatsProvider.load(state.core);
+      W.ZZXAudioAlert?.observe("mining-stats","stats",JSON.stringify([state.model.hashrateEhs,state.model.difficulty,state.model.blocks24h,state.model.fees24h]));
       render(root,state.model);
     }catch(error){
       status(root,state.model?"stale":"offline",state.model?"warn":"error");
