@@ -1,2 +1,37 @@
-/* Shared controls: _shared/zzx-expanded.css; local scope only. */
-[data-expanded-id="cyberchef-widget"] { min-width:0; }
+/* Canonical charcoal hardware control panel, scoped to CyberChef. */
+.zzx-chef{--cc-accent:var(--zzx-accent,#c0d674);--cc-amber:var(--zzx-accent-alt,#e6a42b);background:#171717;color:var(--cc-accent);border:1px solid #414141;border-radius:10px;padding:.75rem;min-width:0;width:100%;box-sizing:border-box;container-type:inline-size;font-family:var(--zzx-font-mono,"IBMPlexMono",monospace);display:grid;gap:.65rem;}
+.zzx-chef *{box-sizing:border-box;min-width:0;}
+.zzx-chef .cc-head{display:flex;justify-content:space-between;gap:.6rem;align-items:center;flex-wrap:wrap;}
+.zzx-chef .cc-head strong{display:block;font-family:var(--zzx-font-display,"AdultSwimFont",sans-serif);color:var(--cc-amber);font-size:1.35rem;}
+.zzx-chef small,.zzx-chef label,.zzx-chef .cc-note{color:#aaa;font-size:.73rem;line-height:1.4;}
+.zzx-chef .cc-head a{color:var(--cc-accent);font-size:.75rem;}
+.zzx-chef .cc-oled{display:grid;gap:.2rem;background:#080808;border:1px solid #414141;border-radius:5px;padding:.55rem;overflow-wrap:anywhere;}
+.zzx-chef .cc-oled output{font-size:.9rem;color:var(--cc-accent);}
+.zzx-chef .cc-io,.zzx-chef .cc-formats,.zzx-chef .cc-direct,.zzx-chef .cc-args{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;}
+.zzx-chef label{display:grid;gap:.25rem;}
+.zzx-chef :is(textarea,select,input:not([type=range]):not([type=checkbox])){width:100%;background:#080808;border:1px solid #414141;border-radius:4px;padding:.5rem;color:var(--cc-accent);font:inherit;}
+.zzx-chef textarea{resize:vertical;min-height:7rem;max-height:28rem;white-space:pre-wrap;overflow-wrap:anywhere;}
+.zzx-chef .cc-actions{display:flex;flex-wrap:wrap;gap:.35rem;}
+.zzx-chef button{font:inherit;font-size:.73rem;min-height:34px;padding:.4rem .65rem;border:1px solid #505050;border-radius:4px;color:var(--cc-accent);background:linear-gradient(#303030,#222);cursor:pointer;}
+.zzx-chef button.cc-primary{background:var(--cc-accent);color:#080808;font-weight:bold;}
+.zzx-chef button:disabled{opacity:.45;cursor:not-allowed;}
+.zzx-chef :is(button,select,input,textarea,summary):focus-visible,.zzx-chef .mp-dial:focus-within{outline:2px solid var(--cc-accent);outline-offset:2px;}
+.zzx-chef .cc-dials{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#101010;border:1px solid #303030;border-radius:5px;padding:.65rem;gap:.45rem;}
+.zzx-chef .cc-control{justify-items:center;text-align:center;gap:.35rem;}
+.zzx-chef .cc-control output{background:#080808;color:var(--cc-accent);border:1px solid #414141;border-radius:3px;padding:.25rem;max-width:100%;overflow-wrap:anywhere;font-size:.72rem;}
+.zzx-chef .cc-control:has(input:disabled) .mp-dial{opacity:.45;}
+.zzx-chef details{border:1px solid #414141;border-radius:5px;padding:.5rem;}
+.zzx-chef summary{color:var(--cc-amber);cursor:pointer;font-size:.8rem;}
+.zzx-chef details> *:not(summary){margin-top:.5rem;}
+.zzx-chef ol{margin:0;padding-left:1.35rem;}
+.zzx-chef li{padding:.3rem;overflow-wrap:anywhere;}
+.zzx-chef li button{margin:.15rem;font-size:.65rem;min-height:28px;}
+.zzx-chef li[data-active=true]{outline:1px solid var(--cc-amber);}
+.zzx-chef .cc-note{margin:0;border-top:1px solid #414141;padding-top:.5rem;}
+@container(max-width:560px){.zzx-chef .cc-io{grid-template-columns:1fr}.zzx-chef .cc-dials{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@container(max-width:300px){.zzx-chef .cc-formats,.zzx-chef .cc-direct,.zzx-chef .cc-args{grid-template-columns:1fr;}}
+.zzx-chef :is(button,select):focus-visible,.zzx-chef .mp-dial:focus-within {outline:2px solid var(--cc-accent);outline-offset:2px;}
+.zzx-chef .mp-dial {--dial-angle:-135deg;--dial-fill:0deg;width:64px;height:64px;position:relative;display:grid;place-items:center;border-radius:50%;background:conic-gradient(from 225deg,var(--cc-accent) var(--dial-fill),#454545 var(--dial-fill) 270deg,transparent 270deg);}
+.zzx-chef .mp-dial-face {width:53px;height:53px;display:block;border-radius:50%;position:relative;background:radial-gradient(circle at 38% 30%,#454545 0%,#252525 53%,#151515 73%);border:2px solid #080808;box-shadow:inset 0 0 0 1px #5a5a5a,0 2px 4px #000;transform:rotate(var(--dial-angle));}
+.zzx-chef .mp-dial-face i {position:absolute;display:block;top:4px;left:calc(50% - 1.5px);width:3px;height:13px;background:var(--cc-amber);border-radius:1px;}
+.zzx-chef .mp-dial input {appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:ns-resize;touch-action:none;}
