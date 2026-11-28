@@ -1,13 +1,13 @@
 (function(){
   "use strict";
   const W=window,D=document;
-  if(W.ZZXBitcoinTickerNationalTrade?.__version>=1)return;
+  if(W.ZZXBitcoinTickerNationalTrade?.__version>=2)return;
 
   const STORAGE_IMPORT="zzx.widget.bitcoin-ticker.import-country.v1";
   const STORAGE_EXPORT="zzx.widget.bitcoin-ticker.export-country.v1";
 
   const q=(root,sel)=>root?.querySelector(sel)||null;
-  const finite=v=>{const n=Number(v);return Number.isFinite(n)?n:NaN};
+  const finite=v=>{const n=v==null||String(v).trim()===""?NaN:Number(v);return Number.isFinite(n)?n:NaN};
 
   function set(root,sel,value){
     const el=q(root,sel);
@@ -46,7 +46,10 @@
       select.appendChild(option);
     }
 
-    if(!select.options.length)return;
+    if(!select.options.length){
+      const option=D.createElement("option");option.value="";
+      option.textContent="Country data unavailable";select.appendChild(option);return;
+    }
 
     select.value=[...select.options].some(o=>o.value===current)
       ? current
@@ -117,7 +120,7 @@
   }
 
   W.ZZXBitcoinTickerNationalTrade=Object.freeze({
-    __version:1,
+    __version:2,
     mount,
     render
   });
