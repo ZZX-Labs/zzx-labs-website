@@ -1,1 +1,23 @@
-<section class="btc-card zzx-expanded" data-expanded-id="audio-alert"><header><strong class="btc-card__title">AudioAlert</strong><span class="zx-status" data-zx="status" data-status="loading" role="status">Loading</span></header><pre data-zx="output">Awaiting price</pre><div class="zx-controls"><label><input type="checkbox" data-zx="enabled"> Enable alerts</label><label>Change / tick (%) <input data-zx="threshold" type="number" min="0.01" step="0.01" value="1"></label><button type="button" data-zx="run">Test / unlock</button></div><div class="zx-note" data-zx="meta"></div><div class="zx-note">Opt-in only. Uses shared canonical BTC price and a 10-second cooldown.</div></section>
+<section class="btc-card zzx-aa" data-audio-alert aria-label="Site-wide audio notifications">
+  <header class="aa-header"><strong class="btc-card__title">AudioAlert</strong><span data-aa="master-status" class="aa-indicator">OFF</span></header>
+  <div class="aa-master"><button type="button" data-aa="master" aria-pressed="false">Enable sounds</button><button type="button" data-aa="stop">Stop</button></div>
+  <label class="aa-volume">Volume <input type="range" min="0" max="100" value="45" data-aa="volume"><output data-aa="volume-value">45%</output></label>
+  <fieldset><legend>Site-wide sounds</legend><div class="aa-categories">
+    <label><input type="checkbox" data-aa-cat="update"> Update chirps</label>
+    <label><input type="checkbox" data-aa-cat="notification"> Notifications</label>
+    <label><input type="checkbox" data-aa-cat="alert"> Alerts</label>
+    <label><input type="checkbox" data-aa-cat="alarm"> Alarms</label>
+    <label><input type="checkbox" data-aa-cat="fx"> Sound effects</label>
+  </div></fieldset>
+  <div class="aa-test"><label>Preview <select data-aa="preview"><option value="update">Update</option><option value="notification" selected>Notification</option><option value="alert">Alert</option><option value="alarm">Alarm</option><option value="fx">Sound effect</option></select></label><button type="button" data-aa="test">Test sound</button></div>
+  <p data-aa="status" class="aa-status" role="status" aria-live="polite">Muted</p>
+  <div class="aa-sources"><span>Local: <b data-aa="local">Not loaded</b></span><span>Server: <b data-aa="server">Not configured</b></span></div>
+  <details><summary>Sound library &amp; settings</summary>
+    <label class="aa-line">Media source <select data-aa="source"><option value="auto">Automatic / fallback</option><option value="local">Local archive only</option><option value="server">Media server only</option></select></label>
+    <div class="aa-mappings" data-aa="mappings"></div>
+    <button type="button" data-aa="refresh">Refresh sound library</button><small data-aa="library"></small>
+    <label class="aa-line">BTC alert change / quote (%) <input data-aa="threshold" type="number" min="0.01" max="100" step="0.01" value="1"></label><small data-aa="price"></small><small data-aa="last-event"></small>
+    <label class="aa-line">Widget sound override <select data-aa="widget"><option value="">Select a widget</option></select></label><label><input type="checkbox" data-aa="widget-muted" disabled> Mute selected widget</label><small data-aa="muted-count"></small>
+    <small>Controls notification sounds, not music, video or agent speech. Initial data loads are silent. Automatic sounds play only in the focused tab. Alarms do not override mute.</small>
+  </details>
+</section>
