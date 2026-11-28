@@ -35,9 +35,7 @@
     const ctx=canvas.getContext("2d");
     if(!ctx)return;
     const {width,height,dpr}=size(canvas);
-    ctx.fillStyle="#000";
-    ctx.fillRect(0,0,width,height);
-    try{fit(ctx,img,width,height)}catch(_){}
+    ctx.clearRect(0,0,width,height);
 
     const panelH=Math.max(112*dpr,height*.38);
     const y=height-panelH;
