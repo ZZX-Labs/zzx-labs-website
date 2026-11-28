@@ -5,7 +5,7 @@ from pathlib import Path, PurePosixPath
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote, unquote, urlsplit
 from datetime import datetime, timezone
-COLLECTIONS={'alerts':{'.wav','.mp3','.ogg','.oga','.opus','.m4a','.aac','.flac'},'musicplayer':{'.mp3','.ogg','.oga','.m4a','.wav','.flac','.aac','.opus','.m3u','.m3u8','.pls'},'videoplayer':{'.mp4','.webm','.ogv'},'gif-war-chest':{'.gif'},'meme-war-chest':{'.gif','.png','.jpg','.jpeg','.webp'},'btc-gif':{'.gif'},'btc-gif-price':{'.gif'}}
+COLLECTIONS={'alerts':{'.wav','.mp3','.ogg','.oga','.opus','.m4a','.aac','.flac'},'musicplayer':{'.mp3','.ogg','.oga','.m4a','.wav','.flac','.aac','.opus','.m3u','.m3u8','.pls'},'videoplayer':{'.mp4','.m4v','.webm','.ogv','.mov','.m3u','.m3u8','.pls','.vtt','.srt','.ts','.m4s'},'gif-war-chest':{'.gif'},'meme-war-chest':{'.gif','.png','.jpg','.jpeg','.webp'},'btc-gif':{'.gif'},'btc-gif-price':{'.gif'}}
 MAX_EXTRACT=20*1024**3
 
 def allowed(relative):
@@ -40,7 +40,9 @@ def scan(root):
         for f in sorted(d.rglob('*')):
             rel=f.relative_to(root)
             if not f.is_file() or f.is_symlink() or not f.resolve().is_relative_to(root) or not allowed(rel) or any(p.is_symlink() for p in f.parents if p!=root and p.is_relative_to(root)):continue
-            s=f.stat(); path=rel.as_posix(); item={'id':hashlib.sha256(path.encode()).hexdigest()[:20],'collection':collection,'title':f.stem,'url':'/media/'+quote(path,safe='/')+'?v='+str(s.st_mtime_ns),'bytes':s.st_size,'modified_at':datetime.fromtimestamp(s.st_mtime,timezone.utc).isoformat()}
+            s=f.stat();
+            if collection=='videoplayer' and s.st_size <= 1:continue
+            path=rel.as_posix(); item={'id':hashlib.sha256(path.encode()).hexdigest()[:20],'collection':collection,'title':f.stem,'url':'/media/'+quote(path,safe='/')+'?v='+str(s.st_mtime_ns),'bytes':s.st_size,'modified_at':datetime.fromtimestamp(s.st_mtime,timezone.utc).isoformat()}
             if collection.startswith('btc-gif'):item['conditions']=[rel.parts[1] if len(rel.parts)>2 else 'neutral'];item['weight']=1
             items.append(item)
     return {'schema':1,'items':items}
@@ -80,7 +82,7 @@ class Handler(BaseHTTPRequestHandler):
                     else:start=max(0,size-int(m[2]))
                     partial=0<=start<=end<size
                 if not partial:self.send_response(416);self.send_header('Content-Range',f'bytes */{size}');self.send_header('Content-Length','0');self.end_headers();return
-            self.send_response(206 if partial else 200);self.send_header('Content-Type',mimetypes.guess_type(f.name)[0] or 'application/octet-stream');self.send_header('Accept-Ranges','bytes');self.send_header('Content-Length',str(max(0,end-start+1)));self.send_header('Cache-Control','public, max-age=3600')
+            self.send_response(206 if partial else 200);self.send_header('Content-Type', {'.m3u8':'application/vnd.apple.mpegurl','.m3u':'audio/x-mpegurl','.pls':'audio/x-scpls','.vtt':'text/vtt','.ts':'video/mp2t','.m4s':'video/iso.segment'}.get(f.suffix.lower()) or mimetypes.guess_type(f.name)[0] or 'application/octet-stream');self.send_header('Accept-Ranges','bytes');self.send_header('Content-Length',str(max(0,end-start+1)));self.send_header('Cache-Control','no-cache' if f.suffix.lower() in {'.m3u8','.m3u','.pls'} else 'public, max-age=3600')
             if partial:self.send_header('Content-Range',f'bytes {start}-{end}/{size}')
             self.end_headers()
             if not head:
