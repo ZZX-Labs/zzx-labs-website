@@ -7,23 +7,13 @@
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXMempoolMosaicSources?.__version>=5)return;
+  if(W.ZZXMempoolMosaicSources?.__version>=6)return;
 
   const normalize=value=>String(value||"").trim().replace(/\/+$/g,"");
   const join=(base,path)=>normalize(base)+"/"+String(path||"").replace(/^\/+/,"");
   const unique=rows=>[...new Set(rows.map(normalize).filter(Boolean))];
 
-  function apiBases(core){
-    return unique([
-      core?.ctx?.api?.MEMPOOL,
-      core?.ctx?.api?.MEMPOOL_API,
-      W.ZZX?.api?.MEMPOOL,
-      W.ZZX?.api?.MEMPOOL_API,
-      W.ZZX?.API?.MEMPOOL,
-      W.ZZX?.API?.MEMPOOL_API,
-      "https://mempool.space/api"
-    ]);
-  }
+  function apiBases(core){return ["https://mempool.space/api"];}
 
   function websocketUrl(base){
     const raw=normalize(base);
@@ -39,28 +29,9 @@
     }catch(_){return raw.replace(/^http/i,"ws")+"/v1/ws"}
   }
 
-  function websocketUrls(core){
-    return unique([
-      core?.ctx?.api?.MEMPOOL_WS,
-      core?.ctx?.api?.MEMPOOL_WEBSOCKET,
-      W.ZZX?.api?.MEMPOOL_WS,
-      W.ZZX?.API?.MEMPOOL_WS,
-      ...apiBases(core).map(websocketUrl),
-      "wss://mempool.space/api/v1/ws"
-    ]);
-  }
+  function websocketUrls(core){return ["wss://mempool.space/api/v1/ws"];}
 
-  function fullFeedUrls(core){
-    // Optional only. Never manufacture same-origin routes that may 404/stall.
-    return unique([
-      core?.ctx?.api?.MEMPOOL_FULL,
-      core?.ctx?.api?.MEMPOOL_TXS,
-      W.ZZX?.api?.MEMPOOL_FULL,
-      W.ZZX?.api?.MEMPOOL_TXS,
-      W.ZZX?.API?.MEMPOOL_FULL,
-      W.ZZX?.API?.MEMPOOL_TXS
-    ]);
-  }
+  function fullFeedUrls(core){return [];}
 
   function configForBase(core,base){
     const apiBase=normalize(base||apiBases(core)[0]||"https://mempool.space/api");
@@ -68,7 +39,7 @@
       apiBase,
       apiBases:apiBases(core),
       websocketUrls:websocketUrls(core),
-      refreshMs:10000,
+      refreshMs:30000,
       reconnectMaxMs:30000,
       animationMs:560,
       shuffleMs:7200,
@@ -86,7 +57,7 @@
         block:join(apiBase,"block/{hash}")
       },
       fullFeedUrls:fullFeedUrls(core),
-      price:W.ZZXAPI?.url?W.ZZXAPI.url("/bitcoin/bpi/api/latest.json"):"/bitcoin/bpi/api/latest.json"
+      price:"https://mempool.space/api/v1/prices"
     });
   }
 
@@ -94,93 +65,27 @@
     return configForBase(core,baseOverride||apiBases(core)[0]||"https://mempool.space/api");
   }
 
-  W.ZZXMempoolMosaicSources=Object.freeze({__version:5,get,apiBases,configForBase,websocketUrl,websocketUrls,fullFeedUrls});
+  W.ZZXMempoolMosaicSources=Object.freeze({__version:6,get,apiBases,configForBase,websocketUrl,websocketUrls,fullFeedUrls});
+})();
+
+
+(function(){"use strict";const W=window;if(W.ZZXMempoolMosaicFetch?.__version>=5)return;
+ async function fetchJSON(url,opts={}){
+  const target=new URL(url,document.baseURI),local=target.origin===new URL(document.baseURI).origin&&target.pathname.includes("/__partials/widgets/");
+  const value=await(local?W.ZZXMempoolPublic.assetJSON(url):W.ZZXMempoolPublic.json(url,opts));
+  return value;}
+ async function fetchText(url,opts={}){const value=await W.ZZXMempoolPublic.text(url,opts);return value;}
+ W.ZZXMempoolMosaicFetch=Object.freeze({__version:5,fetchJSON,fetchText});
 })();
 
 
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXMempoolMosaicFetch?.__version>=4)return;
-
-  const cache=new Map();
-  const inflight=new Map();
-  const external=url=>/^https?:\/\//i.test(String(url||""));
-
-  async function raw(url,{signal,timeoutMs=12000,retries=1}={}){
-    if(W.ZZXAPI?.fetchRaw){
-      return await W.ZZXAPI.fetchRaw(url,{
-        cacheBust:!external(url),cache:"no-store",
-        credentials:external(url)?"omit":"same-origin",
-        timeoutMs,retries,retryDelayMs:400,signal
-      });
-    }
-
-    let last;
-    for(let attempt=0;attempt<=Math.max(0,retries);attempt++){
-      const ctl=typeof AbortController==="function"?new AbortController():null;
-      let timer=0;
-      const relay=()=>ctl?.abort(signal?.reason);
-      if(signal?.aborted)throw signal.reason||new DOMException("Aborted","AbortError");
-      signal?.addEventListener?.("abort",relay,{once:true});
-      if(ctl&&timeoutMs>0)timer=W.setTimeout(()=>ctl.abort(new DOMException("Timeout","TimeoutError")),timeoutMs);
-      try{
-        const r=await fetch(url,{cache:"no-store",credentials:external(url)?"omit":"same-origin",signal:ctl?.signal||signal});
-        if(!r.ok){const e=new Error(`HTTP ${r.status} ${url}`);e.status=r.status;throw e;}
-        return r;
-      }catch(error){
-        last=error;
-        if(error?.name==="AbortError"||signal?.aborted||attempt>=retries)throw error;
-        await new Promise(done=>W.setTimeout(done,300*(attempt+1)));
-      }finally{
-        W.clearTimeout(timer);
-        signal?.removeEventListener?.("abort",relay);
-      }
-    }
-    throw last||new Error(`fetch failed ${url}`);
-  }
-
-  async function fetchJSON(url,{signal,ttlMs=0,coalesce=true,timeoutMs=12000,retries=1}={}){
-    const key=`json:${url}`;
-    const old=cache.get(key);
-    if(ttlMs>0&&old&&Date.now()-old.at<ttlMs)return old.value;
-    if(coalesce&&inflight.has(key))return await inflight.get(key);
-    const task=(async()=>{
-      const r=await raw(url,{signal,timeoutMs,retries});
-      const value=await r.json();
-      if(ttlMs>0)cache.set(key,{at:Date.now(),value});
-      return value;
-    })();
-    if(coalesce)inflight.set(key,task);
-    try{return await task}finally{if(coalesce)inflight.delete(key)}
-  }
-
-  async function fetchText(url,{signal,ttlMs=0,coalesce=true,timeoutMs=12000,retries=1}={}){
-    const key=`text:${url}`;
-    const old=cache.get(key);
-    if(ttlMs>0&&old&&Date.now()-old.at<ttlMs)return old.value;
-    if(coalesce&&inflight.has(key))return await inflight.get(key);
-    const task=(async()=>{
-      const r=await raw(url,{signal,timeoutMs,retries});
-      const value=await r.text();
-      if(ttlMs>0)cache.set(key,{at:Date.now(),value});
-      return value;
-    })();
-    if(coalesce)inflight.set(key,task);
-    try{return await task}finally{if(coalesce)inflight.delete(key)}
-  }
-
-  W.ZZXMempoolMosaicFetch=Object.freeze({__version:4,raw,fetchJSON,fetchText});
-})();
-
-
-(function(){
-  "use strict";
-  const W=window;
-  if(W.ZZXMempoolMosaicAnalyzer?.__version>=2)return;
-  const finite=v=>{const n=Number(v);return Number.isFinite(n)?n:NaN};
+  if(W.ZZXMempoolMosaicAnalyzer?.__version>=3)return;
+  const finite=v=>{if(v==null||typeof v==="boolean"||(typeof v==="string"&&!v.trim()))return NaN;const n=Number(v);return Number.isFinite(n)?n:NaN};
   function analyze(tx,{rawHex="",block=null,entry=null,tipHeight=NaN,btcUsd=NaN}={}){
-    const vsize=finite(tx?.vsize??tx?.weight/4??entry?.vsize);const fee=finite(tx?.fee??entry?.fee);const rate=fee>0&&vsize>0?fee/vsize:finite(entry?.feeRate);
+    const vsize=finite(tx?.vsize??(finite(tx?.weight)>0?Math.ceil(Number(tx.weight)/4):entry?.vsize));const fee=finite(tx?.fee??entry?.fee);const rate=fee>=0&&vsize>0?fee/vsize:finite(entry?.feeRate);
     const outputs=Array.isArray(tx?.vout)?tx.vout:[],inputs=Array.isArray(tx?.vin)?tx.vin:[];
     const valueSats=outputs.reduce((s,o)=>s+(Number.isFinite(finite(o?.value))?finite(o.value):0),0);
     const inputSats=inputs.reduce((s,i)=>s+(Number.isFinite(finite(i?.prevout?.value))?finite(i.prevout.value):0),0);
@@ -189,108 +94,27 @@
     const status=tx?.status||{};const confirmed=Boolean(status.confirmed);const height=finite(status.block_height);const confirmations=confirmed&&Number.isFinite(height)&&Number.isFinite(finite(tipHeight))?Math.max(1,Math.floor(finite(tipHeight)-height+1)):0;
     return Object.freeze({txid:String(tx?.txid||entry?.txid||""),capturedAt:Date.now(),vsize,feeSats:fee,feeRate:rate,valueSats,inputSats,inputs:inputs.length,outputs:outputs.length,rbf,segwit,opReturn,confirmed,blockHeight:height,confirmations,blockHash:String(status.block_hash||""),rawHex:String(rawHex||""),raw:tx,block,btcUsd:finite(btcUsd)});
   }
-  W.ZZXMempoolMosaicAnalyzer=Object.freeze({__version:2,analyze});
+  W.ZZXMempoolMosaicAnalyzer=Object.freeze({__version:3,analyze});
 })();
+
+
+(function(){"use strict";const W=window;if(W.ZZXMempoolMosaicProvider?.__version>=7)return;
+ function marketPrice(){const s=W.ZZXMempoolPublic.current().snapshot;return Number.isFinite(s.priceUsd)?{value:s.priceUsd,source:s.priceSource}:null;}
+ async function load(core,{force=false,signal}={}){
+  if(signal?.aborted)throw new DOMException("Aborted","AbortError");
+  const v=await W.ZZXMempoolPublic.load(core,force),s=v.snapshot,rows=s.transactions;
+  return {cfg:W.ZZXMempoolMosaicSources.get(core),mempool:s.mempool,blocks:s.blocks,feeRecommendations:s.feeRecommendations,
+   tipHeight:s.tipHeight,txids:rows.map(r=>r.txid),recent:rows,fullFeed:s.projectedComplete?rows:null,
+   fullFeedSource:s.projectedComplete?"mempool.space projected block 0":"",priceUsd:s.priceUsd,priceSource:s.priceSource,
+   source:v.source,fetchedAt:s.fetchedAt,stale:v.stale,projectedComplete:s.projectedComplete};
+ }
+ W.ZZXMempoolMosaicProvider=Object.freeze({__version:7,load,marketPrice,marketStatePrice:marketPrice,sharedFallback:()=>null});})();
 
 
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXMempoolMosaicProvider?.__version>=6)return;
-
-  const F=()=>W.ZZXMempoolMosaicFetch;
-  const S=()=>W.ZZXMempoolMosaicSources;
-  const finite=value=>{const n=Number(value);return Number.isFinite(n)?n:NaN};
-  const optionalJSON=async(url,opts)=>{try{return await F().fetchJSON(url,opts)}catch(_){return null}};
-  const optionalText=async(url,opts)=>{try{return await F().fetchText(url,opts)}catch(_){return null}};
-
-  function marketPrice(){
-    const canonical=W.ZZXPrice?.current?.();
-    const selected=finite(canonical?.price_usd??canonical?.priceUsd);
-    if(Number.isFinite(selected)&&selected>0){
-      return {value:selected,source:String(canonical?.label||"BitAvg")};
-    }
-
-    const state=W.ZZXMarketState;let snap=null;
-    try{snap=typeof state?.getSnapshot==="function"?state.getSnapshot():(state?.snapshot||state?.current||state)}catch(_){snap=state}
-    for(const value of [snap?.effectivePriceUsd,snap?.effective_price_usd,state?.effectivePriceUsd,state?.effective_price_usd]){
-      const n=finite(value);if(n>0)return {value:n,source:"ZZX Market State"};
-    }
-    return null;
-  }
-
-  function sharedFallback(core){
-    let view=null;
-    try{view=W.ZZXMempoolLive?.current?.()||W.ZZXMempoolLiveLatest||null}catch(_){view=W.ZZXMempoolLiveLatest||null}
-    const snapshot=view?.snapshot||view;
-    if(!snapshot)return null;
-    const rows=Array.isArray(snapshot.transactions)?snapshot.transactions:[];
-    if(!rows.length&&!snapshot.mempool&&!snapshot.blocks?.length)return null;
-    const cfg=S().get(core,snapshot.base||"");
-    const spot=marketPrice();
-    return {
-      cfg,
-      mempool:snapshot.mempool||null,
-      blocks:Array.isArray(snapshot.blocks)?snapshot.blocks:[],
-      fullFeed:rows.length?rows:null,
-      fullFeedSource:rows.length?"ZZXMempoolLive":"",
-      tipHeight:finite(snapshot.tipHeight),
-      priceUsd:finite(snapshot.priceUsd??spot?.value),
-      priceSource:String(snapshot.priceSource||spot?.source||""),
-      source:String(view?.source||snapshot.base||"ZZXMempoolLive"),
-      fetchedAt:finite(snapshot.fetchedAt??view?.fetchedAt)||Date.now()
-    };
-  }
-
-  async function loadBase(core,base,{signal,force=false}={}){
-    const cfg=S().get(core,base),ttl=force?0:5000;
-    // Only data consumed by the current Mosaic model is fetched here.
-    const [mempool,blocks,tip]=await Promise.all([
-      optionalJSON(cfg.endpoints.mempool,{signal,ttlMs:ttl}),
-      optionalJSON(cfg.endpoints.blocks,{signal,ttlMs:ttl}),
-      optionalText(cfg.endpoints.tipHeight,{signal,ttlMs:ttl})
-    ]);
-    const usable=(mempool&&typeof mempool==="object")||(Array.isArray(blocks)&&blocks.length);
-    if(!usable)return null;
-    const spot=marketPrice();
-    return {
-      cfg,
-      mempool:mempool&&typeof mempool==="object"?mempool:null,
-      blocks:Array.isArray(blocks)?blocks:[],
-      fullFeed:null,
-      fullFeedSource:"",
-      tipHeight:finite(String(tip??"").trim()),
-      priceUsd:finite(spot?.value),
-      priceSource:spot?.source||"",
-      source:cfg.apiBase,
-      fetchedAt:Date.now()
-    };
-  }
-
-  async function load(core,{signal,force=false}={}){
-    // Reuse an already-running shared mempool service when available. This is
-    // zero additional network work and gives Mosaic a transaction fallback.
-    const shared=sharedFallback(core);
-    if(shared?.fullFeed?.length)return Object.freeze(shared);
-
-    let last="";
-    for(const base of S().apiBases(core)){
-      last=base;
-      const payload=await loadBase(core,base,{signal,force});
-      if(payload)return Object.freeze(payload);
-    }
-    if(shared)return Object.freeze(shared);
-    throw new Error(`mempool REST data unavailable${last?` · tried ${last}`:""}`);
-  }
-
-  W.ZZXMempoolMosaicProvider=Object.freeze({__version:6,load,marketPrice,sharedFallback});
-})();
-
-
-(function(){
-  "use strict";
-  const W=window;
-  if(W.ZZXMempoolMosaicLive?.__version>=3)return;
+  if(W.ZZXMempoolMosaicLive?.__version>=4)return;
 
   const finite=v=>{const n=Number(v);return Number.isFinite(n)?n:NaN};
   const txidOf=row=>{const id=String(row?.txid??row?.id??row?.hash??"").trim();return /^[0-9a-f]{64}$/i.test(id)?id:""};
@@ -305,7 +129,7 @@
   function normalizeRows(rows){const out=[],seen=new Set();for(const raw of Array.isArray(rows)?rows:[]){const tx=normalizeTx(raw,out.length);if(!tx||seen.has(tx.txid))continue;seen.add(tx.txid);out.push(tx)}return out}
 
   function blockTxPayload(message){
-    const payload=message?.["mempool-block-transactions"]??message?.mempoolBlockTransactions??message?.mempool_block_transactions;if(payload==null)return null;
+    const payload=message?.["projected-block-transactions"] ?? message?.["mempool-block-transactions"]??message?.mempoolBlockTransactions??message?.mempool_block_transactions;if(payload==null)return null;
     if(Array.isArray(payload))return {replace:true,rows:payload,removed:[],index:0};if(typeof payload!=="object")return null;
     const index=finite(payload.index??payload.blockIndex??payload.block_index??payload.projectedBlockIndex??0);
     const full=payload.blockTransactions??payload.transactions??payload.txs??payload.items??payload.block?.transactions;
@@ -317,50 +141,19 @@
   function candidatePayload(message){const blocks=message?.["mempool-blocks"]??message?.mempoolBlocks??message?.mempool_blocks;return Array.isArray(blocks)?blocks:null}
 
   class LiveNextBlock{
-    constructor(opts={}){
-      this.urls=[...new Set((Array.isArray(opts.urls)?opts.urls:[opts.url]).map(v=>String(v||"").trim()).filter(Boolean))];
-      this.onUpdate=typeof opts.onUpdate==="function"?opts.onUpdate:null;this.onState=typeof opts.onState==="function"?opts.onState:null;
-      this.reconnectMaxMs=Math.max(5000,Number(opts.reconnectMaxMs)||30000);this.socket=null;this.timer=0;this.stopped=true;this.retryMs=1000;this.rows=new Map();this.candidates=[];this.lastUpdate=0;this.generation=0;this.urlIndex=0;this.url="";
-    }
-    emitState(state,detail=""){try{this.onState?.({state,detail,url:this.url,at:Date.now()})}catch(_){}}
-    snapshot(){return {transactions:[...this.rows.values()].sort((a,b)=>(finite(a.projectedRank)||0)-(finite(b.projectedRank)||0)),candidates:this.candidates.slice(),updatedAt:this.lastUpdate,url:this.url}}
-    emit(){this.lastUpdate=Date.now();try{this.onUpdate?.(this.snapshot())}catch(_){}}
-    start(){if(!this.urls.length||!("WebSocket" in W)){this.emitState("unsupported");return false}this.stopped=false;this.connect();return true}
-    stop(){this.stopped=true;W.clearTimeout(this.timer);this.timer=0;try{this.socket?.close?.()}catch(_){}this.socket=null;this.emitState("stopped")}
-    reconnect(){if(this.stopped)return;W.clearTimeout(this.timer);const delay=this.retryMs;this.retryMs=Math.min(this.reconnectMaxMs,Math.round(this.retryMs*1.7));this.urlIndex=(this.urlIndex+1)%this.urls.length;this.timer=W.setTimeout(()=>this.connect(),delay)}
-    send(payload){try{if(this.socket?.readyState===W.WebSocket.OPEN){this.socket.send(JSON.stringify(payload));return true}}catch(_){}return false}
-    connect(){
-      if(this.stopped)return;const gen=++this.generation;this.url=this.urls[this.urlIndex]||"";this.emitState("connecting",this.url);let socket;
-      try{socket=new W.WebSocket(this.url)}catch(error){this.emitState("error",String(error?.message||error));this.reconnect();return}
-      this.socket=socket;
-      socket.onopen=()=>{if(this.stopped||gen!==this.generation)return;this.retryMs=1000;this.emitState("live",this.url);this.send({action:"want",data:["mempool-blocks"]});this.send({"track-mempool-block":0})};
-      socket.onmessage=event=>{
-        if(this.stopped||gen!==this.generation)return;let message;try{message=JSON.parse(event.data)}catch(_){return}
-        const blocks=candidatePayload(message);if(blocks)this.candidates=blocks;const payload=blockTxPayload(message);
-        if(payload&&(!Number.isFinite(payload.index)||payload.index===0)){
-          if(payload.replace){this.rows.clear();normalizeRows(payload.rows).forEach((row,i)=>{row.projectedRank=i;this.rows.set(row.txid,row)})}
-          else{
-            for(const raw of payload.removed||[]){const id=typeof raw==="string"?raw:txidOf(raw);if(id)this.rows.delete(id)}
-            for(const raw of payload.rows||[]){const tx=normalizeTx(raw,this.rows.size);if(tx)this.rows.set(tx.txid,tx)}
-            const ordered=[...this.rows.values()].sort((a,b)=>{const ar=finite(a.packageFeeRate??a.feeRate),br=finite(b.packageFeeRate??b.feeRate);if(Number.isFinite(ar)&&Number.isFinite(br)&&ar!==br)return br-ar;return (finite(a.projectedRank)||0)-(finite(b.projectedRank)||0)||a.txid.localeCompare(b.txid)});
-            this.rows=new Map();ordered.forEach((row,i)=>{row.projectedRank=i;this.rows.set(row.txid,row)});
-          }
-          this.emit();
-        }else if(blocks)this.emit();
-      };
-      socket.onerror=()=>{if(!this.stopped&&gen===this.generation)this.emitState("error","websocket error")};
-      socket.onclose=event=>{if(this.stopped||gen!==this.generation)return;this.emitState("reconnecting",`code ${event?.code||0}`);this.reconnect()};
-    }
+    constructor(opts={}){this.opts=opts;this.url="wss://mempool.space/api/v1/ws";this.client=null;}
+    start(){this.stop();this.client=new W.ZZXMempoolPublic.LiveNextBlock(this.opts);return this.client.start();}
+    stop(){this.client?.stop();this.client=null;}
   }
 
-  W.ZZXMempoolMosaicLive=Object.freeze({__version:3,normalizeTx,normalizeRows,blockTxPayload,candidatePayload,LiveNextBlock});
+  W.ZZXMempoolMosaicLive=Object.freeze({__version:4,normalizeTx,normalizeRows,blockTxPayload,candidatePayload,LiveNextBlock});
 })();
 
 
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXMempoolMosaicModel?.__version>=5)return;
+  if(W.ZZXMempoolMosaicModel?.__version>=6)return;
 
   const finite=v=>{const n=Number(v);return Number.isFinite(n)?n:NaN};
   const txidOf=(row,fallback="")=>{const id=String(row?.txid??row?.id??row?.hash??fallback??"").trim();return /^[0-9a-f]{64}$/i.test(id)?id:""};
@@ -397,7 +190,8 @@
 
   function mergeRows(primary,secondary){
     const map=new Map();
-    for(const row of [...(secondary||[]),...(primary||[])]){
+    const members=new Set((primary||[]).map(row=>row.txid));
+    for(const row of [...(secondary||[]).filter(row=>members.has(row.txid)),...(primary||[])]){
       if(!row?.txid)continue;const old=map.get(row.txid);
       map.set(row.txid,old?{...old,...row,valueSats:Number.isFinite(row.valueSats)?row.valueSats:old.valueSats,vsize:Number.isFinite(row.vsize)?row.vsize:old.vsize,fee:Number.isFinite(row.fee)?row.fee:old.fee,feeRate:Number.isFinite(row.feeRate)?row.feeRate:old.feeRate,packageFeeRate:Number.isFinite(row.packageFeeRate)?row.packageFeeRate:old.packageFeeRate}:row);
     }
@@ -423,7 +217,7 @@
     const enrichedRows=enriched instanceof Map?normalizeRows([...enriched.values()]):normalizeRows(enriched||[]);
     let rows;
     let sourceMode;
-    if(liveRows.length){rows=mergeRows(liveRows,enrichedRows);sourceMode="live projected block 0"}
+    if(live?.complete||liveRows.length){rows=mergeRows(liveRows,enrichedRows);sourceMode="live projected block 0"}
     else if(fullRows.length){rows=fallbackProject(mergeRows(fullRows,enrichedRows),rest?.cfg?.targetVbytes||1_000_000);sourceMode="projected full-feed fallback"}
     else{rows=[];sourceMode="waiting for projected block 0"}
 
@@ -441,11 +235,11 @@
       totalFeesSats,totalFeesBTC,totalFeesUSD:Number.isFinite(totalFeesBTC)&&Number.isFinite(price)?totalFeesBTC*price:NaN,medianFee:median(fees),feeMin,feeMax,
       backlogVMB:Number.isFinite(backlog)?backlog/1e6:NaN,mempoolTx:finite(rest?.mempool?.count),
       valueKnownCount:rows.filter(r=>Number.isFinite(r.valueSats)).length,valueSats:rows.reduce((s,r)=>s+(Number.isFinite(r.valueSats)?r.valueSats:0),0),
-      liveConnected:Boolean(liveRows.length),transport:liveRows.length?"WebSocket block-0":"REST/full-feed",wsUrl:String(live?.url||rest?.cfg?.websocket||""),source:String(rest?.source||rest?.cfg?.apiBase||""),fullFeedSource:String(rest?.fullFeedSource||""),priceUsd:price,fetchedAt:Math.max(Number(rest?.fetchedAt)||0,Number(live?.updatedAt)||0,Date.now())
+      stale:live?.stale===true||rest?.stale===true,liveConnected:live?.connected!==false&&(live?.complete||Boolean(liveRows.length))&&!live?.stale,transport:liveRows.length?"WebSocket block-0":"REST/full-feed",wsUrl:String(live?.url||rest?.cfg?.websocket||""),source:String(rest?.source||rest?.cfg?.apiBase||""),fullFeedSource:String(rest?.fullFeedSource||""),priceUsd:price,fetchedAt:Math.max(Number(rest?.fetchedAt)||0,Number(live?.updatedAt)||0)
     });
   }
 
-  W.ZZXMempoolMosaicModel=Object.freeze({__version:5,normalizeTx,normalizeRows,mergeRows,fallbackProject,build});
+  W.ZZXMempoolMosaicModel=Object.freeze({__version:6,normalizeTx,normalizeRows,mergeRows,fallbackProject,build});
 })();
 
 
@@ -948,7 +742,7 @@
 (function(){
   "use strict";
   const W=window,D=document,ID="mempool-mosaic";
-  if(W.ZZXMempoolMosaicController?.__version>=6)return;
+  if(W.ZZXMempoolMosaicController?.__version>=7)return;
 
   const q=(root,sel)=>root?.querySelector?.(sel)||null;
   const set=(root,sel,value)=>{const el=q(root,sel);if(el)el.textContent=value==null?"—":String(value)};
@@ -995,7 +789,7 @@
       set(root,"[data-mm-block-label]","transaction mosaic");
       set(root,"[data-mm-meta]","waiting for real projected-block transaction rows; no aggregate fake tiles");
     }
-    if(m.liveConnected)status(root,"live ws","ok");
+    if(m.stale)status(root,"stale","warn");else if(m.liveConnected)status(root,"live ws","ok");
     else if(m.items.length)status(root,"fallback","warn");
     else status(root,state.liveState==="error"?"socket fallback":"connecting",state.liveState==="error"?"warn":"offline");
   }
@@ -1006,12 +800,13 @@
   }
 
   function rebuild(root,state,{animate=true,reason="data"}={}){
+    if(state.disposed||root.__zzxPublicPaused)return;
     state.model=W.ZZXMempoolMosaicModel.build({rest:state.rest,live:state.live,enriched:state.enriched});
     if(state.model.items.length){
       state.seed=(state.seed+1)>>>0;
       state.layout=W.ZZXMempoolMosaicLayout.build(state.model.items,{mode:state.mode,seed:state.seed});
       redraw(root,state,animate);
-    }else state.layout=null;
+    }else{state.layout=null;const c=q(root,"[data-mm-canvas]");if(c){W.ZZXMempoolMosaicRenderer.reset(c);c.getContext("2d")?.clearRect(0,0,c.width,c.height);}}
     renderSummary(root,state);
     if(state.locked)restoreLocked(root,state);
   }
@@ -1021,12 +816,13 @@
   }
 
   async function refresh(root,state,force=false){
-    if(state.refreshing)return;state.refreshing=true;
+    if(state.disposed||root.__zzxPublicPaused||!root.isConnected||state.refreshing)return;state.refreshing=true;
     if(!state.model?.items?.length)status(root,"refreshing","warn");
     try{
       const rest=await W.ZZXMempoolMosaicProvider.load(state.core,{signal:state.abort?.signal,force});
+      if(state.disposed||!root.isConnected)return;
       state.rest=rest;scheduleRebuild(root,state,false);
-      if(force){state.liveEngine?.stop?.();startLive(root,state)}
+      
     }catch(error){
       if(error?.name!=="AbortError"){
         state.lastError=String(error?.message||error);if(!state.model?.items?.length)status(root,"offline","error");set(root,"[data-mm-meta]",state.model?.items?.length?`REST refresh failed · ${state.lastError}`:state.lastError);
@@ -1038,14 +834,14 @@
     const cfg=state.cfg;
     state.liveEngine=new W.ZZXMempoolMosaicLive.LiveNextBlock({
       urls:cfg.websocketUrls,reconnectMaxMs:cfg.reconnectMaxMs,
-      onUpdate:snapshot=>{if(!root.isConnected)return;state.live=snapshot;scheduleRebuild(root,state,true)},
-      onState:event=>{if(!root.isConnected)return;state.liveState=event.state;if(event.state==="live")status(root,"live ws","ok");else if(!state.model?.items?.length&&event.state==="connecting")status(root,"connecting","offline");else if(event.state==="error"&&!state.model?.items?.length)status(root,"socket fallback","warn")}
+      onUpdate:snapshot=>{if(state.disposed||root.__zzxPublicPaused||!root.isConnected)return;state.live=snapshot;scheduleRebuild(root,state,true)},
+      onState:event=>{if(state.disposed||root.__zzxPublicPaused||!root.isConnected)return;state.liveState=event.state;if(event.state==="live")status(root,"live ws","ok");else if(!state.model?.items?.length&&event.state==="connecting")status(root,"connecting","offline");else if(event.state==="error"&&!state.model?.items?.length)status(root,"socket fallback","warn")}
     });
     state.liveEngine.start();
   }
 
   function cycleMode(root,state){
-    if(!state.model?.items?.length)return;
+    if(state.disposed||root.__zzxPublicPaused||!state.model?.items?.length)return;
     const modes=W.ZZXMempoolMosaicSorter.modes;state.modeIndex=(state.modeIndex+1)%modes.length;state.mode=modes[state.modeIndex];state.seed=(state.seed+0x9e3779b9)>>>0;
     state.layout=W.ZZXMempoolMosaicLayout.build(state.model.items,{mode:state.mode,seed:state.seed});
     redraw(root,state,true);renderSummary(root,state);
@@ -1061,6 +857,7 @@
     if(cached?.status==="ready"&&cached.analysis){state.selectedAnalysis=cached.analysis;W.ZZXMempoolMosaicInspector.analysis(tip,cached.analysis);positionTip(root,event)}
     try{
       const analysis=await W.ZZXMempoolMosaicTxFetcher.inspect(state.core,txid,{signal:state.abort?.signal,entry:item,tipHeight:state.model?.tipHeight,btcUsd:state.model?.priceUsd});
+      if(state.disposed||state.selectedTxid!==txid||!root.isConnected)return;
       state.selectedAnalysis=analysis;state.enriched.set(txid,{...(item||{}),...(analysis.raw||{}),txid,valueSats:analysis.valueSats,vsize:analysis.vsize,fee:analysis.feeSats,feeRate:analysis.feeRate});
       await W.ZZXMempoolMosaicReaderStore.save(analysis,item).catch(()=>null);
       if(state.selectedTxid===txid){W.ZZXMempoolMosaicInspector.analysis(tip,analysis);positionTip(root,event)}
@@ -1086,22 +883,39 @@
   }
 
   function teardown(root){
-    const old=root.__zzxMempoolMosaicState;if(!old)return;
+    const old=root.__zzxMempoolMosaicState;if(!old)return;old.disposed=true;
     W.clearTimeout(old.renderTimer);W.clearInterval(old.refreshInterval);W.clearInterval(old.shuffleInterval);old.liveEngine?.stop?.();old.resize?.disconnect?.();old.abort?.abort?.();const canvas=q(root,"[data-mm-canvas]");if(canvas)W.ZZXMempoolMosaicRenderer?.reset?.(canvas);
   }
 
+
+  async function ensurePublic(core){
+    if(window.ZZXMempoolPublic?.__version>=1)return;
+    if(!window.__zzxMempoolPublicLoading){
+      const raw="/__partials/widgets/_shared/zzx-mempool-public-v1.js",url=window.ZZXAPI?.url?window.ZZXAPI.url(raw):raw;
+      const task=new Promise((resolve,reject)=>{const s=document.createElement("script");let timer;
+        function done(error){clearTimeout(timer);s.onload=s.onerror=null;if(error){s.remove();reject(error);}else resolve();}
+        s.src=url;s.async=true;s.onload=()=>done(window.ZZXMempoolPublic?null:new Error("Public mempool transport did not initialize"));
+        s.onerror=()=>done(new Error("Install the shared public-mempool support files"));timer=setTimeout(()=>done(new Error("Public mempool transport loading timed out")),12000);
+        (document.head||document.documentElement).appendChild(s);
+      });window.__zzxMempoolPublicLoading=task;task.catch(()=>{if(window.__zzxMempoolPublicLoading===task)window.__zzxMempoolPublicLoading=null;});
+    }
+    await window.__zzxMempoolPublicLoading;
+  }
+
   async function boot(root,core){
-    if(!root)return;teardown(root);
+    await ensurePublic(core);
+    if(!root)return;root.__zzxPublicGuard?.destroy();teardown(root);
     const abort=typeof AbortController==="function"?new AbortController():null;const actualCore=core||W.ZZXWidgetsCore||null;const cfg=W.ZZXMempoolMosaicSources.get(actualCore);
     const state={core:actualCore,cfg,rest:{cfg,source:cfg.apiBase,fetchedAt:Date.now()},live:null,enriched:new Map(),model:null,layout:null,mode:"mosaic",modeIndex:0,seed:(Date.now()>>>0),hoverTxid:"",selectedTxid:"",selectedItem:null,selectedAnalysis:null,locked:false,liveState:"connecting",refreshing:false,renderTimer:0,refreshInterval:0,shuffleInterval:0,resize:null,abort,liveEngine:null};
     root.__zzxMempoolMosaicState=state;status(root,"connecting","offline");attachInteractions(root,state);startLive(root,state);
     if("ResizeObserver" in W){state.resize=new ResizeObserver(()=>W.requestAnimationFrame(()=>{if(state.layout)redraw(root,state,false)}));const block=q(root,"[data-mm-block]");if(block)state.resize.observe(block)}
     state.refreshInterval=W.setInterval(()=>refresh(root,state,false),cfg.refreshMs);
     state.shuffleInterval=W.setInterval(()=>cycleMode(root,state),cfg.shuffleMs);
+    W.ZZXMempoolPublic.guard(root,{pause(){state.liveEngine?.stop();W.clearTimeout(state.renderTimer);const c=q(root,"[data-mm-canvas]");if(c)W.ZZXMempoolMosaicRenderer.reset(c);},resume(){if(!state.disposed){state.liveEngine?.stop();startLive(root,state);refresh(root,state,false);redraw(root,state,false);}},destroy(){teardown(root);}});
     refresh(root,state,false);
   }
 
-  W.ZZXMempoolMosaicController=Object.freeze({__version:6,boot,teardown,rebuild,refresh});
+  W.ZZXMempoolMosaicController=Object.freeze({__version:7,boot,teardown,rebuild,refresh});
   if(W.ZZXAPI?.register)W.ZZXAPI.register(ID,boot);
   else if(W.ZZXWidgetsCore?.onMount)W.ZZXWidgetsCore.onMount(ID,boot);
   else if(W.ZZXWidgets?.register)W.ZZXWidgets.register(ID,boot);
