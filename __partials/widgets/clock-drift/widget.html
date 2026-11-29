@@ -3,26 +3,40 @@
   <div class="clock-drift__header">
     <div>
       <div class="btc-card__title">Clock Drift</div>
-      <div class="clock-drift__eyebrow">live block clock vs 10-minute target</div>
+      <div class="clock-drift__eyebrow">block header time vs 10-minute target</div>
     </div>
-    <span class="btc-card__status" data-clock-drift-status data-status="offline" aria-live="polite">loading</span>
+    <span class="btc-card__status" data-clock-drift-status data-status="offline" role="status" aria-live="polite">loading</span>
   </div>
 
   <div class="clock-drift__hero">
     <span>current tip drift</span>
     <strong data-clock-drift-value>—</strong>
-    <small data-clock-drift-sub>tip age − 10 minutes</small>
+    <small data-clock-drift-sub>tip header age − 10 minutes</small>
   </div>
 
   <div class="clock-drift__metrics">
-    <div><span>tip age</span><strong data-clock-drift-age>—</strong></div>
-    <div><span>last interval</span><strong data-clock-drift-last>—</strong></div>
-    <div><span>rolling mean</span><strong data-clock-drift-mean>—</strong></div>
-    <div><span>rolling median</span><strong data-clock-drift-median>—</strong></div>
+    <div><span>tip header age</span><strong data-clock-drift-age>—</strong><small>relative to this device</small></div>
+    <div><span>last header interval</span><strong data-clock-drift-last>—</strong><small data-clock-drift-last-delta>vs 10-minute target</small></div>
+    <div><span>rolling mean</span><strong data-clock-drift-mean>—</strong><small data-clock-drift-mean-delta>vs 10-minute target</small></div>
+    <div><span>rolling median</span><strong data-clock-drift-median>—</strong><small data-clock-drift-median-delta>vs 10-minute target</small></div>
   </div>
 
+  <details class="clock-drift__settings">
+    <summary>Readout settings</summary>
+    <label>Sample window
+      <select data-clock-drift-window>
+        <option value="2">Latest 2 blocks</option>
+        <option value="5">Latest 5 blocks</option>
+        <option value="10" selected>Latest 10 blocks</option>
+        <option value="all">All received blocks</option>
+      </select>
+    </label>
+    <p>Intervals use consecutive block heights. Header timestamps can run backwards; signed intervals and long intervals remain in the statistics. Ten minutes is an average target, not a block deadline.</p>
+  </details>
+
   <div class="clock-drift__footer">
-    <span data-clock-drift-meta>recent Bitcoin block timestamps</span>
+    <span data-clock-drift-meta>Waiting for recent Bitcoin block headers</span>
     <button class="zzx-widgets__btn" type="button" data-clock-drift-refresh>Refresh</button>
   </div>
+  <p class="clock-drift__note">Header time is miner-reported. This readout does not measure your device’s clock accuracy.</p>
 </div>
