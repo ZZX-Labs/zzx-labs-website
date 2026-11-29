@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {normalizeConfig,boundedJSON,sendMessage,MAX_TURNS,MAX_INPUT} from './engines/inference.js';
 export function mountSprout(root,base,env=window){
   const q=k=>root.querySelector(`[data-sprout=${k}]`), on=(k,event,fn)=>q(k).addEventListener(event,fn,{signal:life.signal});
