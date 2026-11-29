@@ -108,8 +108,8 @@
 
   async function ensureModules(core){
     const modules=[
-      ["ZZXMempoolProvider","js/provider.js",5],
-      ["ZZXMempoolModel","js/model.js",5],
+      ["ZZXMempoolProvider","js/provider.js",6],
+      ["ZZXMempoolModel","js/model.js",6],
       ["ZZXMempoolChart","js/chart.js",4]
     ];
 
@@ -248,98 +248,73 @@
     status(root,"live","ok");
   }
 
-  async function refresh(root,state){
-    if(state.busy||!root.isConnected)return;
-
-    state.busy=true;
-    status(root,"refreshing","warn");
-
-    try{
-      const payload=await W.ZZXMempoolProvider.load(state.core);
-      state.model=W.ZZXMempoolModel.build(payload);
-
-      if(
-        !Number.isFinite(state.model.vsize) &&
-        !Number.isFinite(state.model.count)
-      ){
-        throw new Error("mempool payload contained no usable summary values");
+  const scriptURL=D.currentScript?.src;
+  async function support(core){
+    const raw=core?.widgetBase?String(core.widgetBase(ID)).replace(/\/+$/,"")+"/":scriptURL?new URL(".",scriptURL).href:"/__partials/widgets/"+ID+"/";
+    const resolved=W.ZZXAPI?.url&&!/^https?:/i.test(raw)?W.ZZXAPI.url(raw):raw;
+    const base=new URL(resolved,D.baseURI),url=new URL("../_shared/zzx-mempool-session-v1.js?zzx-repair=20261129-mempool-1",base).href;
+    if(!W.ZZXMempoolSessionV1){
+      W.__zzxMempoolSessionLoadsV1 ||= new Map();
+      if(!W.__zzxMempoolSessionLoadsV1.has(url)){
+        const task=new Promise((done,fail)=>{
+          const script=D.createElement("script");let timer;
+          function finish(error){W.clearTimeout(timer);script.onload=script.onerror=null;if(error){script.remove();fail(error);}else done();}
+          script.src=url;script.async=true;
+          script.onload=()=>finish(W.ZZXMempoolSessionV1?.__version>=1?null:new Error("Widget support did not initialize"));
+          script.onerror=()=>finish(new Error("Install 00-public-mempool-support.zip before this module"));
+          timer=W.setTimeout(()=>finish(new Error("Widget support loading timed out")),10000);
+          (D.head||D.documentElement).appendChild(script);
+        });
+        W.__zzxMempoolSessionLoadsV1.set(url,task);
+        task.catch(()=>W.__zzxMempoolSessionLoadsV1.delete(url));
       }
-
-      render(root,state);
-      state.hasGood=true;
-    }catch(error){
-      status(
-        root,
-        state.hasGood?"stale":"offline",
-        state.hasGood?"warn":"error"
-      );
-
-      setText(root,"[data-mp-meta]",String(error?.message||error));
-    }finally{
-      state.busy=false;
+      await W.__zzxMempoolSessionLoadsV1.get(url);
     }
+    return {S:W.ZZXMempoolSessionV1,base};
+  }
+  function sampleSetup(state,rebuild){
+    const select=rootQuery(state,"[data-zzx-sample]");if(!select)return;
+    const key="zzx:widget-repair:"+ID+":sample",allowed=["2","5","8","10","all"];
+    try{const saved=W.localStorage.getItem(key);if(allowed.includes(saved))select.value=saved;}catch(_){}
+    state.windowBlocks=select.value==="all"?"all":Number(select.value);
+    state.listen(select,"change",()=>{
+      if(!allowed.includes(select.value))return;
+      state.windowBlocks=select.value==="all"?"all":Number(select.value);
+      try{W.localStorage.setItem(key,select.value);}catch(_){}
+      if(state.result){try{rebuild(state);}catch(e){state.error=String(e?.message||e);}state.draw();}
+    });
+  }
+  const rootQuery=(state,selector)=>state.root.querySelector(selector);
+
+
+
+  async function ensurePublic(core){
+    if(window.ZZXMempoolPublic?.__version>=1)return;
+    if(!window.__zzxMempoolPublicLoading){
+      const raw="/__partials/widgets/_shared/zzx-mempool-public-v1.js",url=window.ZZXAPI?.url?window.ZZXAPI.url(raw):raw;
+      const task=new Promise((resolve,reject)=>{const s=document.createElement("script");let timer;
+        function done(error){clearTimeout(timer);s.onload=s.onerror=null;if(error){s.remove();reject(error);}else resolve();}
+        s.src=url;s.async=true;s.onload=()=>done(window.ZZXMempoolPublic?null:new Error("Public mempool transport did not initialize"));
+        s.onerror=()=>done(new Error("Install the shared public-mempool support files"));timer=setTimeout(()=>done(new Error("Public mempool transport loading timed out")),12000);
+        (document.head||document.documentElement).appendChild(s);
+      });window.__zzxMempoolPublicLoading=task;task.catch(()=>{if(window.__zzxMempoolPublicLoading===task)window.__zzxMempoolPublicLoading=null;});
+    }
+    await window.__zzxMempoolPublicLoading;
   }
 
   async function boot(root,core){
-    if(!root)return;
-
-    const state={
-      core:core||W.ZZXWidgetsCore||null,
-      model:null,
-      hasGood:false,
-      busy:false,
-      timer:null,
-      resize:null
-    };
-
-    root.__zzxMempoolState=state;
-
-    try{
-      await ensureModules(state.core);
-
-      q(root,"[data-mp-refresh]")?.addEventListener(
-        "click",
-        ()=>refresh(root,state)
-      );
-
-      W.addEventListener("zzx:canonical-bitcoin-price",event=>{
-        if(!root.isConnected||!state.model)return;
-        const value=Number(event?.detail?.price_usd??event?.detail?.priceUsd);
-        if(!(Number.isFinite(value)&&value>0))return;
-        state.model={
-          ...state.model,
-          priceUsd:value,
-          priceSource:String(event?.detail?.label||"BitAvg"),
-          priceMode:String(event?.detail?.mode||"off"),
-          totalFeeUSD:Number.isFinite(state.model.totalFeeBTC)
-            ? state.model.totalFeeBTC*value
-            : NaN
-        };
-        render(root,state);
-      });
-
-      if("ResizeObserver" in W){
-        state.resize=new ResizeObserver(
-          ()=>W.requestAnimationFrame(()=>draw(root,state))
-        );
-
-        const canvas=q(root,"[data-mp-canvas]");
-        if(canvas)state.resize.observe(canvas);
-      }
-
-      await refresh(root,state);
-
-      async function loop(){
-        if(!root.isConnected)return;
-        await refresh(root,state);
-        if(root.isConnected)state.timer=W.setTimeout(loop,5000);
-      }
-
-      state.timer=W.setTimeout(loop,5000);
-    }catch(error){
-      status(root,"offline","error");
-      setText(root,"[data-mp-meta]",String(error?.message||error));
-    }
+   if(!root)return;await ensurePublic(core);
+   W.ZZXMempoolPublic.guard(root,{destroy(){root.__zzxMempoolState?.destroy?.();}});
+   const {S,base}=await support(core);
+   return S.mount(root,{id:ID,stateKey:"__zzxMempoolState",core,status:"[data-mp-status]",meta:"[data-mp-meta]",refresh:"[data-mp-refresh]",
+    async prepare(){await S.script(new URL("../_shared/zzx-widget-bitcoin-math-v1.js",base).href,"ZZXWidgetBitcoinMath",1);for(const [global,path,v] of [["ZZXMempoolProvider","js/provider.js",6],["ZZXMempoolModel","js/model.js",6],["ZZXMempoolChart","js/chart.js",4]])await S.script(new URL(path,base).href,global,v);},
+    
+ initial:{model:null,hasGood:false},
+ async load(force,state){const payload=await W.ZZXMempoolProvider.load(state.core,force),model=W.ZZXMempoolModel.build(payload);if(!Number.isFinite(model.vsize)&&!Number.isFinite(model.count))throw Error("No usable public mempool summary");return {payload,model,stale:payload.stale};},
+ accept(r,state){state.model=r.model;state.hasGood=true;},render,
+ setup(state){if("ResizeObserver" in W){const resize=new ResizeObserver(()=>{if(state.active&&state.model)draw(root,state);});const canvas=q(root,"[data-mp-canvas]");if(canvas)resize.observe(canvas);state.listen(W,"pagehide",()=>resize.disconnect());const destroy=state.destroy;state.destroy=()=>{resize.disconnect();destroy();};}}
+ 
+   });
   }
 
   if(W.ZZXAPI?.register)W.ZZXAPI.register(ID,boot);
