@@ -1,7 +1,7 @@
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXMempoolMosaicLive?.__version>=3)return;
+  if(W.ZZXMempoolMosaicLive?.__version>=4)return;
 
   const finite=v=>{const n=Number(v);return Number.isFinite(n)?n:NaN};
   const txidOf=row=>{const id=String(row?.txid??row?.id??row?.hash??"").trim();return /^[0-9a-f]{64}$/i.test(id)?id:""};
@@ -16,7 +16,7 @@
   function normalizeRows(rows){const out=[],seen=new Set();for(const raw of Array.isArray(rows)?rows:[]){const tx=normalizeTx(raw,out.length);if(!tx||seen.has(tx.txid))continue;seen.add(tx.txid);out.push(tx)}return out}
 
   function blockTxPayload(message){
-    const payload=message?.["mempool-block-transactions"]??message?.mempoolBlockTransactions??message?.mempool_block_transactions;if(payload==null)return null;
+    const payload=message?.["projected-block-transactions"] ?? message?.["mempool-block-transactions"]??message?.mempoolBlockTransactions??message?.mempool_block_transactions;if(payload==null)return null;
     if(Array.isArray(payload))return {replace:true,rows:payload,removed:[],index:0};if(typeof payload!=="object")return null;
     const index=finite(payload.index??payload.blockIndex??payload.block_index??payload.projectedBlockIndex??0);
     const full=payload.blockTransactions??payload.transactions??payload.txs??payload.items??payload.block?.transactions;
@@ -28,41 +28,10 @@
   function candidatePayload(message){const blocks=message?.["mempool-blocks"]??message?.mempoolBlocks??message?.mempool_blocks;return Array.isArray(blocks)?blocks:null}
 
   class LiveNextBlock{
-    constructor(opts={}){
-      this.urls=[...new Set((Array.isArray(opts.urls)?opts.urls:[opts.url]).map(v=>String(v||"").trim()).filter(Boolean))];
-      this.onUpdate=typeof opts.onUpdate==="function"?opts.onUpdate:null;this.onState=typeof opts.onState==="function"?opts.onState:null;
-      this.reconnectMaxMs=Math.max(5000,Number(opts.reconnectMaxMs)||30000);this.socket=null;this.timer=0;this.stopped=true;this.retryMs=1000;this.rows=new Map();this.candidates=[];this.lastUpdate=0;this.generation=0;this.urlIndex=0;this.url="";
-    }
-    emitState(state,detail=""){try{this.onState?.({state,detail,url:this.url,at:Date.now()})}catch(_){}}
-    snapshot(){return {transactions:[...this.rows.values()].sort((a,b)=>(finite(a.projectedRank)||0)-(finite(b.projectedRank)||0)),candidates:this.candidates.slice(),updatedAt:this.lastUpdate,url:this.url}}
-    emit(){this.lastUpdate=Date.now();try{this.onUpdate?.(this.snapshot())}catch(_){}}
-    start(){if(!this.urls.length||!("WebSocket" in W)){this.emitState("unsupported");return false}this.stopped=false;this.connect();return true}
-    stop(){this.stopped=true;W.clearTimeout(this.timer);this.timer=0;try{this.socket?.close?.()}catch(_){}this.socket=null;this.emitState("stopped")}
-    reconnect(){if(this.stopped)return;W.clearTimeout(this.timer);const delay=this.retryMs;this.retryMs=Math.min(this.reconnectMaxMs,Math.round(this.retryMs*1.7));this.urlIndex=(this.urlIndex+1)%this.urls.length;this.timer=W.setTimeout(()=>this.connect(),delay)}
-    send(payload){try{if(this.socket?.readyState===W.WebSocket.OPEN){this.socket.send(JSON.stringify(payload));return true}}catch(_){}return false}
-    connect(){
-      if(this.stopped)return;const gen=++this.generation;this.url=this.urls[this.urlIndex]||"";this.emitState("connecting",this.url);let socket;
-      try{socket=new W.WebSocket(this.url)}catch(error){this.emitState("error",String(error?.message||error));this.reconnect();return}
-      this.socket=socket;
-      socket.onopen=()=>{if(this.stopped||gen!==this.generation)return;this.retryMs=1000;this.emitState("live",this.url);this.send({action:"want",data:["mempool-blocks"]});this.send({"track-mempool-block":0})};
-      socket.onmessage=event=>{
-        if(this.stopped||gen!==this.generation)return;let message;try{message=JSON.parse(event.data)}catch(_){return}
-        const blocks=candidatePayload(message);if(blocks)this.candidates=blocks;const payload=blockTxPayload(message);
-        if(payload&&(!Number.isFinite(payload.index)||payload.index===0)){
-          if(payload.replace){this.rows.clear();normalizeRows(payload.rows).forEach((row,i)=>{row.projectedRank=i;this.rows.set(row.txid,row)})}
-          else{
-            for(const raw of payload.removed||[]){const id=typeof raw==="string"?raw:txidOf(raw);if(id)this.rows.delete(id)}
-            for(const raw of payload.rows||[]){const tx=normalizeTx(raw,this.rows.size);if(tx)this.rows.set(tx.txid,tx)}
-            const ordered=[...this.rows.values()].sort((a,b)=>{const ar=finite(a.packageFeeRate??a.feeRate),br=finite(b.packageFeeRate??b.feeRate);if(Number.isFinite(ar)&&Number.isFinite(br)&&ar!==br)return br-ar;return (finite(a.projectedRank)||0)-(finite(b.projectedRank)||0)||a.txid.localeCompare(b.txid)});
-            this.rows=new Map();ordered.forEach((row,i)=>{row.projectedRank=i;this.rows.set(row.txid,row)});
-          }
-          this.emit();
-        }else if(blocks)this.emit();
-      };
-      socket.onerror=()=>{if(!this.stopped&&gen===this.generation)this.emitState("error","websocket error")};
-      socket.onclose=event=>{if(this.stopped||gen!==this.generation)return;this.emitState("reconnecting",`code ${event?.code||0}`);this.reconnect()};
-    }
+    constructor(opts={}){this.opts=opts;this.url="wss://mempool.space/api/v1/ws";this.client=null;}
+    start(){this.stop();this.client=new W.ZZXMempoolPublic.LiveNextBlock(this.opts);return this.client.start();}
+    stop(){this.client?.stop();this.client=null;}
   }
 
-  W.ZZXMempoolMosaicLive=Object.freeze({__version:3,normalizeTx,normalizeRows,blockTxPayload,candidatePayload,LiveNextBlock});
+  W.ZZXMempoolMosaicLive=Object.freeze({__version:4,normalizeTx,normalizeRows,blockTxPayload,candidatePayload,LiveNextBlock});
 })();
