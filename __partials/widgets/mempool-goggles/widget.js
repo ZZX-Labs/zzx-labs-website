@@ -17,20 +17,19 @@
     const src=new URL(resolve(path),W.location.href).href;
     const existing=[...D.scripts].find(s=>s.src===src);
     if(existing){const start=Date.now();while(!test()&&Date.now()-start<1800)await new Promise(done=>W.setTimeout(done,25));if(test())return;}
-    await new Promise((done,fail)=>{const s=D.createElement("script");s.src=src;s.defer=true;s.dataset.mgDependency=tag;s.addEventListener("load",done,{once:true});s.addEventListener("error",fail,{once:true});(D.head||D.documentElement).appendChild(s);});
+    await new Promise((done,fail)=>{const s=D.createElement("script");let timer;const finish=error=>{W.clearTimeout(timer);s.onload=s.onerror=null;if(error){s.remove();fail(error);}else done();};s.src=src;s.defer=true;s.dataset.mgDependency=tag;s.onload=()=>finish();s.onerror=()=>finish(Error("Could not load "+tag));timer=W.setTimeout(()=>finish(Error("Module loading timed out: "+tag)),12000);(D.head||D.documentElement).appendChild(s);});
     if(!test())throw new Error(`${path} did not register ${tag}`);
   }
 
   async function ensureModules(core){
-    await loadScript("/__partials/widgets/_shared/zzx-mempool-live.js",()=>Number(W.ZZXMempoolLive?.__version||0)>=2,"ZZXMempoolLive");
     for(const [globalName,relative,version] of [
-      ["ZZXMempoolGogglesSources","js/sources.js",2],
-      ["ZZXMempoolGogglesFetch","js/fetch.js",2],
-      ["ZZXMempoolGogglesProvider","js/provider.js",2],
-      ["ZZXMempoolGogglesModel","js/model.js",2],
+      ["ZZXMempoolGogglesSources","js/sources.js",3],
+      ["ZZXMempoolGogglesFetch","js/fetch.js",3],
+      ["ZZXMempoolGogglesProvider","js/provider.js",3],
+      ["ZZXMempoolGogglesModel","js/model.js",3],
       ["ZZXMempoolGogglesTreemap","js/treemap.js",2],
       ["ZZXMempoolGogglesRenderer","js/renderer.js",2]
-    ])await loadScript(`${base(core)}/${relative}`,()=>Number(W[globalName]?.__version||0)>=version,globalName);
+    ])await loadScript(`${base(core)}/${relative}?zzxmod=${version}&zzxrepair=20261129-public-1`,()=>Number(W[globalName]?.__version||0)>=version,globalName);
   }
 
   function tooltipText(root,item){
@@ -53,7 +52,7 @@
   function hideTooltip(root){const tip=q(root,"[data-mg-tooltip]");if(tip)tip.hidden=true;}
 
   function draw(root,state,animate=true){
-    if(!state.model)return;
+    if(state.disposed||root.__zzxPublicPaused||!state.model)return;
     const canvas=q(root,"[data-mg-canvas]");
     state.hits=W.ZZXMempoolGogglesRenderer.draw(canvas,state.model.tiles,state.model,{animate});
   }
@@ -75,24 +74,42 @@
     set(root,"[data-mg-block-label]",m.mode==="transactions"?`${m.realTransactionTiles.toLocaleString()} stable transaction tiles · projected block 0`:`${m.tiles.length.toLocaleString()} aggregate fallback tiles`);
     set(root,"[data-mg-meta]",m.mode==="transactions"?"real projected-block transaction rows · txid-stable animated layout · tiles slide as ordering changes":"transaction-level stream not present · deterministic aggregate fee-band fallback; no fake txids");
     draw(root,state,true);
+    if(m.stale){status(root,"stale","warn");return;}
     status(root,m.liveConnected?"live ws":m.mode==="transactions"?"live data":"fallback",m.liveConnected?"ok":"warn");
   }
 
   function consume(root,state,payload){
     try{
       const next=W.ZZXMempoolGogglesModel.build(payload);
-      if(!next.tiles.length)return;
+      
       state.model=next;render(root,state);
     }catch(error){set(root,"[data-mg-meta]",String(error?.message||error));}
   }
 
   async function refresh(root,state,force=false){
-    if(state.busy||!root.isConnected)return;state.busy=true;status(root,"refreshing","warn");
-    try{const payload=await W.ZZXMempoolGogglesProvider.load(state.core,force);consume(root,state,payload);if(force)W.ZZXMempoolGogglesProvider.reconnect(state.core);}catch(error){status(root,state.model?"stale":"offline",state.model?"warn":"error");set(root,"[data-mg-meta]",String(error?.message||error));}finally{state.busy=false;}
+    if(state.disposed||root.__zzxPublicPaused||state.busy||!root.isConnected)return;state.busy=true;status(root,"refreshing","warn");
+    try{const payload=await W.ZZXMempoolGogglesProvider.load(state.core,force);consume(root,state,payload);}catch(error){status(root,state.model?"stale":"offline",state.model?"warn":"error");set(root,"[data-mg-meta]",String(error?.message||error));}finally{state.busy=false;}
+  }
+
+
+  async function ensurePublic(core){
+    if(window.ZZXMempoolPublic?.__version>=1)return;
+    if(!window.__zzxMempoolPublicLoading){
+      const raw="/__partials/widgets/_shared/zzx-mempool-public-v1.js",url=window.ZZXAPI?.url?window.ZZXAPI.url(raw):raw;
+      const task=new Promise((resolve,reject)=>{const s=document.createElement("script");let timer;
+        function done(error){clearTimeout(timer);s.onload=s.onerror=null;if(error){s.remove();reject(error);}else resolve();}
+        s.src=url;s.async=true;s.onload=()=>done(window.ZZXMempoolPublic?null:new Error("Public mempool transport did not initialize"));
+        s.onerror=()=>done(new Error("Install the shared public-mempool support files"));timer=setTimeout(()=>done(new Error("Public mempool transport loading timed out")),12000);
+        (document.head||document.documentElement).appendChild(s);
+      });window.__zzxMempoolPublicLoading=task;task.catch(()=>{if(window.__zzxMempoolPublicLoading===task)window.__zzxMempoolPublicLoading=null;});
+    }
+    await window.__zzxMempoolPublicLoading;
   }
 
   async function boot(root,core){
+    await ensurePublic(core);
     if(!root)return;
+    root.__zzxPublicGuard?.destroy();
     const old=root.__zzxMempoolGogglesState;old?.unsubscribe?.();old?.resize?.disconnect?.();old?.abortController?.abort?.();
     const abortController=typeof AbortController==="function"?new AbortController():null;const opts=abortController?{signal:abortController.signal}:undefined;
     const state={core:core||W.ZZXWidgetsCore||null,model:null,hits:[],busy:false,unsubscribe:null,resize:null,abortController};root.__zzxMempoolGogglesState=state;
@@ -103,7 +120,10 @@
       canvas?.addEventListener("pointerleave",()=>{canvas.style.cursor="default";hideTooltip(root);},opts);
       q(root,"[data-mg-refresh]")?.addEventListener("click",()=>refresh(root,state,true),opts);
       if("ResizeObserver" in W){state.resize=new ResizeObserver(()=>W.requestAnimationFrame(()=>{if(state.model)draw(root,state,false);}));state.resize.observe(q(root,"[data-mg-block]"));}
-      state.unsubscribe=W.ZZXMempoolGogglesProvider.subscribe(state.core,payload=>{if(root.isConnected)consume(root,state,payload);},{immediate:true});
+      state.unsubscribe=W.ZZXMempoolGogglesProvider.subscribe(state.core,payload=>{if(!state.disposed&&!root.__zzxPublicPaused&&root.isConnected)consume(root,state,payload);},{immediate:true});
+      const destroy=()=>{if(state.disposed)return;state.disposed=true;state.unsubscribe?.();state.unsubscribe=null;state.resize?.disconnect();state.abortController?.abort();const c=q(root,"[data-mg-canvas]");if(c)W.ZZXMempoolGogglesRenderer.reset(c);};
+      state.destroy=destroy;
+      W.ZZXMempoolPublic.guard(root,{pause(){state.unsubscribe?.();state.unsubscribe=null;const c=q(root,"[data-mg-canvas]");if(c)W.ZZXMempoolGogglesRenderer.reset(c);},resume(){if(!state.unsubscribe)state.unsubscribe=W.ZZXMempoolGogglesProvider.subscribe(state.core,payload=>{if(!state.disposed&&!root.__zzxPublicPaused)consume(root,state,payload);});draw(root,state,false);},destroy});
       await refresh(root,state,false);
     }catch(error){status(root,"offline","error");set(root,"[data-mg-meta]",String(error?.message||error));}
   }
