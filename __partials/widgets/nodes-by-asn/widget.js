@@ -308,7 +308,7 @@
     );
 
     const updated=
-      Number.isFinite(rawUpdated)&&rawUpdated>0&&rawUpdated<2e12
+      Number.isFinite(rawUpdated)&&rawUpdated>0&&rawUpdated<1e11
         ? rawUpdated*1000
         : rawUpdated;
 
