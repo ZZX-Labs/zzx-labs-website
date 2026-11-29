@@ -3,9 +3,9 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXFeesEstimator?.__version>=4)return;
+  if(W.ZZXFeesEstimator?.__version>=5)return;
 
-  const QUANTUM=0.125;
+  const QUANTUM=null; // Kept for API compatibility; upstream recommendations are never quantized.
   const BLOCK_MINUTES=10;
 
   const ORDER=Object.freeze([
@@ -37,6 +37,7 @@
   });
 
   function finite(v){
+    if(v==null||typeof v==="boolean"||(typeof v==="string"&&!v.trim()))return NaN;
     const n=Number(v);
     return Number.isFinite(n)?n:NaN;
   }
@@ -44,18 +45,6 @@
   function positiveOrZero(v){
     const n=finite(v);
     return Number.isFinite(n)&&n>=0?n:NaN;
-  }
-
-  function roundQuantum(value){
-    const n=finite(value);
-    if(!Number.isFinite(n))return NaN;
-    return Math.round(n/QUANTUM)*QUANTUM;
-  }
-
-  function ceilQuantum(value){
-    const n=finite(value);
-    if(!Number.isFinite(n))return NaN;
-    return Math.ceil((n-1e-12)/QUANTUM)*QUANTUM;
   }
 
   function sourceBase(rec){
@@ -72,71 +61,6 @@
     return Object.values(obj).filter(Number.isFinite);
   }
 
-  function sourceBounds(raw){
-    const values=finiteValues(raw);
-    const minSource=Number.isFinite(raw.min)
-      ? raw.min
-      : values.length
-        ? Math.min(...values)
-        : 1;
-
-    const maxSource=Number.isFinite(raw.instant)
-      ? Math.max(raw.instant,...values)
-      : values.length
-        ? Math.max(...values)
-        : minSource;
-
-    return {
-      min:roundQuantum(minSource),
-      max:roundQuantum(maxSource)
-    };
-  }
-
-  function distributedLadder(raw){
-    const bounds=sourceBounds(raw);
-    const gaps=ORDER.length-1;
-
-    let min=bounds.min;
-    let max=bounds.max;
-
-    if(!Number.isFinite(min))min=1;
-    if(!Number.isFinite(max))max=min;
-
-    // Seven tiers require six positive gaps. If the source range is too
-    // narrow, extend only the top edge by the smallest amount necessary.
-    // Otherwise, preserve the source min/max endpoints exactly.
-    let totalSteps=Math.round((max-min)/QUANTUM);
-
-    if(totalSteps<gaps){
-      totalSteps=gaps;
-      max=roundQuantum(min+(totalSteps*QUANTUM));
-    }
-
-    const values=[];
-
-    for(let index=0;index<=gaps;index++){
-      const stepIndex=index===gaps
-        ? totalSteps
-        : Math.floor((totalSteps*index)/gaps);
-
-      values.push(
-        roundQuantum(min+(stepIndex*QUANTUM))
-      );
-    }
-
-    // Integer step distribution can never duplicate when totalSteps>=gaps,
-    // but keep a final safety repair.
-    for(let index=1;index<values.length;index++){
-      if(values[index]<=values[index-1]){
-        values[index]=roundQuantum(values[index-1]+QUANTUM);
-      }
-    }
-
-    return Object.fromEntries(
-      ORDER.map((key,index)=>[key,values[index]])
-    );
-  }
-
   function buildRanges(tiers){
     const ranges={};
 
@@ -151,41 +75,19 @@
   }
 
   function build(rec){
-    const raw=sourceBase(rec);
-    const tiers=distributedLadder(raw);
-
-    // Preserve original five mempool recommendations independently from the
-    // normalized display ladder so provenance is never lost.
-    const rawSourceValues=SOURCE_ORDER
-      .map(key=>raw[key])
-      .filter(Number.isFinite);
-
-    const meanValues=[
-      tiers.instant,
-      tiers.fast,
-      tiers.low,
-      tiers.economy,
-      tiers.min
-    ];
-
-    return {
-      raw,
-      sourceBounds:sourceBounds(raw),
-      base:{
-        instant:tiers.instant,
-        fast:tiers.fast,
-        low:tiers.low,
-        economy:tiers.economy,
-        min:tiers.min
-      },
-      tiers,
-      ranges:buildRanges(tiers),
-      mean:meanValues.reduce((sum,value)=>sum+value,0)/meanValues.length,
-      sourceValues:rawSourceValues.length?rawSourceValues:meanValues,
-      normalizedSourceValues:meanValues,
-      order:[...ORDER],
-      quantumSatVB:QUANTUM
-    };
+    const raw=sourceBase(rec),sourceValues=SOURCE_ORDER.map(key=>raw[key]).filter(Number.isFinite);
+    if(!sourceValues.length)throw new Error("No usable public fee recommendations");
+    const tiers={...raw},origins=Object.fromEntries(SOURCE_ORDER.map(key=>[key,Number.isFinite(raw[key])?"source":"unavailable"]));
+    // Keep all five upstream rates exactly, including ties and fractional values.
+    // High/Mid are explicitly labeled local estimates between 30-minute and 1-hour recommendations.
+    const fast=raw.fast,low=raw.low;
+    tiers.high=Number.isFinite(fast)&&Number.isFinite(low)?fast+(low-fast)/3:NaN;
+    tiers.mid=Number.isFinite(fast)&&Number.isFinite(low)?fast+2*(low-fast)/3:NaN;
+    origins.high=origins.mid="derived";
+    return {raw,base:{...raw},tiers,origins,ranges:buildRanges(tiers),
+      mean:sourceValues.reduce((a,b)=>a+b,0)/sourceValues.length,sourceValues,
+      normalizedSourceValues:sourceValues.slice(),order:[...ORDER],quantumSatVB:null,
+      sourceBounds:{min:Math.min(...sourceValues),max:Math.max(...sourceValues)}};
   }
 
   function convertSatVB(value,unit){
@@ -229,6 +131,7 @@
 
   function interpolateRate(tiers,targetMinutes){
     const target=Math.max(BLOCK_MINUTES,finite(targetMinutes));
+    if(!Number.isFinite(target))return {rateSatVB:NaN};
 
     const points=[
       ["instant",FIRST_CONFIRMATION_MINUTES.instant],
@@ -238,7 +141,8 @@
       ["low",FIRST_CONFIRMATION_MINUTES.low],
       ["economy",FIRST_CONFIRMATION_MINUTES.economy],
       ["min",FIRST_CONFIRMATION_MINUTES.min]
-    ];
+    ].filter(([key])=>Number.isFinite(tiers[key]));
+    if(!points.length)return {rateSatVB:NaN};
 
     if(target<=points[0][1]){
       return {
@@ -259,7 +163,7 @@
         const interpolated=fastRate+((slowRate-fastRate)*fraction);
 
         return {
-          rateSatVB:ceilQuantum(interpolated),
+          rateSatVB:interpolated,
           lowerKey:slowKey,
           upperKey:fastKey
         };
@@ -267,7 +171,7 @@
     }
 
     return {
-      rateSatVB:tiers.min,
+      rateSatVB:tiers[points.at(-1)[0]],
       lowerKey:"min",
       upperKey:"min"
     };
@@ -315,6 +219,7 @@
       firstConfirmationTargetMinutes
     );
 
+    if(!Number.isFinite(interpolation.rateSatVB))return null;
     const bandLabel=interpolation.lowerKey===interpolation.upperKey
       ? interpolation.upperKey
       : `${interpolation.upperKey}→${interpolation.lowerKey}`;
@@ -336,7 +241,7 @@
   }
 
   W.ZZXFeesEstimator=Object.freeze({
-    __version:4,
+    __version:5,
     QUANTUM,
     BLOCK_MINUTES,
     ORDER,
