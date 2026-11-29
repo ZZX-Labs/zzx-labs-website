@@ -3,7 +3,7 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXMempoolTilesTxFetcher?.__version>=2)return;
+  if(W.ZZXMempoolTilesTxFetcher?.__version>=3)return;
 
   const txCache=new Map();
   const hexCache=new Map();
@@ -49,7 +49,7 @@
   }
 
   async function tx(core,txid,{signal,force=false}={}){
-    if(!force&&txCache.has(txid))return txCache.get(txid);
+    const saved=txCache.get(txid);if(!force&&saved&&Date.now()-saved.at<60000)return saved.value;
 
     const encoded=encodeURIComponent(txid);
     const data=await firstJSON(
@@ -58,12 +58,12 @@
       {signal,ttlMs:force?0:30000}
     );
 
-    txCache.set(txid,data);
+    txCache.set(txid,{value:data,at:Date.now()});if(txCache.size>512)txCache.delete(txCache.keys().next().value);
     return data;
   }
 
   async function hex(core,txid,{signal,force=false}={}){
-    if(!force&&hexCache.has(txid))return hexCache.get(txid);
+    const saved=hexCache.get(txid);if(!force&&saved&&Date.now()-saved.at<600000)return saved.value;
 
     const encoded=encodeURIComponent(txid);
     const data=await firstText(
@@ -72,13 +72,13 @@
       {signal,ttlMs:force?0:30000}
     );
 
-    hexCache.set(txid,data);
+    hexCache.set(txid,{value:data,at:Date.now()});if(hexCache.size>512)hexCache.delete(hexCache.keys().next().value);
     return data;
   }
 
   async function block(core,hash,{signal,force=false}={}){
     if(!hash)return null;
-    if(!force&&blockCache.has(hash))return blockCache.get(hash);
+    const saved=blockCache.get(hash);if(!force&&saved&&Date.now()-saved.at<600000)return saved.value;
 
     const encoded=encodeURIComponent(hash);
     const data=await firstJSON(
@@ -87,7 +87,7 @@
       {signal,ttlMs:force?0:60000}
     );
 
-    blockCache.set(hash,data);
+    blockCache.set(hash,{value:data,at:Date.now()});if(blockCache.size>512)blockCache.delete(blockCache.keys().next().value);
     return data;
   }
 
@@ -141,7 +141,7 @@
   }
 
   W.ZZXMempoolTilesTxFetcher=Object.freeze({
-    __version:2,
+    __version:3,
     tx,
     hex,
     block,
