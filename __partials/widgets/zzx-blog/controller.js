@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {normalize,loadCatalog,LIMIT,CATEGORIES,STREAMS} from './engines/data.js';
 export function mountBlog(root,base){
  const site=new URL('../../../',base),q=k=>root.querySelector(`[data-bl="${k}"]`),txt=(k,v)=>{q(k).textContent=String(v??'—');},listen=new AbortController(),on=(e,t,f)=>e.addEventListener(t,f,{signal:listen.signal});
