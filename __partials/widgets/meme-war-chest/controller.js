@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {remoteItems,visibleItems,randomIndex,validateLocal,FORMATS,MAX_TOTAL,MAX_ITEMS} from './engines/catalog.js';
 const STORE='zzx.meme-war-chest.favorites.v1',LOCAL='Local files',DWELL=[5,10,15,30,60,120],FIT=['contain','cover','scale-down'];
 export function mountMeme(root,bus=window.ZZXWidgetSync,base=location.href){
