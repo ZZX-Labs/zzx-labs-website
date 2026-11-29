@@ -3,14 +3,14 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXMempoolSpecsModel?.__version>=8)return;
+  if(W.ZZXMempoolSpecsModel?.__version>=9)return;
 
   const SATS=100_000_000;
   const BLOCK_VBYTES=1_000_000;
 
   function finite(value){
-    const n=Number(value);
-    return Number.isFinite(n)?n:NaN;
+    if(value==null||typeof value==="boolean"||(typeof value==="string"&&!value.trim()))return NaN;
+    const n=Number(value);return Number.isFinite(n)?n:NaN;
   }
 
   function clamp(n,a,b){
@@ -642,7 +642,7 @@
         ? normalizeCandidates(candidates,model.summary)
         : model.candidates,
       transactions:base.concat(liveRows),
-      liveBlock0Active:liveRows.length>0,
+      liveBlock0Active:true,
       liveUpdatedAt:finite(updatedAt)
     });
 
@@ -788,7 +788,7 @@
   }
 
   W.ZZXMempoolSpecsModel=Object.freeze({
-    __version:8,
+    __version:9,
     BLOCK_VBYTES,
     timestampMs,
     normalizeHistogram,
