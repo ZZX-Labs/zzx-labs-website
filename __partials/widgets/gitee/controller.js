@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {sources,historyURL,parseSummary,parseHistory,fetchJSON,normalizeArchive,archive,safeURL,MAX_FILE} from './engines/data.js';
 const VIEWS=['Overview','Components','Active incidents','Maintenance','Incident history'];
 const FILTERS=['All statuses','Operational','Disrupted','Open / scheduled','Resolved / completed'];
