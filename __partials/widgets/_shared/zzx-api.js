@@ -447,9 +447,8 @@
       const r = root || rootFor(id);
       if (!r) return false;
 
-      if (r.__zzxApiBootState === "booted" || r.__zzxApiBootState === "booting") {
-        return true;
-      }
+      if (r.__zzxApiBootState === "booted") return true;
+      if (r.__zzxApiBootState === "booting") return r.__zzxApiBootPromise || false;
 
       r.__zzxApiBootState = "booting";
 
@@ -457,7 +456,7 @@
         const result = boot(r, core || W.ZZXWidgetsCore || W.ZZXAPI);
 
         if (result && typeof result.then === "function") {
-          return result.then(function (value) {
+          r.__zzxApiBootPromise = result.then(function (value) {
             r.__zzxApiBootState = value === false ? null : "booted";
             if(value !== false)r.querySelector('[data-zzx-boot-error]')?.remove();
             return value;
@@ -466,7 +465,8 @@
             console.warn("[ZZXAPI widget]", id, e);
             renderWidgetError(r, id, "widget render error");
             return false;
-          });
+          }).finally(() => { r.__zzxApiBootPromise = null; });
+          return r.__zzxApiBootPromise;
         }
 
         r.__zzxApiBootState = result === false ? null : "booted";
@@ -492,7 +492,7 @@
     }
 
     // Standalone compatibility path.
-    W.setTimeout(function () {
+    if (!W.ZZXWidgetsCore?.__zzx_core_mounting) W.setTimeout(function () {
       const r = rootFor(id);
       if (r && !r.__zzxApiBootState) wrapped(r, W.ZZXWidgetsCore || W.ZZXAPI);
     }, 0);
