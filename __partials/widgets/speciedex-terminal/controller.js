@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {RANKS,LINEAGE,LIMIT,PAGE,safeURL,catalog,filter,gbifPage,fields,display,readJSON} from './engines/data.js';
 const sources=[{id:'archive',label:'Speciedex catalog'},{id:'import',label:'Local JSON import'},{id:'gbif',label:'GBIF search (online)'}];
 const ranks=RANKS.map(id=>({id,label:id?id[0]+id.slice(1).toLowerCase():'All ranks'}));
