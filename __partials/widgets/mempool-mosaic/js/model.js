@@ -1,7 +1,7 @@
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXMempoolMosaicModel?.__version>=5)return;
+  if(W.ZZXMempoolMosaicModel?.__version>=6)return;
 
   const finite=v=>{const n=Number(v);return Number.isFinite(n)?n:NaN};
   const txidOf=(row,fallback="")=>{const id=String(row?.txid??row?.id??row?.hash??fallback??"").trim();return /^[0-9a-f]{64}$/i.test(id)?id:""};
@@ -38,7 +38,8 @@
 
   function mergeRows(primary,secondary){
     const map=new Map();
-    for(const row of [...(secondary||[]),...(primary||[])]){
+    const members=new Set((primary||[]).map(row=>row.txid));
+    for(const row of [...(secondary||[]).filter(row=>members.has(row.txid)),...(primary||[])]){
       if(!row?.txid)continue;const old=map.get(row.txid);
       map.set(row.txid,old?{...old,...row,valueSats:Number.isFinite(row.valueSats)?row.valueSats:old.valueSats,vsize:Number.isFinite(row.vsize)?row.vsize:old.vsize,fee:Number.isFinite(row.fee)?row.fee:old.fee,feeRate:Number.isFinite(row.feeRate)?row.feeRate:old.feeRate,packageFeeRate:Number.isFinite(row.packageFeeRate)?row.packageFeeRate:old.packageFeeRate}:row);
     }
@@ -64,7 +65,7 @@
     const enrichedRows=enriched instanceof Map?normalizeRows([...enriched.values()]):normalizeRows(enriched||[]);
     let rows;
     let sourceMode;
-    if(liveRows.length){rows=mergeRows(liveRows,enrichedRows);sourceMode="live projected block 0"}
+    if(live?.complete||liveRows.length){rows=mergeRows(liveRows,enrichedRows);sourceMode="live projected block 0"}
     else if(fullRows.length){rows=fallbackProject(mergeRows(fullRows,enrichedRows),rest?.cfg?.targetVbytes||1_000_000);sourceMode="projected full-feed fallback"}
     else{rows=[];sourceMode="waiting for projected block 0"}
 
@@ -82,9 +83,9 @@
       totalFeesSats,totalFeesBTC,totalFeesUSD:Number.isFinite(totalFeesBTC)&&Number.isFinite(price)?totalFeesBTC*price:NaN,medianFee:median(fees),feeMin,feeMax,
       backlogVMB:Number.isFinite(backlog)?backlog/1e6:NaN,mempoolTx:finite(rest?.mempool?.count),
       valueKnownCount:rows.filter(r=>Number.isFinite(r.valueSats)).length,valueSats:rows.reduce((s,r)=>s+(Number.isFinite(r.valueSats)?r.valueSats:0),0),
-      liveConnected:Boolean(liveRows.length),transport:liveRows.length?"WebSocket block-0":"REST/full-feed",wsUrl:String(live?.url||rest?.cfg?.websocket||""),source:String(rest?.source||rest?.cfg?.apiBase||""),fullFeedSource:String(rest?.fullFeedSource||""),priceUsd:price,fetchedAt:Math.max(Number(rest?.fetchedAt)||0,Number(live?.updatedAt)||0,Date.now())
+      stale:live?.stale===true||rest?.stale===true,liveConnected:live?.connected!==false&&(live?.complete||Boolean(liveRows.length))&&!live?.stale,transport:liveRows.length?"WebSocket block-0":"REST/full-feed",wsUrl:String(live?.url||rest?.cfg?.websocket||""),source:String(rest?.source||rest?.cfg?.apiBase||""),fullFeedSource:String(rest?.fullFeedSource||""),priceUsd:price,fetchedAt:Math.max(Number(rest?.fetchedAt)||0,Number(live?.updatedAt)||0)
     });
   }
 
-  W.ZZXMempoolMosaicModel=Object.freeze({__version:5,normalizeTx,normalizeRows,mergeRows,fallbackProject,build});
+  W.ZZXMempoolMosaicModel=Object.freeze({__version:6,normalizeTx,normalizeRows,mergeRows,fallbackProject,build});
 })();
