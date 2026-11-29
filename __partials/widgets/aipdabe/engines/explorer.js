@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../../_shared/hardware.js';
 import {endpoint,lookup} from './bitcoin.js';
 import {boundedJSON} from './inference.js';
 export function mountExplorer(root,base,env=window){
