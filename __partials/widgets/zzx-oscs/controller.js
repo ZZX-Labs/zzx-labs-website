@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {defaults,presets,preset,sanitize} from './engines/config.js';
 import {waves,frequencies,timebases,gains,ratios,acquire,acCouple} from './engines/signal.js';
 import {measure,triggerIndex} from './engines/measure.js';
