@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {LIMIT,normalize,loadCatalog} from './engines/data.js';
 const VIEWS=['Identity','Statistics','Abilities','Moves','Ecology','Evolution / lineage','Assets','Release / provenance'];
 const SOURCES=['Published catalog','Local JSON'];const PAGE=30;
