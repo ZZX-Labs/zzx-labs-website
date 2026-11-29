@@ -1,10 +1,11 @@
-<div class="btc-card btc-mined">
+<!-- __partials/widgets/btc-mined/widget.html -->
+<div class="btc-card btc-mined zzx-module">
   <div class="btc-mined__header">
     <div>
       <div class="btc-card__title">BTC Mined</div>
-      <div class="btc-mined__eyebrow">consensus-issued supply through chain tip</div>
+      <div class="btc-mined__eyebrow">scheduled subsidy through chain tip</div>
     </div>
-    <span class="btc-card__status" data-mined-status data-status="offline" aria-live="polite">loading</span>
+    <span class="btc-card__status" data-mined-status data-status="offline" aria-live="polite" role="status">loading</span>
   </div>
   <div class="btc-mined__hero">
     <span>scheduled BTC issued</span>
@@ -12,17 +13,40 @@
     <small data-mined-percent>—</small>
   </div>
   <div class="btc-mined__metrics">
-    <div><span>issued sats</span><strong data-mined-sats>—</strong></div>
-    <div><span>chain height</span><strong data-mined-height>—</strong></div>
-    <div><span>current subsidy</span><strong data-mined-subsidy>—</strong></div>
-    <div><span>subsidy era</span><strong data-mined-era>—</strong></div>
-    <div><span>next halving</span><strong data-mined-halving>—</strong></div>
-    <div><span>blocks to halving</span><strong data-mined-halving-blocks>—</strong></div>
-    <div><span>terminal supply</span><strong data-mined-terminal>—</strong></div>
-    <div><span>remaining</span><strong data-mined-remaining>—</strong></div>
+    <div>
+<span>issued sats</span><strong data-mined-sats>—</strong>
+</div>
+    <div>
+<span>chain height</span><strong data-mined-height>—</strong>
+</div>
+    <div>
+<span>current subsidy</span><strong data-mined-subsidy>—</strong>
+</div>
+    <div>
+<span>subsidy era</span><strong data-mined-era>—</strong>
+</div>
+    <div>
+<span>next halving</span><strong data-mined-halving>—</strong>
+</div>
+    <div>
+<span>blocks to halving</span><strong data-mined-halving-blocks>—</strong>
+</div>
+    <div>
+<span>terminal supply</span><strong data-mined-terminal>—</strong>
+</div>
+    <div>
+<span>remaining</span><strong data-mined-remaining>—</strong>
+</div>
   </div>
-  <div class="btc-mined__footer">
+  <details class="zzx-module__settings"><summary>Readout settings</summary><label><input type="checkbox" role="switch" data-zzx-auto checked>Automatic updates</label><label>Refresh interval <select data-zzx-refresh-ms><option value="5000" selected>5 seconds</option>
+<option value="15000">15 seconds</option>
+<option value="30000">30 seconds</option>
+<option value="60000">1 minute</option>
+<option value="120000">2 minutes</option></select></label></details><div class="btc-mined__footer">
     <span data-mined-meta>coinbase subsidy schedule only; fees do not create BTC</span>
     <button type="button" class="zzx-widgets__btn" data-mined-refresh>Refresh</button>
   </div>
+<p class="zzx-module__note">Scheduled subsidy maximum, including genesis. Unclaimed rewards, lost coins, and unspendable outputs are not measured; fees do not create BTC.</p>
 </div>
+
+
