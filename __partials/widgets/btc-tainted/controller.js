@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {hash,endpoint,safeURL,json,transaction,spend,catalog,matches,select} from './engines/data.js';
 export function mountTainted(root,base,env=window){
  const doc=root.ownerDocument,life=new AbortController(),q=k=>root.querySelector(`[data-bt="${k}"]`),knob=k=>root.querySelector(`[data-knob="${k}"]`),sel=k=>root.querySelector(`[data-select="${k}"]`),label=k=>root.querySelector(`[data-label="${k}"]`),on=(el,event,fn)=>el.addEventListener(event,fn,{signal:life.signal});
