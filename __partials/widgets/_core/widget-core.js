@@ -866,46 +866,12 @@
   }
 
 
-  function fireMount(
-    widgetId,
-    root
-  ) {
-    for (
-      const hook
-      of mountHooks
-    ) {
-      if (
-        hook.id &&
-        hook.id !== widgetId
-      ) {
-        continue;
-      }
-
-      try {
-        const result =
-          hook.fn(
-            root,
-            W.ZZXWidgetsCore
-          );
-
-        if (
-          result &&
-          typeof result.catch ===
-            "function"
-        ) {
-          result.catch(error => {
-            console.warn(
-              `[HUD] onMount async failure for ${widgetId}`,
-              error
-            );
-          });
-        }
-
-      } catch (error) {
-        console.warn(
-          `[HUD] onMount hook error for ${widgetId}`,
-          error
-        );
+  async function fireMount(widgetId, root) {
+    // Controller imports must settle before a mount is reported as ready.
+    for (const hook of mountHooks) {
+      if (hook.id && hook.id !== widgetId) continue;
+      if (await hook.fn(root, W.ZZXWidgetsCore) === false) {
+        throw new Error(`Controller initialization failed: ${widgetId}`);
       }
     }
   }
@@ -1394,6 +1360,8 @@
     await Promise.all([load(SHARED_SCRIPTS[1]), load(SHARED_SCRIPTS[3]), load(SHARED_SCRIPTS[4]), load(SHARED_SCRIPTS[5])]);
     await Promise.all([load(SHARED_SCRIPTS[2]), load(SHARED_SCRIPTS[6]), load(SHARED_SCRIPTS[7])]);
     await load(SHARED_SCRIPTS[8]);
+    await load({key:"zzx-widget-themes",path:"/__partials/widgets/_shared/zzx-widget-themes.js"});
+    await load({key:"zzx-widget-layout",path:"/__partials/widgets/_shared/zzx-widget-layout.js"});
     W.ZZXAudioAlert?.start();
 
     refreshContext();
@@ -1890,14 +1858,10 @@
       // HOOK REGISTRY
       // -----------------------------------------------------------------------
 
-      try {
-        fireMount(
-          widgetId,
-          getWidgetRoot(
-            widgetId
-          )
-        );
-      } catch (_) {}
+      if (!mountHooks.some(h => !h.id || h.id === widgetId) && !legacyDefs.has(widgetId)) {
+        throw new Error(`Widget loaded without a lifecycle registration: ${widgetId}`);
+      }
+      await fireMount(widgetId, getWidgetRoot(widgetId));
 
 
       // -----------------------------------------------------------------------
@@ -1927,10 +1891,11 @@
       slot.dataset.mountReady =
         "1";
 
-      clearWidgetRetry(
-        wrapper
-      );
-
+      clearWidgetRetry(wrapper);
+      slot.dataset.widgetInit = "ready";
+      slot.removeAttribute("data-widget-error");
+      W.ZZXWidgetLayout?.reconcile();
+      W.dispatchEvent(new CustomEvent("zzx:widget-status", {detail:{id:widgetId,state:"mounted"}}));
       return true;
 
     } catch (error) {
@@ -1940,8 +1905,10 @@
       wrapper.dataset.zzxMountFailed =
         "1";
 
-      slot.dataset.mountReady =
-        "0";
+      slot.dataset.mountReady = "0";
+      slot.dataset.widgetInit = "error";
+      slot.dataset.widgetError = String(error?.message || error);
+      W.ZZXWidgetLayout?.reconcile();
 
       /*
         Do not permanently poison the widget.
@@ -2030,8 +1997,8 @@
           }
         );
 
-    const seen =
-      new Set();
+    W.ZZXWidgetLayout?.configure(manifest);
+    const seen = new Set();
 
     let enabled = 0;
     let disabled = 0;
@@ -2122,6 +2089,7 @@
       }
     }
     await Promise.all(Array.from({length: Math.min(limit, pending.length)}, worker));
+    W.ZZXWidgetLayout?.reconcile();
 
     return {
       total:
@@ -2499,7 +2467,8 @@
                   mutation.addedNodes ||
                   []
                 ).some(
-                  nodeHasSlot
+                  node => nodeHasSlot(node) &&
+                    (!node.matches?.(".btc-slot") || !node.querySelector?.('[data-zzx-mounted="1"]'))
                 )
               ) {
                 scheduleBoot(0);
@@ -2574,7 +2543,7 @@
       true,
 
     __version:
-      "core-manifest-mounter-1.1.0",
+      "core-manifest-mounter-1.2.0",
 
     getPrefix,
     url,
