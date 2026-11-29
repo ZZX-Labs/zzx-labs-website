@@ -1,11 +1,11 @@
 <!-- __partials/widgets/mining-rewards/widget.html -->
-<div class="btc-card mining-rewards">
+<div class="btc-card mining-rewards zzx-module">
   <div class="mining-rewards__header">
     <div>
       <div class="btc-card__title">Mining Rewards · 24h</div>
       <div class="mining-rewards__eyebrow">pool leaderboard · blocks · estimated revenue</div>
     </div>
-    <span class="btc-card__status" data-mr-status data-status="offline" aria-live="polite">loading</span>
+    <span class="btc-card__status" data-mr-status data-status="offline" aria-live="polite" role="status">loading</span>
   </div>
 
   <div class="mining-rewards__hero">
@@ -15,13 +15,21 @@
   </div>
 
   <div class="mining-rewards__metrics">
-    <div><span>tracked blocks</span><strong data-mr-blocks>—</strong></div>
-    <div><span>current subsidy</span><strong data-mr-subsidy>—</strong></div>
-    <div><span>mean fees / block</span><strong data-mr-fees>—</strong></div>
-    <div><span>BTC / USD</span><strong data-mr-price>—</strong></div>
+    <div>
+<span>tracked blocks</span><strong data-mr-blocks>—</strong>
+</div>
+    <div>
+<span>current subsidy</span><strong data-mr-subsidy>—</strong>
+</div>
+    <div>
+<span>mean fees / block</span><strong data-mr-fees>—</strong>
+</div>
+    <div>
+<span>BTC / USD</span><strong data-mr-price>—</strong>
+</div>
   </div>
 
-  <div class="mining-rewards__table-wrap">
+  <div class="mining-rewards__table-wrap" tabindex="0" aria-label="Scrollable mining rewards table">
     <div class="mining-rewards__table" role="table" aria-label="Mining rewards leaderboard">
       <div class="mining-rewards__row mining-rewards__head" role="row">
         <div role="columnheader">#</div>
@@ -31,7 +39,7 @@
         <div class="mining-rewards__num" role="columnheader">Est. BTC</div>
         <div class="mining-rewards__num" role="columnheader">Est. USD</div>
       </div>
-      <div data-mr-body></div>
+      <div data-mr-body role="rowgroup"></div>
     </div>
   </div>
 
@@ -41,8 +49,15 @@
     <button type="button" class="zzx-widgets__btn" data-mr-next>Next</button>
   </div>
 
-  <div class="mining-rewards__footer">
+  <details class="zzx-module__settings"><summary>Readout settings</summary><label><input type="checkbox" role="switch" data-zzx-auto checked>Automatic updates</label><label>Refresh interval <select data-zzx-refresh-ms><option value="5000" selected>5 seconds</option>
+<option value="15000">15 seconds</option>
+<option value="30000">30 seconds</option>
+<option value="60000">1 minute</option>
+<option value="120000">2 minutes</option></select></label></details><div class="mining-rewards__footer">
     <span data-mr-meta>direct/local-first data · explicit approximation labels</span>
     <button type="button" class="zzx-widgets__btn" data-mr-refresh>Refresh</button>
   </div>
+<p class="zzx-module__note">Reward estimates apply current subsidy and mean fees to pool block counts. They can differ across halving boundaries and are not reported pool payouts.</p>
 </div>
+
+
