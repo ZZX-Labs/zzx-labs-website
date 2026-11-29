@@ -3,13 +3,13 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXTheMarketBTCCreatedProvider?.__version>=5)return;
+  if(W.ZZXTheMarketBTCCreatedProvider?.__version>=6)return;
 
-  async function liveHeight(){
+  async function liveHeight(force,core){
     if(W.ZZXChain?.tipHeight){
       try{
-        const out=await W.ZZXChain.tipHeight(false);
-        const value=Number(out?.height);
+        const out=await W.ZZXWidgetSessionV1.timeout(Promise.resolve().then(()=>W.ZZXChain.tipHeight(force)),12000,"Live height timed out");
+        const value=W.ZZXWidgetBitcoinMath.height(out?.height??out);
         if(Number.isFinite(value))return value;
       }catch(_){}
     }
@@ -19,7 +19,7 @@
 
   function applyCanonicalSpot(model){
     const canonical=W.ZZXPrice?.current?.();
-    const spot=Number(canonical?.price_usd??canonical?.priceUsd);
+    const spot=W.ZZXWidgetBitcoinMath.finite(canonical?.price_usd??canonical?.priceUsd);
     if(!(Number.isFinite(spot)&&spot>0))return model;
 
     const deltaUSD=model.theoretical-spot;
@@ -37,7 +37,7 @@
       totalDeltaPct,
       invTotalDeltaPct:-totalDeltaPct,
       multiple:spot>0?model.adjusted/spot:NaN,
-      marketSource:`${canonical?.label||"BitAvg"} · canonical site price`
+      marketSource:`${model.marketSource} · spot: ${canonical?.label||"BitAvg"}`
     };
   }
 
@@ -58,24 +58,25 @@
     };
   }
 
-  async function load(){
+  async function load(force=false,core){
     let raw;
 
     try{
       raw=await W.ZZXTheMarketBTCCreatedFetch.json(
-        W.ZZXTheMarketBTCCreatedSources.appraisal
+        W.ZZXTheMarketBTCCreatedSources.appraisal,force
       );
 
-      W.ZZXTheMarketBTCCreatedFetch.save(raw);
-
       const model=applyCanonicalSpot(W.ZZXTheMarketBTCCreatedModel.normalize(raw));
-      const height=await liveHeight();
+      W.ZZXTheMarketBTCCreatedFetch.save(raw);
+      const height=await liveHeight(force,core);
+      const stamp=Date.parse(model.updatedAt), age=Date.now()-stamp;
+      const stale=!Number.isFinite(stamp)||age>900000||age< -300000;
 
       return {
         model:refreshNetwork(model,height),
         source:W.ZZXTheMarketBTCCreatedSources.appraisal,
         transport:"local-live",
-        stale:false
+        stale
       };
     }catch(error){
       const cached=W.ZZXTheMarketBTCCreatedFetch.load();
@@ -86,7 +87,7 @@
         cached.value
       ));
 
-      const height=await liveHeight();
+      const height=await liveHeight(force,core);
 
       return {
         model:refreshNetwork(model,height),
@@ -100,7 +101,7 @@
   }
 
   W.ZZXTheMarketBTCCreatedProvider=Object.freeze({
-    __version:5,
+    __version:6,
     load,
     applyCanonicalSpot
   });
