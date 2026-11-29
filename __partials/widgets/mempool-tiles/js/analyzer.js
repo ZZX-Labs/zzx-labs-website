@@ -3,11 +3,12 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXMempoolTilesAnalyzer?.__version>=1)return;
+  if(W.ZZXMempoolTilesAnalyzer?.__version>=2)return;
 
   const SATS=100_000_000;
 
   function finite(value){
+    if(value==null||typeof value==="boolean"||(typeof value==="string"&&!value.trim()))return NaN;
     const n=Number(value);
     return Number.isFinite(n)?n:NaN;
   }
@@ -136,7 +137,7 @@
     tipHeight=NaN,
     priceUsd=NaN
   }={}){
-    const vsize=finite(tx?.vsize);
+    const vsize=finite(tx?.vsize??(finite(tx?.weight)>0?Math.ceil(Number(tx.weight)/4):NaN));
     const size=finite(tx?.size);
     const weight=finite(tx?.weight);
     const feeSats=finite(tx?.fee);
@@ -191,7 +192,7 @@
   }
 
   W.ZZXMempoolTilesAnalyzer=Object.freeze({
-    __version:1,
+    __version:2,
     total,
     scriptTypes,
     rbf,
