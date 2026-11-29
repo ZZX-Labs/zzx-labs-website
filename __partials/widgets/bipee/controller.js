@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {ROOT,MAX_ARCHIVE,normalizeArchive,normalizeIndex,normalizePRs,fetchJSON,loadBlob,sourceLink,relationNumbers} from './engines/data.js';
 const SOURCES=['Bipee archive','Official BIPs index','Open PRs (first 100)','Imported archive'];
 const VIEWS=['Overview','Authorship','Classification','Relationships','Document','Provenance'];
