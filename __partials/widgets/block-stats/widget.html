@@ -3,7 +3,7 @@
   <div class="block-stats__header">
     <div>
       <div class="btc-card__title">Recent Block Stats</div>
-      <div class="block-stats__eyebrow">mempool.space · tip + rolling block telemetry</div>
+      <div class="block-stats__eyebrow">Bitcoin · provider-attributed header timestamps</div>
     </div>
     <span class="btc-card__status" data-block-stats-status data-status="offline" aria-live="polite">loading</span>
   </div>
@@ -16,7 +16,7 @@
     </div>
 
     <div class="block-stats__hero-side">
-      <span>block age</span>
+      <span>header age</span>
       <strong data-block-stats-age>—</strong>
       <small data-block-stats-pool>pool —</small>
     </div>
@@ -52,17 +52,17 @@
 
   <div class="block-stats__metrics block-stats__metrics--cadence">
     <div>
-      <span>6-block mean</span>
+      <span>6-interval mean</span>
       <strong data-block-stats-mean6>—</strong>
       <small data-block-stats-mean6-delta>—</small>
     </div>
     <div>
-      <span>12-block mean</span>
+      <span>12-interval mean</span>
       <strong data-block-stats-mean12>—</strong>
       <small data-block-stats-mean12-delta>—</small>
     </div>
     <div>
-      <span>12-block median</span>
+      <span>12-interval median</span>
       <strong data-block-stats-median12>—</strong>
       <small data-block-stats-dispersion>—</small>
     </div>
@@ -101,6 +101,13 @@
     </div>
   </div>
 
+  <div class="block-stats__hardware" aria-label="Block statistics controls">
+    <label class="block-stats__dial"><span>Window</span><span class="block-stats__face"><input type="range" min="0" max="2" value="1" step="1" data-bs-knob="window" aria-label="Window"><i></i></span><output data-bs-oled="window">—</output></label>
+    <label class="block-stats__dial"><span>Fee units</span><span class="block-stats__face"><input type="range" min="0" max="1" value="0" step="1" data-bs-knob="units" aria-label="Fee units"><i></i></span><output data-bs-oled="units">—</output></label>
+    <label class="block-stats__dial"><span>Block</span><span class="block-stats__face"><input type="range" min="0" max="24" value="0" step="1" data-bs-knob="record" aria-label="Block"><i></i></span><output data-bs-oled="record">—</output></label>
+    <label class="block-stats__follow"><input type="checkbox" data-bs-follow checked> Follow tip</label>
+  </div>
+  <small class="block-stats__notice" data-bs-notice role="status"></small>
   <div class="block-stats__section-head block-stats__section-head--table">
     <div>
       <span>Recent blocks</span>
@@ -114,7 +121,7 @@
       <thead>
         <tr>
           <th>Height</th>
-          <th>Interval</th>
+          <th>Header Δ</th>
           <th>TX</th>
           <th>Weight</th>
           <th>Fees</th>
@@ -139,17 +146,18 @@
 
     <div class="block-stats__inspector-grid">
       <div><span>timestamp</span><strong data-block-inspect-time>—</strong></div>
-      <div><span>interval</span><strong data-block-inspect-interval>—</strong></div>
+      <div><span>header delta</span><strong data-block-inspect-interval>—</strong></div>
       <div><span>transactions</span><strong data-block-inspect-tx>—</strong></div>
       <div><span>size</span><strong data-block-inspect-size>—</strong></div>
       <div><span>weight</span><strong data-block-inspect-weight>—</strong></div>
       <div><span>virtual size</span><strong data-block-inspect-vsize>—</strong></div>
       <div><span>total fees</span><strong data-block-inspect-fees>—</strong></div>
-      <div><span>reward</span><strong data-block-inspect-reward>—</strong></div>
-      <div><span>subsidy</span><strong data-block-inspect-subsidy>—</strong></div>
+      <div><span>reported reward</span><strong data-block-inspect-reward>—</strong></div>
+      <div><span>scheduled subsidy</span><strong data-block-inspect-subsidy>—</strong></div>
+      <div><span>maximum reward</span><strong data-block-inspect-limit>—</strong></div>
       <div><span>fee share</span><strong data-block-inspect-fee-share>—</strong></div>
       <div><span>avg fee rate</span><strong data-block-inspect-rate>—</strong></div>
-      <div><span>avg fee / tx</span><strong data-block-inspect-avg-fee>—</strong></div>
+      <div><span>avg fee / non-coinbase tx</span><strong data-block-inspect-avg-fee>—</strong></div>
       <div><span>difficulty</span><strong data-block-inspect-difficulty>—</strong></div>
       <div><span>pool</span><strong data-block-inspect-pool>—</strong></div>
       <div><span>version</span><strong data-block-inspect-version>—</strong></div>
@@ -165,6 +173,6 @@
 
   <div class="block-stats__footer">
     <span data-block-stats-meta>configured mempool API</span>
-    <button class="zzx-widgets__btn" type="button" data-block-stats-refresh>Refresh</button>
+    <div class="block-stats__actions"><button class="zzx-widgets__btn" type="button" data-bs-export>Export JSON</button> <button class="zzx-widgets__btn" type="button" data-block-stats-refresh>Refresh</button></div>
   </div>
 </div>
