@@ -1,17 +1,12 @@
 <!-- __partials/widgets/themarketbtccreated/widget.html -->
-<div class="btc-card themarketbtccreated">
+<div class="btc-card themarketbtccreated zzx-module">
   <div class="themarketbtccreated__header">
     <div>
       <div class="btc-card__title">TheMarketBTCCreated</div>
       <div class="themarketbtccreated__eyebrow">market-created BTC appraisal · DeadOPop adjusted</div>
     </div>
 
-    <span
-      class="btc-card__status"
-      data-tmbtc-status
-      data-status="offline"
-      aria-live="polite"
-    >loading</span>
+    <span class="btc-card__status" data-tmbtc-status data-status="offline" aria-live="polite" role="status">loading</span>
   </div>
 
   <div class="themarketbtccreated__hero">
@@ -21,15 +16,21 @@
   </div>
 
   <div class="themarketbtccreated__metrics">
-    <div><span>appraised BTC</span><strong data-tmbtc-total>—</strong></div>
-    <div><span>spot BTC</span><strong data-tmbtc-actual>—</strong></div>
-    <div><span>total delta</span><strong data-tmbtc-totaldelta>—</strong></div>
-    <div><span>BTC capture</span><strong data-tmbtc-capture>—</strong></div>
+    <div>
+<span>appraised BTC</span><strong data-tmbtc-total>—</strong>
+</div>
+    <div>
+<span>spot BTC</span><strong data-tmbtc-actual>—</strong>
+</div>
+    <div>
+<span>total delta</span><strong data-tmbtc-totaldelta>—</strong>
+</div>
+    <div>
+<span>BTC capture</span><strong data-tmbtc-capture>—</strong>
+</div>
   </div>
 
-  <div class="themarketbtccreated__section">
-    <div class="themarketbtccreated__section-title">Market Inputs</div>
-
+  <details class="zzx-module__details"><summary>Market Inputs</summary><div class="themarketbtccreated__section">
     <div class="themarketbtccreated__grid">
       <div class="themarketbtccreated__row">
         <span>Snapshot Time</span>
@@ -62,9 +63,7 @@
     </div>
   </div>
 
-  <div class="themarketbtccreated__section">
-    <div class="themarketbtccreated__section-title">Appraisal</div>
-
+  </details><details class="zzx-module__details"><summary>Appraisal</summary><div class="themarketbtccreated__section">
     <div class="themarketbtccreated__grid">
       <div class="themarketbtccreated__row">
         <span>TheMarketBTCCreated Price</span>
@@ -105,9 +104,7 @@
     </div>
   </div>
 
-  <div class="themarketbtccreated__section">
-    <div class="themarketbtccreated__section-title">Bitcoin Supply</div>
-
+  </details><details class="zzx-module__details"><summary>Bitcoin Supply</summary><div class="themarketbtccreated__section">
     <div class="themarketbtccreated__grid">
       <div class="themarketbtccreated__row">
         <span>BTC Circulating</span>
@@ -118,15 +115,15 @@
         <strong data-tmbtc-remaining>—</strong>
       </div>
       <div class="themarketbtccreated__row">
-        <span>Est. Mined This Year</span>
+        <span>annualized at current subsidy (estimate)</span>
         <strong data-tmbtc-yearmine>—</strong>
       </div>
       <div class="themarketbtccreated__row">
-        <span>Current Reward</span>
+        <span>current subsidy (fees excluded)</span>
         <strong data-tmbtc-reward>—</strong>
       </div>
       <div class="themarketbtccreated__row">
-        <span>Next Reward</span>
+        <span>next subsidy (fees excluded)</span>
         <strong data-tmbtc-nextreward>—</strong>
       </div>
       <div class="themarketbtccreated__row">
@@ -140,7 +137,7 @@
     </div>
   </div>
 
-  <div class="themarketbtccreated__formulae">
+  </details><div class="themarketbtccreated__formulae">
     <div>
       <span>baseline</span>
       <code>global market cap / circulating BTC</code>
@@ -151,17 +148,19 @@
     </div>
   </div>
 
-  <div class="themarketbtccreated__footer">
+  <details class="zzx-module__settings"><summary>Readout settings</summary><label><input type="checkbox" role="switch" data-zzx-auto checked>Automatic updates</label><label>Refresh interval <select data-zzx-refresh-ms><option value="5000" selected>5 seconds</option>
+<option value="15000">15 seconds</option>
+<option value="30000">30 seconds</option>
+<option value="60000">1 minute</option>
+<option value="120000">2 minutes</option></select></label></details><div class="themarketbtccreated__footer">
     <div>
       <span data-tmbtc-source>—</span>
       <span data-tmbtc-meta>appraisal/accounting model · not a spot-price prediction</span>
     </div>
 
-    <button
-      type="button"
-      class="zzx-widgets__btn"
-      data-tmbtc-refresh
-      aria-label="Refresh TheMarketBTCCreated"
-    >Refresh</button>
+    <button type="button" class="zzx-widgets__btn" data-tmbtc-refresh aria-label="Refresh TheMarketBTCCreated">Refresh</button>
   </div>
+<p class="zzx-module__note">Appraisal uses the dated market snapshot and optional canonical spot. Network issuance uses the latest available height. Halving dates are 10-minute-target estimates.</p>
 </div>
+
+
