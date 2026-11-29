@@ -639,6 +639,8 @@
       if(this._destroyed)return;
 
       const ctx=this.ctx;
+      const style=W.getComputedStyle(this.canvas);
+      const token=(key,fallback)=>style.getPropertyValue('--zzx-'+key).trim()||fallback;
       const width=this.width||800;
       const height=this.height||360;
       ctx.clearRect(0,0,width,height);
@@ -646,7 +648,7 @@
       const visible=this.visible();
 
       if(!visible.length){
-        ctx.fillStyle="#777";
+        ctx.fillStyle=token("muted","#777");
         ctx.font='12px "IBM Plex Mono", monospace';
         ctx.fillText("history unavailable",12,22);
         return;
@@ -722,7 +724,7 @@
         ctx.moveTo(pad.l,y);
         ctx.lineTo(width-pad.r,y);
         ctx.stroke();
-        ctx.fillStyle="#6f7464";
+        ctx.fillStyle=token("muted","#6f7464");
         ctx.fillText(nice(value),4,y+3);
       }
 
@@ -739,7 +741,7 @@
         ctx.stroke();
         const label=formatTime(point.t);
         const textWidth=ctx.measureText(label).width;
-        ctx.fillStyle="#6f7464";
+        ctx.fillStyle=token("muted","#6f7464");
         ctx.fillText(
           label,
           clamp(x-textWidth/2,pad.l,width-pad.r-textWidth),
@@ -747,8 +749,8 @@
         );
       }
 
-      const primaryStroke=recipe.stroke||"#c0d674";
-      const accent=recipe.accent||"#e6a42b";
+      const primaryStroke=recipe.stroke && recipe.stroke!=="#c0d674" ? recipe.stroke : token("accent","#c0d674");
+      const accent=recipe.accent && recipe.accent!=="#e6a42b" ? recipe.accent : token("accent-alt","#e6a42b");
 
       const linePath=(series,stroke=primaryStroke,widthPx=1.5,dash=[])=>{
         ctx.beginPath();
@@ -875,7 +877,7 @@
 
           const x=xFor(index);
           const positiveCandle=close>=open;
-          ctx.strokeStyle=positiveCandle?primaryStroke:"#d67474";
+          ctx.strokeStyle=positiveCandle?primaryStroke:token("down","#d67474");
           ctx.fillStyle=positiveCandle
             ? "rgba(192,214,116,.58)"
             : "rgba(214,116,116,.58)";
@@ -939,7 +941,7 @@
         ctx.setLineDash([]);
 
         if(line.label){
-          ctx.fillStyle=line.stroke||"#e6a42b";
+          ctx.fillStyle=line.stroke||accent;
           const label=String(line.label);
           const tw=ctx.measureText(label).width;
           ctx.fillText(label,width-pad.r-tw-2,Math.max(pad.t+10,y-3));
