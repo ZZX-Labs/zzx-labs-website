@@ -3,63 +3,11 @@
   "use strict";
 
   const W = window;
-  if (W.ZZXMiningRewardsFetch?.__version >= 3) return;
+  if (W.ZZXMiningRewardsFetch?.__version >= 4) return;
 
-  const AO_RAW = "https://api.allorigins.win/raw?url=";
-
-  function finite(v) {
-    const n = Number(v);
-    return Number.isFinite(n) ? n : NaN;
-  }
-
-  function isExternal(url) {
-    return /^https?:\/\//i.test(String(url || ""));
-  }
-
-  async function rawJSON(url, allowProxy=true) {
-    const external = isExternal(url);
-
-    async function direct(target) {
-      if (W.ZZXAPI?.jsonStrict) {
-        return await W.ZZXAPI.jsonStrict(target,{
-          cacheBust:!external,
-          timeoutMs:10000,
-          retries:1
-        });
-      }
-
-      if (W.ZZXAPI?.fetchRaw) {
-        const r = await W.ZZXAPI.fetchRaw(target,{
-          cacheBust:!external,
-          cache:"no-store",
-          credentials:external ? "omit" : "same-origin",
-          timeoutMs:10000,
-          retries:1,
-          retryDelayMs:450
-        });
-        return await r.json();
-      }
-
-      const r = await fetch(target,{
-        cache:"no-store",
-        credentials:external ? "omit" : "same-origin"
-      });
-
-      if (!r.ok) {
-        const error = new Error(`HTTP ${r.status} ${target}`);
-        error.status = r.status;
-        throw error;
-      }
-
-      return await r.json();
-    }
-
-    try {
-      return await direct(url);
-    } catch (error) {
-      if (!external || !allowProxy || Number(error?.status) >= 400) throw error;
-      return await direct(AO_RAW + encodeURIComponent(url));
-    }
+  const finite=value=>W.ZZXWidgetBitcoinMath.finite(value);
+  async function rawJSON(url,allowProxy=true,force=false){
+    return W.ZZXWidgetSessionV1.request(url,"json",{force,ttl:5000,timeoutMs:10000,allowProxy});
   }
 
   function poolName(item) {
@@ -84,7 +32,7 @@
       item?.totalBtc ??
       item?.total_reward_btc
     );
-    if (Number.isFinite(direct)) return {btc:direct, mode:"reported"};
+    if (direct>=0) return {btc:direct, mode:"reported"};
 
     const sats = finite(
       item?.sats ??
@@ -94,7 +42,7 @@
       item?.total_reward ??
       item?.totalReward
     );
-    if (Number.isFinite(sats)) return {btc:sats/1e8, mode:"reported"};
+    if (Number.isSafeInteger(sats)&&sats>=0) return {btc:sats/1e8, mode:"reported"};
 
     const subSats = finite(
       item?.subsidySats ??
@@ -109,13 +57,13 @@
       item?.totalFees
     );
 
-    if (Number.isFinite(subSats) || Number.isFinite(feeSats)) {
+    if (subSats>=0) {
       return {
         btc:(
           (Number.isFinite(subSats) ? subSats : 0) +
-          (Number.isFinite(feeSats) ? feeSats : 0)
+          (feeSats>=0 ? feeSats : 0)
         )/1e8,
-        mode:"reported"
+        mode:feeSats>=0?"reported":"subsidy-only reported"
       };
     }
 
@@ -155,15 +103,15 @@
         btc:reward.btc,
         mode:reward.mode
       };
-    }).filter(row => Number.isFinite(row.blocks) && row.blocks >= 0);
+    }).filter(row => Number.isSafeInteger(row.blocks) && row.blocks >= 0);
   }
 
-  async function fetchPools(candidates) {
+  async function fetchPools(candidates,force=false) {
     let lastError=null;
 
     for (const url of candidates || []) {
       try {
-        const payload = await rawJSON(url,true);
+        const payload = await rawJSON(url,true,force);
         const rows = normalizePools(payload);
         if (rows.length) return {rows,source:url};
       } catch (error) {
@@ -174,14 +122,14 @@
     throw lastError || new Error("no usable mining-pool source");
   }
 
-  async function fetchPrice(url) {
+  async function fetchPrice(url,force=false) {
     const canonical=W.ZZXPrice?.current?.();
     const selected=finite(canonical?.price_usd??canonical?.priceUsd);
     if(Number.isFinite(selected)&&selected>0){
       return {price:selected,source:String(canonical?.label||"BitAvg")};
     }
 
-    const data = await rawJSON(url,false);
+    const data = await rawJSON(url,false,force);
 
     const price = finite(
       data?.price_usd ??
@@ -200,9 +148,9 @@
     };
   }
 
-  async function fetchFeeSummary(url) {
+  async function fetchFeeSummary(url,force=false) {
     try {
-      const data = await rawJSON(url,true);
+      const data = await rawJSON(url,true,force);
 
       const direct = finite(
         data?.avgFeesPerBlockSats ??
@@ -218,6 +166,7 @@
         const values = data
           .map(row=>finite(
             row?.avgFees ??
+            row?.avgFee ??
             row?.fees ??
             row?.totalFees ??
             row?.feesSats
@@ -237,7 +186,7 @@
   }
 
   W.ZZXMiningRewardsFetch = Object.freeze({
-    __version:3,
+    __version:4,
     rawJSON,
     normalizePools,
     fetchPools,
