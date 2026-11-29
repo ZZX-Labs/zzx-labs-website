@@ -15,7 +15,7 @@
   function timestampMs(value){
     const n=finite(value);
     if(!Number.isFinite(n)||n<=0)return NaN;
-    return n<2e12?n*1000:n;
+    return n<1e11?n*1000:n;
   }
 
   function toEH(value){
