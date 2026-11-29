@@ -3,54 +3,14 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXTheMarketBTCCreatedFetch?.__version>=4)return;
+  if(W.ZZXTheMarketBTCCreatedFetch?.__version>=5)return;
 
   function url(path){
     return W.ZZXAPI?.url?W.ZZXAPI.url(path):path;
   }
 
-  async function json(path){
-    const target=url(path);
-
-    if(W.ZZXAPI?.jsonStrict){
-      return await W.ZZXAPI.jsonStrict(target,{
-        cacheBust:true,
-        timeoutMs:W.ZZXTheMarketBTCCreatedSources.timeoutMs,
-        retries:1
-      });
-    }
-
-    if(W.ZZXAPI?.fetchRaw){
-      const r=await W.ZZXAPI.fetchRaw(target,{
-        cacheBust:true,
-        cache:"no-store",
-        credentials:"same-origin",
-        timeoutMs:W.ZZXTheMarketBTCCreatedSources.timeoutMs,
-        retries:1,
-        retryDelayMs:450
-      });
-      return await r.json();
-    }
-
-    const ctl=new AbortController();
-    const timer=W.setTimeout(
-      ()=>ctl.abort(),
-      W.ZZXTheMarketBTCCreatedSources.timeoutMs
-    );
-
-    try{
-      const r=await fetch(target,{
-        cache:"no-store",
-        credentials:"same-origin",
-        signal:ctl.signal,
-        headers:{accept:"application/json"}
-      });
-
-      if(!r.ok)throw new Error(`HTTP ${r.status} ${target}`);
-      return await r.json();
-    }finally{
-      W.clearTimeout(timer);
-    }
+  async function json(path,force=false){
+    return W.ZZXWidgetSessionV1.request(path,"json",{force,timeoutMs:W.ZZXTheMarketBTCCreatedSources.timeoutMs});
   }
 
   function save(value){
@@ -76,7 +36,7 @@
       if(!parsed?.value)return null;
 
       const age=Date.now()-Number(parsed.at||0);
-      if(age>W.ZZXTheMarketBTCCreatedSources.cacheMaxAgeMs)return null;
+      if(!Number.isFinite(Number(parsed.at))||age<0||age>W.ZZXTheMarketBTCCreatedSources.cacheMaxAgeMs)return null;
 
       return {
         value:parsed.value,
@@ -88,7 +48,7 @@
   }
 
   W.ZZXTheMarketBTCCreatedFetch=Object.freeze({
-    __version:4,
+    __version:5,
     json,
     save,
     load
