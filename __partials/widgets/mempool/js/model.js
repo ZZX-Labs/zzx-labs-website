@@ -3,7 +3,7 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXMempoolModel?.__version>=5)return;
+  if(W.ZZXMempoolModel?.__version>=6)return;
 
   const BLOCK_VBYTES=1_000_000;
 
@@ -244,7 +244,7 @@
   }
 
   W.ZZXMempoolModel=Object.freeze({
-    __version:5,
+    __version:6,
     BLOCK_VBYTES,
     histogram,
     weightedMedianRate,
