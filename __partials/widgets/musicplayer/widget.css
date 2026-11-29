@@ -1,8 +1,11 @@
-@import url('../../../music/music-player.zzx-skin.css');
 /* Widget chrome only. All player geometry, controls, states and colors are
    owned by the canonical music skin; no competing compact stylesheet. */
-.zzx-music-hud {width:100%;min-width:0;box-sizing:border-box;background:#171717;border-color:#383838;}
+.zzx-music-hud {width:100%;min-width:0;box-sizing:border-box;background:var(--zzx-bg, #171717);border-color:var(--zzx-border-strong, #383838);}
 .zzx-music-hud .zzx-music-head {display:flex;justify-content:flex-end;align-items:center;margin:.4rem 0 0;}
 .zzx-music-hud .zzx-music-head a {color:var(--zzx-accent-alt,#e6a42b);font-family:var(--zzx-font-mono,"IBMPlexMono",monospace);font-size:.72rem;}
-.zzx-music-hud :is([data-mp-boot],[data-mp-status]) {font-size:.75rem;margin:.35rem 0 0;color:var(--zzx-accent,#c0d674);}
+.zzx-music-hud:is([data-mp-boot],[data-mp-status]) {font-size:.75rem;margin:.35rem 0 0;color:var(--zzx-accent,#c0d674);}
 .zzx-music-hud [hidden] {display:none!important;}
+
+.zzx-music-hud:is(select,input[type=url]){width:100%;min-width:0;background:var(--zzx-bg-deep,#080808);color:var(--zzx-accent,#c0d674);border:1px solid var(--zzx-border,#414141);border-radius:4px;padding:.5rem;font:inherit;}
+.zzx-music-hud form{display:flex;flex-wrap:wrap;gap:.35rem;}
+.zzx-music-hud form input{flex:1 1 12rem;}
