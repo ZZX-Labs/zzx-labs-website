@@ -1,6 +1,6 @@
 import local,{bytes,text,hex,unhex,b64,unb64,LIMIT} from './engines/local.js';
 import {validateArgs,validateRecipe} from './engines/registry.js';
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 export function mountChef(root,base){
  const q=k=>root.querySelector('[data-cc="'+k+'"]'), el=(tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;};
  let catalog=local.operations,presets=local.presets,engineName=local.name,engineMode='local',category=0,operation=0,param=0,args=[],steps=[],edit=-1,result=null,worker=null,job=0,busy=false,timer;
