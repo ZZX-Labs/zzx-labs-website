@@ -10,12 +10,12 @@
   W.__ZZX_MEMPOOL_TILES_WIDGET_V16__=true;
 
   const MODULES=[
-    ["ZZXMempoolTilesSources","js/sources.js",4],
-    ["ZZXMempoolTilesFetch","js/fetch.js",2],
-    ["ZZXMempoolTilesProvider","js/provider.js",3],
-    ["ZZXMempoolTilesLive","js/live.js",3],
+    ["ZZXMempoolTilesSources","js/sources.js",5],
+    ["ZZXMempoolTilesFetch","js/fetch.js",3],
+    ["ZZXMempoolTilesProvider","js/provider.js",4],
+    ["ZZXMempoolTilesLive","js/live.js",4],
     ["ZZXMempoolTilesAnalyzer","js/analyzer.js",1],
-    ["ZZXMempoolTilesModel","js/model.js",2],
+    ["ZZXMempoolTilesModel","js/model.js",3],
     ["ZZXMempoolTilesScaler","js/scaler.js",2],
     ["ZZXMempoolTilesSorter","js/sorter.js",1],
         ["ZZXMempoolTilesLayout","js/layout.js",3],
@@ -191,6 +191,8 @@
   async function mount(root,mountedCore=null){
     if(!root||root.__mempoolTilesMounted)return;
     root.__mempoolTilesMounted=true;
+    const events=new AbortController();
+    const listen=(target,name,fn)=>target?.addEventListener(name,fn,{signal:events.signal});
 
     const runtimeCore=mountedCore||core();
     const canvas=root.querySelector("[data-mt-canvas]");
@@ -533,16 +535,12 @@
         if(destroyed||selectedTxid!==txid)return;
 
         const body=root.querySelector("[data-mt-kv-grid]");
-        body.innerHTML=`
-          <div class="mt-kv">
-            <dt>Status</dt>
-            <dd>${String(error?.message||error)}</dd>
-          </div>
-        `;
+        if(body)body.textContent="Transaction inspection failed: "+String(error?.message||error);
       }
     }
 
     async function hydrate(){
+      if(root.__zzxPublicPaused||model?.cfg?.disableAutoHydrate)return;
       if(destroyed||!model)return;
 
       const cfg=
@@ -753,6 +751,7 @@
     }
 
     async function ensureSharedFallback(){
+      if(W.ZZXMempoolPublic)return;
       if(Number(W.ZZXMempoolVisuals?.__version||0)<1){
         try{
           const raw="/__partials/widgets/_shared/zzx-mempool-visuals.js";
@@ -820,6 +819,7 @@
     }
 
     async function refresh(force=false){
+      if(destroyed||root.__zzxPublicPaused||!root.isConnected)return;
       aborter?.abort();
       aborter=new AbortController();
 
@@ -870,7 +870,7 @@
         }else{
           setConnectionState("reconnecting",message);
           summary.textContent="Connecting to projected next-block feed…";
-          sub.textContent="REST unavailable; WebSocket/shared fallback still active";
+          sub.textContent="REST unavailable; last received transaction field retained";
         }
       }
     }
@@ -894,7 +894,7 @@
       });
     });
 
-    root.querySelector("[data-mt-sort]")?.addEventListener("change",event=>{
+    listen(root.querySelector("[data-mt-sort]"),"change",event=>{
       sortMode=event.target.value;
 
       if(sortMode==="shuffle"){
@@ -906,7 +906,7 @@
       layoutNow(true);
     });
 
-    canvas.addEventListener("pointermove",event=>{
+    listen(canvas,"pointermove",event=>{
       const tile=pointerTile(event);
       const next=tile?.txid||"";
 
@@ -919,7 +919,7 @@
       }
     });
 
-    canvas.addEventListener("pointerleave",()=>{
+    listen(canvas,"pointerleave",()=>{
       if(tooltip)tooltip.hidden=true;
       if(!hoverTxid)return;
       hoverTxid="";
@@ -927,7 +927,7 @@
       redraw();
     });
 
-    canvas.addEventListener("click",event=>{
+    listen(canvas,"click",event=>{
       const tile=pointerTile(event);
       if(tile?.txid)inspect(tile.txid);
     });
@@ -960,7 +960,7 @@
       redraw();
     });
 
-    root.querySelector("[data-mt-refresh]")?.addEventListener("click",async()=>{
+    listen(root.querySelector("[data-mt-refresh]"),"click",async()=>{
       live?.stop();
       live=null;
       liveSnapshot=null;
@@ -971,7 +971,7 @@
       await refresh(true);
     });
 
-    root.querySelector("[data-mt-inspector-close]")?.addEventListener("click",()=>{
+    listen(root.querySelector("[data-mt-inspector-close]"),"click",()=>{
       selectedTxid="";
       W.ZZXMempoolTilesInspector.clear(root);
       redraw();
@@ -995,7 +995,7 @@
     );
 
     root.__mempoolTilesDestroy=()=>{
-      destroyed=true;
+      if(destroyed)return;destroyed=true;events.abort();root.__mempoolTilesMounted=false;
       W.clearInterval(interval);
       W.clearTimeout(hydrateTimer);
       animationCancel?.();
@@ -1004,10 +1004,28 @@
       sharedUnsubscribe?.();
       resize.disconnect();
     };
+    W.ZZXMempoolPublic.guard(root,{pause(){live?.stop();W.clearTimeout(hydrateTimer);animationCancel?.();},resume(){live?.start();if(layout)redraw();},destroy(){root.__mempoolTilesDestroy?.();}});
+  }
+
+
+  async function ensurePublic(core){
+    if(window.ZZXMempoolPublic?.__version>=1)return;
+    if(!window.__zzxMempoolPublicLoading){
+      const raw="/__partials/widgets/_shared/zzx-mempool-public-v1.js",url=window.ZZXAPI?.url?window.ZZXAPI.url(raw):raw;
+      const task=new Promise((resolve,reject)=>{const s=document.createElement("script");let timer;
+        function done(error){clearTimeout(timer);s.onload=s.onerror=null;if(error){s.remove();reject(error);}else resolve();}
+        s.src=url;s.async=true;s.onload=()=>done(window.ZZXMempoolPublic?null:new Error("Public mempool transport did not initialize"));
+        s.onerror=()=>done(new Error("Install the shared public-mempool support files"));timer=setTimeout(()=>done(new Error("Public mempool transport loading timed out")),12000);
+        (document.head||document.documentElement).appendChild(s);
+      });window.__zzxMempoolPublicLoading=task;task.catch(()=>{if(window.__zzxMempoolPublicLoading===task)window.__zzxMempoolPublicLoading=null;});
+    }
+    await window.__zzxMempoolPublicLoading;
   }
 
   async function bootRoot(root,mountedCore){
+    await ensurePublic(mountedCore);
     try{
+      root.__zzxPublicGuard?.destroy();root.__mempoolTilesDestroy?.();
       await dependencies();
       await mount(root,mountedCore);
     }catch(error){
