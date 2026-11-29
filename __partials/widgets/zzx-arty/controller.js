@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {normalize,loadCatalog,LIMIT,VIEWS,STATES,sharedReferences} from './engines/data.js';
 export function mountArty(root,base){
  const site=new URL('../../../',base),q=k=>root.querySelector(`[data-arty="${k}"]`),txt=(k,v)=>{q(k).textContent=String(v??'—');},listen=new AbortController(),on=(e,t,f)=>e.addEventListener(t,f,{signal:listen.signal});
