@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const site = new URL('../../../', document.currentScript.src);
+  const fallbackURL = new URL('__partials/widgets/musicplayer/player.js',site).href;
   const engineURL = new URL('music/script.js', site).href;
   window.ZZXWidgetsCore.onMount('musicplayer', async root => {
     const player = root.querySelector('[data-mp-hud]');
@@ -21,8 +22,14 @@
       player.dataset.adapterMounted = 'loading';
       if (status) { status.hidden = false; status.textContent = 'Loading music library…'; }
       try {
-        const { mountMusicPlayer } = await import(engineURL);
-        await mountMusicPlayer(player);
+        let engine;
+        try {
+          engine = await import(engineURL);
+          const skin = new URL('music/music-player.zzx-skin.css',site).href;
+          if (!await window.ZZXWidgetsCore.ensureCSSOnce('music-player-canonical-skin',skin)) engine = await import(fallbackURL);
+        } catch (_) { engine = await import(fallbackURL); }
+        if (typeof engine.mountMusicPlayer !== 'function') engine = await import(fallbackURL);
+        await engine.mountMusicPlayer(player);
         player.dataset.adapterMounted = '1';
         if (status) status.hidden = true; // canonical engine displays live source status
       } catch (error) {
