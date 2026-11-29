@@ -19,7 +19,7 @@
 
     const n=finite(value);
     if(Number.isFinite(n)){
-      return n>0&&n<2e12?n*1000:n;
+      return n>0&&n<1e11?n*1000:n;
     }
 
     const parsed=Date.parse(String(value));
@@ -218,7 +218,7 @@
     );
 
     if(!Number.isFinite(n)||n<=0)return NaN;
-    return Math.trunc(n<2e12?n:n/1000);
+    return Math.trunc(n<1e11?n:n/1000);
   }
 
   function finalize(rows,networkTotal){
