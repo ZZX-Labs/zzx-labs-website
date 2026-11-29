@@ -10,28 +10,15 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXMempoolTilesSources?.__version>=4)return;
+  if(W.ZZXMempoolTilesSources?.__version>=5)return;
 
   const normalize=value=>String(value||"").trim().replace(/\/+$/g,"");
   const join=(base,path)=>normalize(base)+"/"+String(path||"").replace(/^\/+/ ,"");
   const unique=rows=>[...new Set(rows.map(normalize).filter(Boolean))];
 
-  function configuredBases(core){
-    return unique([
-      core?.ctx?.api?.MEMPOOL,
-      core?.ctx?.api?.MEMPOOL_API,
-      W.ZZX?.api?.MEMPOOL,
-      W.ZZX?.api?.MEMPOOL_API,
-      W.ZZX?.API?.MEMPOOL,
-      W.ZZX?.API?.MEMPOOL_API,
-      "https://mempool.space/api"
-    ]);
-  }
+  function configuredBases(core){return ["https://mempool.space/api"];}
 
-  function apiBases(core){
-    const rows=configuredBases(core);
-    return rows.length?rows:["https://mempool.space/api"];
-  }
+  function apiBases(core){return ["https://mempool.space/api"];}
 
   function websocketUrl(base){
     const raw=normalize(base);
@@ -51,42 +38,16 @@
     }
   }
 
-  function websocketUrls(core){
-    const configured=[
-      core?.ctx?.api?.MEMPOOL_WS,
-      core?.ctx?.api?.MEMPOOL_WEBSOCKET,
-      W.ZZX?.api?.MEMPOOL_WS,
-      W.ZZX?.API?.MEMPOOL_WS
-    ].map(value=>String(value||"").trim()).filter(Boolean);
+  function websocketUrls(core){return ["wss://mempool.space/api/v1/ws"];}
 
-    return unique([
-      ...configured,
-      ...apiBases(core).map(websocketUrl),
-      "wss://mempool.space/api/v1/ws"
-    ]);
-  }
-
-  function fullFeedUrls(core){
-    // Full-feed endpoints are optional enrichment. Only explicitly configured
-    // endpoints are probed; never manufacture same-origin URLs that may 404 or
-    // stall the widget before the normal mempool REST path can run.
-    return unique([
-      core?.ctx?.api?.MEMPOOL_FULL,
-      core?.ctx?.api?.MEMPOOL_TXS,
-      core?.ctx?.api?.BITCOIN_MEMPOOL_VERBOSE,
-      W.ZZX?.api?.MEMPOOL_FULL,
-      W.ZZX?.api?.MEMPOOL_TXS,
-      W.ZZX?.API?.MEMPOOL_FULL,
-      W.ZZX?.API?.MEMPOOL_TXS
-    ]);
-  }
+  function fullFeedUrls(core){return [];}
 
   function configForBase(core,base){
     const normalized=normalize(base||apiBases(core)[0]||"https://mempool.space/api");
     return {
       apiBase:normalized,
       apiBases:apiBases(core),
-      refreshMs:10000,
+      refreshMs:30000,
       liveDebounceMs:180,
       liveReconnectMaxMs:30000,
       hydrateBatch:36,
@@ -95,7 +56,8 @@
       fallbackHydrateBatch:96,
       fallbackHydrateConcurrency:8,
       fallbackHydrateDelayMs:500,
-      maxHydratePerSession:6000,
+      maxHydratePerSession:0,
+      disableAutoHydrate:true,
       websocketUrls:websocketUrls(core),
       endpoints:{
         mempool:join(normalized,"mempool"),
@@ -109,9 +71,7 @@
         block:join(normalized,"block/{hash}")
       },
       fullFeedUrls:fullFeedUrls(core),
-      price:W.ZZXAPI?.url
-        ? W.ZZXAPI.url("/bitcoin/bpi/api/latest.json")
-        : "/bitcoin/bpi/api/latest.json"
+      price:"https://mempool.space/api/v1/prices"
     };
   }
 
@@ -120,7 +80,7 @@
   }
 
   W.ZZXMempoolTilesSources=Object.freeze({
-    __version:4,
+    __version:5,
     get,
     apiBases,
     configForBase,
@@ -131,219 +91,27 @@
 })();
 
 
-// __partials/widgets/mempool-tiles/js/fetch.js
-(function(){
-  "use strict";
-  const W=window;
-  if(W.ZZXMempoolTilesFetch?.__version>=2)return;
-
-  const cache=new Map();
-  const inflight=new Map();
-  const external=url=>/^https?:\/\//i.test(String(url||""));
-
-  async function raw(url,{signal,timeoutMs=12000,retries=1}={}){
-    if(W.ZZXAPI?.fetchRaw){
-      return await W.ZZXAPI.fetchRaw(url,{
-        cacheBust:!external(url),
-        cache:"no-store",
-        credentials:external(url)?"omit":"same-origin",
-        timeoutMs,
-        retries,
-        retryDelayMs:450,
-        signal
-      });
-    }
-
-    const controller=new AbortController();
-    const timer=W.setTimeout(()=>controller.abort(),timeoutMs);
-    const abort=()=>{try{controller.abort()}catch(_){}};
-    if(signal){
-      if(signal.aborted)abort();
-      else signal.addEventListener("abort",abort,{once:true});
-    }
-
-    try{
-      const response=await fetch(url,{
-        signal:controller.signal,
-        cache:"no-store",
-        credentials:external(url)?"omit":"same-origin"
-      });
-      if(!response.ok){
-        const error=new Error(`HTTP ${response.status} ${url}`);
-        error.status=response.status;
-        throw error;
-      }
-      return response;
-    }finally{
-      W.clearTimeout(timer);
-      if(signal)signal.removeEventListener("abort",abort);
-    }
-  }
-
-  async function request(url,{signal,ttlMs=0,timeoutMs=12000,retries=1,as="json",coalesce=true}={}){
-    const key=`${as}:${url}`;
-    const now=Date.now();
-    const cached=cache.get(key);
-    if(ttlMs>0&&cached&&now-cached.at<ttlMs)return cached.value;
-    if(coalesce&&inflight.has(key))return await inflight.get(key);
-
-    const task=(async()=>{
-      const response=await raw(url,{signal,timeoutMs,retries});
-      const value=as==="json"?await response.json():await response.text();
-      if(ttlMs>0)cache.set(key,{at:Date.now(),value});
-      return value;
-    })();
-
-    if(coalesce)inflight.set(key,task);
-    try{return await task}
-    finally{if(coalesce)inflight.delete(key)}
-  }
-
-  W.ZZXMempoolTilesFetch=Object.freeze({
-    __version:2,
-    raw,
-    json:(url,opts)=>request(url,{...(opts||{}),as:"json"}),
-    text:(url,opts)=>request(url,{...(opts||{}),as:"text"}),
-    clear:()=>{cache.clear();inflight.clear()}
-  });
+(function(){"use strict";const W=window;if(W.ZZXMempoolTilesFetch?.__version>=3)return;
+ async function json(url,opts={}){
+  const target=new URL(url,document.baseURI),local=target.origin===new URL(document.baseURI).origin&&target.pathname.includes("/__partials/widgets/");
+  const value=await(local?W.ZZXMempoolPublic.assetJSON(url):W.ZZXMempoolPublic.json(url,opts));
+  return value;}
+ async function text(url,opts={}){const value=await W.ZZXMempoolPublic.text(url,opts);return value;}
+ W.ZZXMempoolTilesFetch=Object.freeze({__version:3,json,text});
 })();
 
 
-// __partials/widgets/mempool-tiles/js/provider.js
-(function(){
-  "use strict";
-
-  const W=window;
-  if(W.ZZXMempoolTilesProvider?.__version>=3)return;
-
-  const F=()=>W.ZZXMempoolTilesFetch;
-  const S=()=>W.ZZXMempoolTilesSources;
-  const finite=value=>{const n=Number(value);return Number.isFinite(n)?n:NaN};
-
-  function marketPrice(){
-    const canonical=W.ZZXPrice?.current?.();
-    const selected=finite(canonical?.price_usd??canonical?.priceUsd);
-    if(Number.isFinite(selected)&&selected>0){
-      return {value:selected,source:String(canonical?.label||"BitAvg")};
-    }
-
-    const state=W.ZZXMarketState;
-    let snap=null;
-    try{snap=typeof state?.getSnapshot==="function"?state.getSnapshot():(state?.snapshot||state?.current||state)}
-    catch(_){snap=state}
-    for(const v of [snap?.effectivePriceUsd,snap?.effective_price_usd,state?.effectivePriceUsd,state?.effective_price_usd]){
-      const n=finite(v); if(n>0)return {value:n,source:"ZZX Market State"};
-    }
-    return null;
-  }
-
-  async function price(url){
-    const shared=marketPrice();
-    if(shared)return shared;
-    try{
-      const data=await F().json(url,{ttlMs:5000,timeoutMs:6000,retries:0});
-      const value=finite(data?.price_usd??data?.bpi_usd??data?.vwap_usd??data?.price);
-      return {value:value>0?value:NaN,source:data?.source||"ZZX Global BPI"};
-    }catch(_){return {value:NaN,source:"price unavailable"}}
-  }
-
-  async function optionalJSON(url,opts){try{return await F().json(url,opts)}catch(_){return null}}
-  async function optionalText(url,opts){try{return await F().text(url,opts)}catch(_){return null}}
-
-  async function explicitFullFeed(cfg,signal){
-    const inline=W.ZZXMempoolTilesFullFeed??W.ZZXMempoolFullFeed;
-    if(inline){
-      try{
-        const data=typeof inline==="function"?await inline():inline;
-        if(data&&typeof data==="object")return {data,source:"window.ZZXMempoolTilesFullFeed"};
-      }catch(_){}
-    }
-    for(const url of cfg.fullFeedUrls||[]){
-      try{
-        const data=await F().json(url,{signal,ttlMs:10000,timeoutMs:5000,retries:0});
-        if(data&&typeof data==="object")return {data,source:url};
-      }catch(_){}
-    }
-    return null;
-  }
-
-  function sharedFallback(core){
-    let snapshot=null;
-    try{snapshot=W.ZZXMempoolVisuals?.current?.()||W.ZZXMempoolVisualsLatest||null}
-    catch(_){snapshot=W.ZZXMempoolVisualsLatest||null}
-    if(!snapshot)return null;
-    const rows=(snapshot.items||[]).filter(item=>item?.kind==="tx"&&item?.txid).map(item=>({
-      txid:item.txid,id:item.txid,vsize:item.vbytes,vbytes:item.vbytes,fee:item.fee,value:item.value,
-      feeRate:item.feeRate,packageFeeRate:item.feeRate,firstSeen:item.firstSeenMs,
-      projectedBlockIndex:item.blockIndex,projectedRank:item.rank
-    }));
-    if(!rows.length&&!snapshot.summary&&!snapshot.candidateBlocks?.length)return null;
-    const cfg=S().get(core,snapshot.source||"");
-    return {
-      cfg,mempool:snapshot.summary||null,
-      blocks:Array.isArray(snapshot.candidateBlocks)?snapshot.candidateBlocks:[],
-      feeRecommendations:null,tipHeight:finite(snapshot.tipHeight),txids:rows.map(row=>row.txid),recent:rows,
-      fullFeed:null,fullFeedSource:"",priceUsd:finite(snapshot.priceUsd),
-      priceSource:String(snapshot.priceSource||"shared mempool visual state"),
-      source:String(snapshot.source||"ZZXMempoolVisuals"),sharedSnapshot:snapshot,
-      fetchedAt:finite(snapshot.fetchedAt)||Date.now()
-    };
-  }
-
-  async function loadBase(core,base,{signal,force=false}={}){
-    const cfg=S().get(core,base);
-    const ttl=force?0:5000;
-    const jobs=[
-      optionalJSON(cfg.endpoints.mempool,{signal,ttlMs:ttl}),
-      optionalJSON(cfg.endpoints.blocks,{signal,ttlMs:ttl}),
-      optionalJSON(cfg.endpoints.recommended,{signal,ttlMs:ttl}),
-      optionalText(cfg.endpoints.tipHeight,{signal,ttlMs:ttl}),
-      optionalJSON(cfg.endpoints.txids,{signal,ttlMs:force?0:10000}),
-      optionalJSON(cfg.endpoints.recent,{signal,ttlMs:ttl})
-    ];
-    const [mempool,blocks,recommended,tip,txids,recent]=await Promise.all(jobs);
-    const usable=(mempool&&typeof mempool==="object")||(Array.isArray(blocks)&&blocks.length)||(Array.isArray(txids)&&txids.length);
-    if(!usable)return null;
-    return {
-      cfg,
-      mempool:mempool&&typeof mempool==="object"?mempool:null,
-      blocks:Array.isArray(blocks)?blocks:[],
-      feeRecommendations:recommended&&typeof recommended==="object"?recommended:null,
-      tipHeight:finite(String(tip??"").trim()),
-      txids:Array.isArray(txids)?txids.map(String).filter(id=>/^[0-9a-f]{64}$/i.test(id)):[],
-      recent:Array.isArray(recent)?recent:[],
-      fullFeed:null,fullFeedSource:"",priceUsd:NaN,priceSource:"",
-      source:cfg.apiBase,fetchedAt:Date.now()
-    };
-  }
-
-  async function load(core,{signal,force=false}={}){
-    let last="";
-    for(const base of S().apiBases(core)){
-      last=base;
-      const payload=await loadBase(core,base,{signal,force});
-      if(!payload)continue;
-
-      // Enrichment is deliberately detached from the critical startup path.
-      // The controller can render immediately from REST/WS membership.
-      const [spot,full]=await Promise.all([
-        price(payload.cfg.price),
-        explicitFullFeed(payload.cfg,signal)
-      ]);
-      payload.priceUsd=finite(spot?.value);
-      payload.priceSource=spot?.source||"";
-      payload.fullFeed=full?.data||null;
-      payload.fullFeedSource=full?.source||"";
-      return payload;
-    }
-
-    const shared=sharedFallback(core);
-    if(shared)return shared;
-    throw new Error(`mempool data unavailable${last?` · tried ${last}`:""}`);
-  }
-
-  W.ZZXMempoolTilesProvider=Object.freeze({__version:3,load,marketPrice,sharedFallback});
-})();
+(function(){"use strict";const W=window;if(W.ZZXMempoolTilesProvider?.__version>=4)return;
+ function marketPrice(){const s=W.ZZXMempoolPublic.current().snapshot;return Number.isFinite(s.priceUsd)?{value:s.priceUsd,source:s.priceSource}:null;}
+ async function load(core,{force=false,signal}={}){
+  if(signal?.aborted)throw new DOMException("Aborted","AbortError");
+  const v=await W.ZZXMempoolPublic.load(core,force),s=v.snapshot,rows=s.transactions;
+  return {cfg:W.ZZXMempoolTilesSources.get(core),mempool:s.mempool,blocks:s.blocks,feeRecommendations:s.feeRecommendations,
+   tipHeight:s.tipHeight,txids:rows.map(r=>r.txid),recent:rows,fullFeed:s.projectedComplete?rows:null,
+   fullFeedSource:s.projectedComplete?"mempool.space projected block 0":"",priceUsd:s.priceUsd,priceSource:s.priceSource,
+   source:v.source,fetchedAt:s.fetchedAt,stale:v.stale,projectedComplete:s.projectedComplete};
+ }
+ W.ZZXMempoolTilesProvider=Object.freeze({__version:4,load,marketPrice,marketStatePrice:marketPrice,sharedFallback:()=>null});})();
 
 
 // __partials/widgets/mempool-tiles/js/live.js
@@ -351,7 +119,7 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXMempoolTilesLive?.__version>=3)return;
+  if(W.ZZXMempoolTilesLive?.__version>=4)return;
 
   const finite=v=>{const n=Number(v);return Number.isFinite(n)?n:NaN};
 
@@ -451,7 +219,7 @@
 
   function blockPayload(message){
     const payload=
-      message?.["mempool-block-transactions"] ??
+      message?.["projected-block-transactions"] ?? message?.["mempool-block-transactions"] ??
       message?.mempoolBlockTransactions ??
       message?.mempool_block_transactions;
 
@@ -545,264 +313,13 @@
   }
 
   class LiveNextBlock{
-    constructor({
-      urls,
-      url,
-      onUpdate,
-      onState,
-      reconnectMaxMs=30000
-    }={}){
-      const list=[
-        ...(Array.isArray(urls)?urls:[]),
-        ...(url?[url]:[])
-      ]
-        .map(value=>String(value||"").trim())
-        .filter(Boolean);
-
-      this.urls=[...new Set(list)];
-      this.urlIndex=0;
-      this.url=this.urls[0]||"";
-      this.onUpdate=typeof onUpdate==="function"?onUpdate:null;
-      this.onState=typeof onState==="function"?onState:null;
-      this.reconnectMaxMs=Math.max(5000,Number(reconnectMaxMs)||30000);
-
-      this.socket=null;
-      this.timer=0;
-      this.retryMs=1000;
-      this.stopped=true;
-      this.rows=new Map();
-      this.blocks=[];
-      this.lastUpdate=0;
-      this.generation=0;
-      this.failuresOnUrl=0;
-    }
-
-    state(state,detail=""){
-      try{
-        this.onState?.({
-          state,
-          detail,
-          url:this.url,
-          at:Date.now()
-        });
-      }catch(_){}
-    }
-
-    snapshot(){
-      const rows=[...this.rows.values()]
-        .sort((a,b)=>{
-          const ar=finite(a.projectedRank);
-          const br=finite(b.projectedRank);
-
-          if(Number.isFinite(ar)&&Number.isFinite(br)&&ar!==br){
-            return ar-br;
-          }
-
-          const af=finite(a.packageFeeRate??a.feeRate);
-          const bf=finite(b.packageFeeRate??b.feeRate);
-
-          if(Number.isFinite(af)&&Number.isFinite(bf)&&af!==bf){
-            return bf-af;
-          }
-
-          return String(a.txid).localeCompare(String(b.txid));
-        })
-        .map((row,index)=>({...row,projectedRank:index}));
-
-      return {
-        transactions:rows,
-        blocks:this.blocks.slice(),
-        updatedAt:this.lastUpdate,
-        url:this.url
-      };
-    }
-
-    emit(){
-      this.lastUpdate=Date.now();
-      try{this.onUpdate?.(this.snapshot())}catch(_){}
-    }
-
-    start(){
-      if(!this.urls.length||!("WebSocket" in W))return false;
-      this.stopped=false;
-      this.connect();
-      return true;
-    }
-
-    stop(){
-      this.stopped=true;
-      W.clearTimeout(this.timer);
-
-      try{
-        if(this.socket){
-          this.socket.onopen=null;
-          this.socket.onmessage=null;
-          this.socket.onerror=null;
-          this.socket.onclose=null;
-          this.socket.close();
-        }
-      }catch(_){}
-
-      this.socket=null;
-      this.state("stopped");
-    }
-
-    rotateUrl(){
-      if(this.urls.length<=1)return;
-      this.urlIndex=(this.urlIndex+1)%this.urls.length;
-      this.url=this.urls[this.urlIndex];
-      this.failuresOnUrl=0;
-    }
-
-    reconnect(){
-      if(this.stopped)return;
-
-      W.clearTimeout(this.timer);
-
-      if(this.failuresOnUrl>=2){
-        this.rotateUrl();
-      }
-
-      const wait=this.retryMs;
-      this.retryMs=Math.min(
-        this.reconnectMaxMs,
-        Math.round(this.retryMs*1.6)
-      );
-
-      this.timer=W.setTimeout(
-        ()=>this.connect(),
-        wait
-      );
-    }
-
-    send(payload){
-      try{
-        if(this.socket?.readyState===W.WebSocket.OPEN){
-          this.socket.send(JSON.stringify(payload));
-          return true;
-        }
-      }catch(_){}
-
-      return false;
-    }
-
-    connect(){
-      if(this.stopped)return;
-
-      this.url=this.urls[this.urlIndex]||"";
-      const generation=++this.generation;
-
-      this.state("connecting",this.url);
-
-      let socket;
-
-      try{
-        socket=new W.WebSocket(this.url);
-      }catch(error){
-        this.failuresOnUrl++;
-        this.state("error",String(error?.message||error));
-        this.reconnect();
-        return;
-      }
-
-      this.socket=socket;
-
-      socket.onopen=()=>{
-        if(this.stopped||generation!==this.generation)return;
-
-        this.retryMs=1000;
-        this.failuresOnUrl=0;
-        this.state("live",this.url);
-
-        this.send({
-          action:"want",
-          data:["mempool-blocks"]
-        });
-
-        this.send({
-          "track-mempool-block":0
-        });
-      };
-
-      socket.onmessage=event=>{
-        if(this.stopped||generation!==this.generation)return;
-
-        let message;
-
-        try{
-          message=JSON.parse(event.data);
-        }catch(_){
-          return;
-        }
-
-        const blocks=blocksPayload(message);
-        if(blocks)this.blocks=blocks;
-
-        const payload=blockPayload(message);
-
-        if(payload&&(!Number.isFinite(payload.index)||payload.index===0)){
-          if(payload.replace){
-            this.rows.clear();
-
-            normalizeRows(payload.rows).forEach((row,index)=>{
-              row.projectedRank=index;
-              this.rows.set(row.txid,row);
-            });
-          }else{
-            for(const idLike of payload.removed||[]){
-              const id=txidOf(idLike);
-              if(id)this.rows.delete(id);
-            }
-
-            for(const raw of payload.changed||[]){
-              const id=txidOf(raw);
-              if(!id)continue;
-
-              const prior=this.rows.get(id);
-              const merged=normalize(
-                {
-                  ...(prior||{}),
-                  ...(raw&&typeof raw==="object"&&!Array.isArray(raw)?raw:{}),
-                  txid:id
-                },
-                finite(prior?.projectedRank)
-              );
-
-              if(merged)this.rows.set(id,merged);
-            }
-
-            for(const raw of payload.rows||[]){
-              const tx=normalize(raw,this.rows.size);
-              if(tx)this.rows.set(tx.txid,tx);
-            }
-          }
-
-          this.emit();
-        }else if(blocks){
-          this.emit();
-        }
-      };
-
-      socket.onerror=()=>{
-        if(this.stopped||generation!==this.generation)return;
-        this.state("error","websocket error");
-      };
-
-      socket.onclose=event=>{
-        if(this.stopped||generation!==this.generation)return;
-
-        this.failuresOnUrl++;
-        this.state(
-          "reconnecting",
-          `code ${event?.code||0}`
-        );
-        this.reconnect();
-      };
-    }
+    constructor(opts={}){this.opts=opts;this.url="wss://mempool.space/api/v1/ws";this.client=null;}
+    start(){this.stop();this.client=new W.ZZXMempoolPublic.LiveNextBlock(this.opts);return this.client.start();}
+    stop(){this.client?.stop();this.client=null;}
   }
 
   W.ZZXMempoolTilesLive=Object.freeze({
-    __version:3,
+    __version:4,
     txidOf,
     normalize,
     normalizeRows,
@@ -818,11 +335,12 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXMempoolTilesAnalyzer?.__version>=1)return;
+  if(W.ZZXMempoolTilesAnalyzer?.__version>=2)return;
 
   const SATS=100_000_000;
 
   function finite(value){
+    if(value==null||typeof value==="boolean"||(typeof value==="string"&&!value.trim()))return NaN;
     const n=Number(value);
     return Number.isFinite(n)?n:NaN;
   }
@@ -951,7 +469,7 @@
     tipHeight=NaN,
     priceUsd=NaN
   }={}){
-    const vsize=finite(tx?.vsize);
+    const vsize=finite(tx?.vsize??(finite(tx?.weight)>0?Math.ceil(Number(tx.weight)/4):NaN));
     const size=finite(tx?.size);
     const weight=finite(tx?.weight);
     const feeSats=finite(tx?.fee);
@@ -1006,7 +524,7 @@
   }
 
   W.ZZXMempoolTilesAnalyzer=Object.freeze({
-    __version:1,
+    __version:2,
     total,
     scriptTypes,
     rbf,
@@ -1022,15 +540,15 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXMempoolTilesModel?.__version>=2)return;
+  if(W.ZZXMempoolTilesModel?.__version>=3)return;
 
   const SATS=100_000_000;
   const BLOCK_VBYTES=1_000_000;
   const A=()=>W.ZZXMempoolTilesAnalyzer;
 
   function finite(value){
-    const n=Number(value);
-    return Number.isFinite(n)?n:NaN;
+    if(value==null||typeof value==="boolean"||(typeof value==="string"&&!value.trim()))return NaN;
+    const n=Number(value);return Number.isFinite(n)?n:NaN;
   }
 
   function timestampMs(value){
@@ -1597,7 +1115,7 @@
     return rebuild({
       ...model,
       transactions:rows,
-      liveActive:liveIds.length>0,
+      liveActive:snapshot?.complete!==false,
       liveTxids:liveIds,
       liveUpdatedAt:finite(snapshot?.updatedAt),
       targetVbytes,
@@ -1647,7 +1165,7 @@
   }
 
   W.ZZXMempoolTilesModel=Object.freeze({
-    __version:2,
+    __version:3,
     SATS,
     BLOCK_VBYTES,
     normalizeTx,
@@ -2541,7 +2059,7 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXMempoolTilesTxFetcher?.__version>=2)return;
+  if(W.ZZXMempoolTilesTxFetcher?.__version>=3)return;
 
   const txCache=new Map();
   const hexCache=new Map();
@@ -2587,7 +2105,7 @@
   }
 
   async function tx(core,txid,{signal,force=false}={}){
-    if(!force&&txCache.has(txid))return txCache.get(txid);
+    const saved=txCache.get(txid);if(!force&&saved&&Date.now()-saved.at<60000)return saved.value;
 
     const encoded=encodeURIComponent(txid);
     const data=await firstJSON(
@@ -2596,12 +2114,12 @@
       {signal,ttlMs:force?0:30000}
     );
 
-    txCache.set(txid,data);
+    txCache.set(txid,{value:data,at:Date.now()});if(txCache.size>512)txCache.delete(txCache.keys().next().value);
     return data;
   }
 
   async function hex(core,txid,{signal,force=false}={}){
-    if(!force&&hexCache.has(txid))return hexCache.get(txid);
+    const saved=hexCache.get(txid);if(!force&&saved&&Date.now()-saved.at<600000)return saved.value;
 
     const encoded=encodeURIComponent(txid);
     const data=await firstText(
@@ -2610,13 +2128,13 @@
       {signal,ttlMs:force?0:30000}
     );
 
-    hexCache.set(txid,data);
+    hexCache.set(txid,{value:data,at:Date.now()});if(hexCache.size>512)hexCache.delete(hexCache.keys().next().value);
     return data;
   }
 
   async function block(core,hash,{signal,force=false}={}){
     if(!hash)return null;
-    if(!force&&blockCache.has(hash))return blockCache.get(hash);
+    const saved=blockCache.get(hash);if(!force&&saved&&Date.now()-saved.at<600000)return saved.value;
 
     const encoded=encodeURIComponent(hash);
     const data=await firstJSON(
@@ -2625,7 +2143,7 @@
       {signal,ttlMs:force?0:60000}
     );
 
-    blockCache.set(hash,data);
+    blockCache.set(hash,{value:data,at:Date.now()});if(blockCache.size>512)blockCache.delete(blockCache.keys().next().value);
     return data;
   }
 
@@ -2679,7 +2197,7 @@
   }
 
   W.ZZXMempoolTilesTxFetcher=Object.freeze({
-    __version:2,
+    __version:3,
     tx,
     hex,
     block,
@@ -3164,12 +2682,12 @@
   W.__ZZX_MEMPOOL_TILES_WIDGET_V16__=true;
 
   const MODULES=[
-    ["ZZXMempoolTilesSources","js/sources.js",4],
-    ["ZZXMempoolTilesFetch","js/fetch.js",2],
-    ["ZZXMempoolTilesProvider","js/provider.js",3],
-    ["ZZXMempoolTilesLive","js/live.js",3],
+    ["ZZXMempoolTilesSources","js/sources.js",5],
+    ["ZZXMempoolTilesFetch","js/fetch.js",3],
+    ["ZZXMempoolTilesProvider","js/provider.js",4],
+    ["ZZXMempoolTilesLive","js/live.js",4],
     ["ZZXMempoolTilesAnalyzer","js/analyzer.js",1],
-    ["ZZXMempoolTilesModel","js/model.js",2],
+    ["ZZXMempoolTilesModel","js/model.js",3],
     ["ZZXMempoolTilesScaler","js/scaler.js",2],
     ["ZZXMempoolTilesSorter","js/sorter.js",1],
         ["ZZXMempoolTilesLayout","js/layout.js",3],
@@ -3345,6 +2863,8 @@
   async function mount(root,mountedCore=null){
     if(!root||root.__mempoolTilesMounted)return;
     root.__mempoolTilesMounted=true;
+    const events=new AbortController();
+    const listen=(target,name,fn)=>target?.addEventListener(name,fn,{signal:events.signal});
 
     const runtimeCore=mountedCore||core();
     const canvas=root.querySelector("[data-mt-canvas]");
@@ -3687,16 +3207,12 @@
         if(destroyed||selectedTxid!==txid)return;
 
         const body=root.querySelector("[data-mt-kv-grid]");
-        body.innerHTML=`
-          <div class="mt-kv">
-            <dt>Status</dt>
-            <dd>${String(error?.message||error)}</dd>
-          </div>
-        `;
+        if(body)body.textContent="Transaction inspection failed: "+String(error?.message||error);
       }
     }
 
     async function hydrate(){
+      if(root.__zzxPublicPaused||model?.cfg?.disableAutoHydrate)return;
       if(destroyed||!model)return;
 
       const cfg=
@@ -3907,6 +3423,7 @@
     }
 
     async function ensureSharedFallback(){
+      if(W.ZZXMempoolPublic)return;
       if(Number(W.ZZXMempoolVisuals?.__version||0)<1){
         try{
           const raw="/__partials/widgets/_shared/zzx-mempool-visuals.js";
@@ -3974,6 +3491,7 @@
     }
 
     async function refresh(force=false){
+      if(destroyed||root.__zzxPublicPaused||!root.isConnected)return;
       aborter?.abort();
       aborter=new AbortController();
 
@@ -4024,7 +3542,7 @@
         }else{
           setConnectionState("reconnecting",message);
           summary.textContent="Connecting to projected next-block feed…";
-          sub.textContent="REST unavailable; WebSocket/shared fallback still active";
+          sub.textContent="REST unavailable; last received transaction field retained";
         }
       }
     }
@@ -4048,7 +3566,7 @@
       });
     });
 
-    root.querySelector("[data-mt-sort]")?.addEventListener("change",event=>{
+    listen(root.querySelector("[data-mt-sort]"),"change",event=>{
       sortMode=event.target.value;
 
       if(sortMode==="shuffle"){
@@ -4060,7 +3578,7 @@
       layoutNow(true);
     });
 
-    canvas.addEventListener("pointermove",event=>{
+    listen(canvas,"pointermove",event=>{
       const tile=pointerTile(event);
       const next=tile?.txid||"";
 
@@ -4073,7 +3591,7 @@
       }
     });
 
-    canvas.addEventListener("pointerleave",()=>{
+    listen(canvas,"pointerleave",()=>{
       if(tooltip)tooltip.hidden=true;
       if(!hoverTxid)return;
       hoverTxid="";
@@ -4081,7 +3599,7 @@
       redraw();
     });
 
-    canvas.addEventListener("click",event=>{
+    listen(canvas,"click",event=>{
       const tile=pointerTile(event);
       if(tile?.txid)inspect(tile.txid);
     });
@@ -4114,7 +3632,7 @@
       redraw();
     });
 
-    root.querySelector("[data-mt-refresh]")?.addEventListener("click",async()=>{
+    listen(root.querySelector("[data-mt-refresh]"),"click",async()=>{
       live?.stop();
       live=null;
       liveSnapshot=null;
@@ -4125,7 +3643,7 @@
       await refresh(true);
     });
 
-    root.querySelector("[data-mt-inspector-close]")?.addEventListener("click",()=>{
+    listen(root.querySelector("[data-mt-inspector-close]"),"click",()=>{
       selectedTxid="";
       W.ZZXMempoolTilesInspector.clear(root);
       redraw();
@@ -4149,7 +3667,7 @@
     );
 
     root.__mempoolTilesDestroy=()=>{
-      destroyed=true;
+      if(destroyed)return;destroyed=true;events.abort();root.__mempoolTilesMounted=false;
       W.clearInterval(interval);
       W.clearTimeout(hydrateTimer);
       animationCancel?.();
@@ -4158,10 +3676,28 @@
       sharedUnsubscribe?.();
       resize.disconnect();
     };
+    W.ZZXMempoolPublic.guard(root,{pause(){live?.stop();W.clearTimeout(hydrateTimer);animationCancel?.();},resume(){live?.start();if(layout)redraw();},destroy(){root.__mempoolTilesDestroy?.();}});
+  }
+
+
+  async function ensurePublic(core){
+    if(window.ZZXMempoolPublic?.__version>=1)return;
+    if(!window.__zzxMempoolPublicLoading){
+      const raw="/__partials/widgets/_shared/zzx-mempool-public-v1.js",url=window.ZZXAPI?.url?window.ZZXAPI.url(raw):raw;
+      const task=new Promise((resolve,reject)=>{const s=document.createElement("script");let timer;
+        function done(error){clearTimeout(timer);s.onload=s.onerror=null;if(error){s.remove();reject(error);}else resolve();}
+        s.src=url;s.async=true;s.onload=()=>done(window.ZZXMempoolPublic?null:new Error("Public mempool transport did not initialize"));
+        s.onerror=()=>done(new Error("Install the shared public-mempool support files"));timer=setTimeout(()=>done(new Error("Public mempool transport loading timed out")),12000);
+        (document.head||document.documentElement).appendChild(s);
+      });window.__zzxMempoolPublicLoading=task;task.catch(()=>{if(window.__zzxMempoolPublicLoading===task)window.__zzxMempoolPublicLoading=null;});
+    }
+    await window.__zzxMempoolPublicLoading;
   }
 
   async function bootRoot(root,mountedCore){
+    await ensurePublic(mountedCore);
     try{
+      root.__zzxPublicGuard?.destroy();root.__mempoolTilesDestroy?.();
       await dependencies();
       await mount(root,mountedCore);
     }catch(error){
