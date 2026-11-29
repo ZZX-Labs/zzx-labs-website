@@ -1,86 +1,20 @@
-// __partials/widgets/tip-drift/js/model.js
+/* Validated model; shared math is loaded by the widget before this file. */
 (function(){
-  "use strict";
-
-  const W=window;
-  if(W.ZZXTipDriftModel?.__version>=4)return;
-
-  function finite(v){
-    const n=Number(v);
-    return Number.isFinite(n)?n:NaN;
-  }
-
-  function normalizeBlocks(rows,limit){
-    return (Array.isArray(rows)?rows:[])
-      .map(row=>({
-        height:finite(row?.height),
-        timestamp:finite(row?.timestamp),
-        id:String(row?.id||row?.hash||"")
-      }))
-      .filter(row=>Number.isFinite(row.timestamp))
-      .sort((a,b)=>b.timestamp-a.timestamp)
-      .slice(0,Math.max(2,Number(limit)||8));
-  }
-
-  function build(height,blocks,nowSec=Date.now()/1000){
-    const sample=normalizeBlocks(
-      blocks,
-      W.ZZXTipDriftSources.sampleBlocks
-    );
-
-    if(!sample.length){
-      throw new Error("block timestamp sample unavailable");
-    }
-
-    const tip=sample[0];
-    const h=Number.isFinite(finite(height))
-      ? finite(height)
-      : tip.height;
-
-    const ageSec=Math.max(0,nowSec-tip.timestamp);
-
-    const intervals=[];
-
-    for(let i=0;i<sample.length-1;i++){
-      const delta=sample[i].timestamp-sample[i+1].timestamp;
-      if(Number.isFinite(delta)&&delta>=0)intervals.push(delta);
-    }
-
-    const avgSec=intervals.length
-      ? intervals.reduce((sum,v)=>sum+v,0)/intervals.length
-      : NaN;
-
-    const lastSec=intervals.length?intervals[0]:NaN;
-    const target=W.ZZXTipDriftSources.targetSeconds;
-
-    return {
-      height:h,
-      tipTimestamp:tip.timestamp,
-      ageSec,
-      sampleBlocks:sample.length,
-      sampleIntervals:intervals.length,
-      avgSec,
-      lastSec,
-      avgDriftSec:Number.isFinite(avgSec)?avgSec-target:NaN,
-      lastDriftSec:Number.isFinite(lastSec)?lastSec-target:NaN
-    };
-  }
-
-  function driftState(seconds){
-    const n=finite(seconds);
-    if(!Number.isFinite(n))return "unknown";
-
-    const minutes=n/60;
-
-    if(minutes>0.25)return "slow";
-    if(minutes<-0.25)return "fast";
-    return "target";
-  }
-
-  W.ZZXTipDriftModel=Object.freeze({
-    __version:4,
-    normalizeBlocks,
-    build,
-    driftState
-  });
+ "use strict";
+ const W=window;
+ if(W.ZZXTipDriftModel?.__version>=5)return;
+ const M=W.ZZXWidgetBitcoinMath;
+ 
+ function normalizeBlocks(rows,limit=8){return M.headers(rows,limit).rows;}
+ function build(height,blocks,nowSec=Date.now()/1000,limit=8){
+  const stats=M.headers(blocks,limit), tip=stats.tip;
+  if(height!==undefined&&height!==null&&M.height(height)!==tip.height)throw new Error("Tip height and header sample disagree; refresh the snapshot");
+  const at=M.finite(nowSec);if(!Number.isFinite(at))throw new Error("Invalid readout time");
+  return {height:tip.height,tipTimestamp:tip.timestamp,ageSec:at-tip.timestamp,sampleBlocks:stats.sampleCount,
+   sampleIntervals:stats.count,avgSec:stats.mean,lastSec:stats.last,avgDriftSec:stats.mean-600,lastDriftSec:stats.last-600,
+   gaps:stats.gaps,invalid:stats.invalid,negative:stats.negative,long:stats.long,duplicates:stats.duplicates};
+ }
+ function driftState(seconds){const n=M.finite(seconds);return !Number.isFinite(n)?"unknown":n>15?"slow":n< -15?"fast":"target";}
+ 
+ W.ZZXTipDriftModel=Object.freeze({__version:5,normalizeBlocks,build,driftState});
 })();
