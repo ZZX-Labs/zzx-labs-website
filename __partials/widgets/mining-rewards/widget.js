@@ -1,16 +1,50 @@
-// __partials/widgets/mining-rewards/widget.js
-(function () {
+/* __partials/widgets/mining-rewards/widget.js */
+(function(){
   "use strict";
+  const W=window,D=document,ID="mining-rewards";
+  const q=(root,selector)=>root?.querySelector(selector);
+  const set=(root,selector,value)=>{const el=q(root,selector),s=String(value??"—");if(el&&el.textContent!==s)el.textContent=s;};
+  const finite=value=>W.ZZXWidgetBitcoinMath.finite(value);
 
-  const W = window;
-  const D = document;
-  const ID = "mining-rewards";
-  const TOP_N = 25;
-  const PAGE_SIZE = 5;
+  const scriptURL=D.currentScript?.src;
+  async function support(core){
+    const raw=core?.widgetBase?String(core.widgetBase(ID)).replace(/\/+$/,"")+"/":scriptURL?new URL(".",scriptURL).href:"/__partials/widgets/"+ID+"/";
+    const resolved=W.ZZXAPI?.url&&!/^https?:/i.test(raw)?W.ZZXAPI.url(raw):raw;
+    const base=new URL(resolved,D.baseURI),url=new URL("../_shared/zzx-widget-session-v1.js?zzx-repair=20261129-1",base).href;
+    if(!W.ZZXWidgetSessionV1){
+      W.__zzxWidgetSessionLoadsV1 ||= new Map();
+      if(!W.__zzxWidgetSessionLoadsV1.has(url)){
+        const task=new Promise((done,fail)=>{
+          const script=D.createElement("script");let timer;
+          function finish(error){W.clearTimeout(timer);script.onload=script.onerror=null;if(error){script.remove();fail(error);}else done();}
+          script.src=url;script.async=true;
+          script.onload=()=>finish(W.ZZXWidgetSessionV1?.__version>=1?null:new Error("Widget support did not initialize"));
+          script.onerror=()=>finish(new Error("Install 00-nine-widget-support.zip before this module"));
+          timer=W.setTimeout(()=>finish(new Error("Widget support loading timed out")),10000);
+          (D.head||D.documentElement).appendChild(script);
+        });
+        W.__zzxWidgetSessionLoadsV1.set(url,task);
+        task.catch(()=>W.__zzxWidgetSessionLoadsV1.delete(url));
+      }
+      await W.__zzxWidgetSessionLoadsV1.get(url);
+    }
+    return {S:W.ZZXWidgetSessionV1,base};
+  }
+  function sampleSetup(state,rebuild){
+    const select=rootQuery(state,"[data-zzx-sample]");if(!select)return;
+    const key="zzx:widget-repair:"+ID+":sample",allowed=["2","5","8","10","all"];
+    try{const saved=W.localStorage.getItem(key);if(allowed.includes(saved))select.value=saved;}catch(_){}
+    state.windowBlocks=select.value==="all"?"all":Number(select.value);
+    state.listen(select,"change",()=>{
+      if(!allowed.includes(select.value))return;
+      state.windowBlocks=select.value==="all"?"all":Number(select.value);
+      try{W.localStorage.setItem(key,select.value);}catch(_){}
+      if(state.result){try{rebuild(state);}catch(e){state.error=String(e?.message||e);}state.draw();}
+    });
+  }
+  const rootQuery=(state,selector)=>state.root.querySelector(selector);
 
-  function q(root,selector){ return root ? root.querySelector(selector) : null; }
-  function finite(v){ const n=Number(v); return Number.isFinite(n)?n:NaN; }
-
+  const TOP_N=25,PAGE_SIZE=5;
   function btc(v) {
     const n=finite(v);
     return Number.isFinite(n)
@@ -30,35 +64,6 @@
     if (!el) return;
     el.textContent=label;
     el.setAttribute("data-status",state||"offline");
-  }
-
-  async function ensureModules(core) {
-    const base=core?.widgetBase
-      ? String(core.widgetBase(ID)).replace(/\/+$/g,"")
-      : "/__partials/widgets/mining-rewards";
-
-    const modules=[
-      ["ZZXMiningRewardSources","js/sources.js"],
-      ["ZZXMiningRewardsFetch","js/fetch.js"],
-      ["ZZXMiningRewardsModel","js/model.js"]
-    ];
-
-    for (const [globalName,relative] of modules) {
-      if (W[globalName]) continue;
-
-      const src=W.ZZXAPI?.url
-        ? W.ZZXAPI.url(`${base}/${relative}`)
-        : `${base}/${relative}`;
-
-      await new Promise((resolve,reject)=>{
-        const s=D.createElement("script");
-        s.src=src;
-        s.defer=true;
-        s.addEventListener("load",resolve,{once:true});
-        s.addEventListener("error",reject,{once:true});
-        (D.head||D.documentElement).appendChild(s);
-      });
-    }
   }
 
   function renderRows(root,state) {
@@ -125,7 +130,7 @@
     if (!m) return;
 
     q(root,"[data-mr-summary]").textContent=
-      `${btc(m.totalBTC)} BTC · ${usd(m.totalUSD)}`;
+      `${m.partial?"known subtotal ":""}${btc(m.totalBTC)} BTC · ${usd(m.totalUSD)}`;
 
     q(root,"[data-mr-sub]").textContent=
       `top ${Math.min(TOP_N,m.rows.length)} pools/miners · ${
@@ -138,151 +143,64 @@
     q(root,"[data-mr-price]").textContent=usd(m.priceUsd);
 
     q(root,"[data-mr-meta]").textContent=
-      `${state.poolSource || "pool source unavailable"} · ${state.priceSource || "BPI"} · refreshed ${new Date().toLocaleTimeString()}`;
+      `${state.poolSource || "pool source unavailable"} · ${state.priceSource || "USD unavailable"} · read ${new Date(state.readAt).toLocaleTimeString()}${state.optionalErrors.length?" · "+state.optionalErrors.join(" · "):""}`;
 
     renderRows(root,state);
-    status(root,"live","ok");
+
   }
 
-  async function recentFeeFallback() {
-    if (!W.ZZXChain?.recentBlocks) return NaN;
 
-    try {
-      const r=await W.ZZXChain.recentBlocks(false);
-      const values=(r.blocks || [])
-        .map(b=>finite(b?.extras?.totalFees ?? b?.total_fees))
-        .filter(v=>Number.isFinite(v) && v>=0);
+  async function boot(root,core){
+    if(!root)return;
+    try{
+      const {S,base}=await support(core);
+      const retry=root.querySelector("[data-mr-refresh]");if(retry)retry.onclick=null;
+      return await S.mount(root,{
+        id:ID,stateKey:"__zzxMiningRewardsState",core,
+        status:"[data-mr-status]",meta:"[data-mr-meta]",refresh:"[data-mr-refresh]",
+        async prepare(){
+          await S.script(new URL("../_shared/zzx-widget-bitcoin-math-v1.js",base).href,"ZZXWidgetBitcoinMath",1);
+          for(const [name,path,version] of [["ZZXMiningRewardSources","js/sources.js",3],
+["ZZXMiningRewardsFetch","js/fetch.js",4],
+["ZZXMiningRewardsModel","js/model.js",2]])await S.script(new URL(path,base).href,name,version);
+        },
+        
+        initial:{model:null,page:0,poolRows:[],subsidyBTC:NaN,avgFeeSats:NaN,priceSource:"",poolSource:"",optionalErrors:[]},
+        async load(force,state){
+          const sources=W.ZZXMiningRewardSources.list(state.core),F=W.ZZXMiningRewardsFetch;
+          const results=await Promise.allSettled([F.fetchPools(sources.pools24h,force),F.fetchPrice(sources.price,force),F.fetchFeeSummary(sources.blockFees,force),S.tip(force,state.core),S.recent(force,state.core)]);
+          if(results[0].status!=="fulfilled")throw results[0].reason;
+          const pools=results[0].value,price=results[1].status==="fulfilled"?results[1].value:null;
+          let avgFeeSats=results[2].status==="fulfilled"?finite(results[2].value.avgFeeSats):NaN;
+          if(!Number.isFinite(avgFeeSats)&&results[4].status==="fulfilled"){
+            const fees=results[4].value.blocks.map(b=>finite(b?.extras?.totalFees??b?.total_fees)).filter(n=>Number.isFinite(n)&&n>=0);
+            if(fees.length)avgFeeSats=fees.reduce((a,b)=>a+b,0)/fees.length;
+          }
+          const subsidyBTC=results[3].status==="fulfilled"?Number(W.ZZXWidgetBitcoinMath.subsidy(results[3].value.height))/1e8:NaN;
+          const model=W.ZZXMiningRewardsModel.build(pools.rows,{subsidyBTC,avgFeeSats,priceUsd:price?.price});
+          const optionalErrors=[];if(!price)optionalErrors.push("USD unavailable");if(!Number.isFinite(avgFeeSats))optionalErrors.push("fees unavailable; subsidy-only estimates");if(!Number.isFinite(subsidyBTC))optionalErrors.push("subsidy unavailable");
+          return {model,poolRows:pools.rows,subsidyBTC,avgFeeSats,poolSource:pools.source,priceSource:price?.source||"",optionalErrors};
+        },
+        accept(r,state){Object.assign(state,r);},render,
+        health(state){return state.model.partial||state.optionalErrors.length||state.model.rows.some(r=>r.mode!=="reported")?{label:"estimated / partial",status:"warn"}:{label:"live",status:"ok"};},
+        setup(state){
+          state.listen(q(state.root,"[data-mr-prev]"),"click",()=>{state.page=Math.max(0,state.page-1);renderRows(state.root,state);});
+          state.listen(q(state.root,"[data-mr-next]"),"click",()=>{state.page++;renderRows(state.root,state);});
+          state.listen(W,"zzx:canonical-bitcoin-price",event=>{
+            const value=finite(event?.detail?.price_usd??event?.detail?.priceUsd);if(!(value>0)||!state.poolRows.length)return;
+            state.priceSource=String(event?.detail?.label||"BitAvg");state.optionalErrors=state.optionalErrors.filter(x=>x!=="USD unavailable");
+            state.model=W.ZZXMiningRewardsModel.build(state.poolRows,{subsidyBTC:state.subsidyBTC,avgFeeSats:state.avgFeeSats,priceUsd:value});state.draw();
+          });
+        }
 
-      return values.length
-        ? values.reduce((a,b)=>a+b,0)/values.length
-        : NaN;
-    } catch (_) {
-      return NaN;
+      });
+    }catch(error){
+      set(root,"[data-mr-status]","offline");q(root,"[data-mr-status]")?.setAttribute("data-status","error");
+      set(root,"[data-mr-meta]",String(error?.message||error));
+      const button=q(root,"[data-mr-refresh]");if(button){button.disabled=false;button.onclick=()=>boot(root,core);}
     }
   }
-
-  async function currentSubsidy() {
-    try {
-      if (W.ZZXChain?.tipHeight && W.ZZXChain?.subsidySatsAtHeight) {
-        const tip=await W.ZZXChain.tipHeight(false);
-        return Number(W.ZZXChain.subsidySatsAtHeight(tip.height))/1e8;
-      }
-    } catch (_) {}
-
-    try {
-      const tip=await W.ZZXChain?.tipHeight?.(false);
-      const era=Math.floor(Number(tip.height)/210000);
-      if (Number.isFinite(era) && era>=0 && era<64) {
-        return Number(5000000000n >> BigInt(era))/1e8;
-      }
-    } catch (_) {}
-
-    return NaN;
-  }
-
-  async function refresh(root,state) {
-    if (state.busy || !root.isConnected) return;
-
-    state.busy=true;
-    status(root,"refreshing","warn");
-
-    try {
-      const sources=W.ZZXMiningRewardSources.list(state.core);
-
-      const [poolResult,priceResult,feeResult,subsidy] = await Promise.all([
-        W.ZZXMiningRewardsFetch.fetchPools(sources.pools24h),
-        W.ZZXMiningRewardsFetch.fetchPrice(sources.price),
-        W.ZZXMiningRewardsFetch.fetchFeeSummary(sources.blockFees),
-        currentSubsidy()
-      ]);
-
-      let avgFeeSats=finite(feeResult.avgFeeSats);
-      if (!Number.isFinite(avgFeeSats)) avgFeeSats=await recentFeeFallback();
-
-      state.poolRows=poolResult.rows;
-      state.subsidyBTC=subsidy;
-      state.avgFeeSats=avgFeeSats;
-      state.model=W.ZZXMiningRewardsModel.build(state.poolRows,{
-        subsidyBTC:state.subsidyBTC,
-        avgFeeSats:state.avgFeeSats,
-        priceUsd:priceResult.price
-      });
-
-      state.poolSource=poolResult.source;
-      state.priceSource=priceResult.source;
-      state.page=Math.min(state.page,Math.max(0,Math.ceil(state.model.rows.length/PAGE_SIZE)-1));
-
-      render(root,state);
-    } catch (error) {
-      status(root,state.model?"stale":"offline",state.model?"warn":"error");
-      q(root,"[data-mr-meta]").textContent=String(error?.message || error);
-    } finally {
-      state.busy=false;
-    }
-  }
-
-  async function boot(root,core) {
-    if (!root) return;
-
-    const state={
-      core:core || W.ZZXWidgetsCore || null,
-      model:null,
-      page:0,
-      busy:false,
-      poolSource:"",
-      priceSource:"",
-      poolRows:[],
-      subsidyBTC:NaN,
-      avgFeeSats:NaN,
-      timer:null
-    };
-
-    root.__zzxMiningRewardsState=state;
-
-    try {
-      await ensureModules(state.core);
-
-      q(root,"[data-mr-prev]")?.addEventListener("click",()=>{
-        state.page=Math.max(0,state.page-1);
-        renderRows(root,state);
-      });
-
-      q(root,"[data-mr-next]")?.addEventListener("click",()=>{
-        state.page+=1;
-        renderRows(root,state);
-      });
-
-      q(root,"[data-mr-refresh]")?.addEventListener("click",()=>refresh(root,state));
-
-      W.addEventListener("zzx:canonical-bitcoin-price",event=>{
-        if(!root.isConnected||!state.model||!state.poolRows.length)return;
-        const value=Number(event?.detail?.price_usd??event?.detail?.priceUsd);
-        if(!(Number.isFinite(value)&&value>0))return;
-        state.priceSource=String(event?.detail?.label||"BitAvg");
-        state.model=W.ZZXMiningRewardsModel.build(state.poolRows,{
-          subsidyBTC:state.subsidyBTC,
-          avgFeeSats:state.avgFeeSats,
-          priceUsd:value
-        });
-        render(root,state);
-      });
-
-      await refresh(root,state);
-
-      async function loop() {
-        if (!root.isConnected) return;
-        await refresh(root,state);
-        state.timer=W.setTimeout(loop,60000);
-      }
-
-      state.timer=W.setTimeout(loop,60000);
-    } catch (error) {
-      status(root,"offline","error");
-      q(root,"[data-mr-meta]").textContent=String(error?.message || error);
-    }
-  }
-
-  if (W.ZZXAPI?.register) W.ZZXAPI.register(ID,boot);
-  else if (W.ZZXWidgetsCore?.onMount) W.ZZXWidgetsCore.onMount(ID,boot);
-  else if (W.ZZXWidgets?.register) W.ZZXWidgets.register(ID,boot);
+  if(W.ZZXAPI?.register)W.ZZXAPI.register(ID,boot);
+  else if(W.ZZXWidgetsCore?.onMount)W.ZZXWidgetsCore.onMount(ID,boot);
+  else if(W.ZZXWidgets?.register)W.ZZXWidgets.register(ID,boot);
 })();
