@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {MAX_ARCHIVE,normalizeArchive,exportArchive,fetchJSON,sourceURL,cvssText} from './engines/data.js';
 const SOURCES=['CERT-In catalog','Imported archive'];
 const VIEWS=['Overview','Severity / CVSS','CVE references','Affected products','Remediation','Disclosure timeline','Source / provenance'];
