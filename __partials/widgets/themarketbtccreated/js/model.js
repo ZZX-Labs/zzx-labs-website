@@ -3,16 +3,14 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXTheMarketBTCCreatedModel?.__version>=4)return;
+  if(W.ZZXTheMarketBTCCreatedModel?.__version>=5)return;
 
   const HALVING=210000;
   const TARGET_SECONDS=600;
   const SUPPLY_LIMIT=21000000;
 
-  function finite(v){
-    const n=Number(v);
-    return Number.isFinite(n)?n:NaN;
-  }
+  const M=W.ZZXWidgetBitcoinMath;
+  const finite=M.finite;
 
   function positive(v,label){
     const n=finite(v);
@@ -26,30 +24,20 @@
     return n;
   }
 
-  function networkFromHeight(height,supply){
-    const h=Math.max(0,Math.trunc(finite(height)));
-    if(!Number.isFinite(h))return null;
-
-    const era=Math.floor(h/HALVING);
-    const reward=50/Math.pow(2,era);
-    const nextReward=reward/2;
-    const nextHalving=(era+1)*HALVING;
-    const blocksRemaining=Math.max(0,nextHalving-h);
-    const countdown=blocksRemaining*TARGET_SECONDS;
-    const remaining=Math.max(0,SUPPLY_LIMIT-finite(supply));
-
-    return {
-      height:h,
-      remaining,
-      remainingPct:(remaining/SUPPLY_LIMIT)*100,
-      minedYear:((365.2425*24*60*60)/TARGET_SECONDS)*reward,
-      reward,
-      nextReward,
-      nextHalving,
-      blocksRemaining,
-      countdown,
-      halvingAt:new Date(Date.now()+countdown*1000).toISOString()
-    };
+  function networkFromHeight(height,supply,now=Date.now()){
+    let h;try{h=M.height(height);}catch(_){return null;}
+    const era=Math.floor(h/HALVING),reward=Number(M.subsidy(h))/1e8;
+    const nextHalving=reward>0?Math.min((era+1)*HALVING,M.ZERO_SUBSIDY_HEIGHT):null;
+    const blocksRemaining=nextHalving===null?0:Math.max(0,nextHalving-h);
+    const countdown=nextHalving===null?NaN:blocksRemaining*TARGET_SECONDS;
+    const remaining=Number(M.TERMINAL_SATS-M.issued(h))/1e8;
+    const terminal=Number(M.TERMINAL_SATS)/1e8;
+    const estimatedAt=now+countdown*1000;
+    return {height:h,remaining,remainingPct:remaining/terminal*100,
+      minedYear:365.2425*86400/TARGET_SECONDS*reward,reward,
+      nextReward:nextHalving===null?0:Number(M.subsidy(nextHalving))/1e8,
+      nextHalving,blocksRemaining,countdown,
+      halvingAt:Number.isFinite(estimatedAt)&&Math.abs(estimatedAt)<=8640000000000000?new Date(estimatedAt).toISOString():""};
   }
 
   function normalize(data){
@@ -96,11 +84,16 @@
       "DeadOPop cumulative loss"
     );
 
+    if(btcCap>globalCap)throw new Error("BTC market cap exceeds global market cap");
+    if(supply>21000000)throw new Error("Circulating supply exceeds nominal Bitcoin cap");
+
     const shitcoinCap=Number.isFinite(finite(
       i.current_non_bitcoin_market_cap_usd
     ))
       ? finite(i.current_non_bitcoin_market_cap_usd)
       : Math.max(0,globalCap-btcCap);
+
+    if(shitcoinCap<0||shitcoinCap>globalCap)throw new Error("Invalid non-BTC market cap");
 
     const theoretical=globalCap/supply;
     const adjusted=(globalCap+deadLoss)/supply;
@@ -128,38 +121,14 @@
       deadCoverage=(deadValued/deadTotal)*100;
     }
 
-    const publishedNetwork={
-      height:finite(net.block_height),
-      remaining:finite(net.btc_remaining_to_mine),
-      remainingPct:finite(net.btc_remaining_to_mine_percent),
-      minedYear:finite(net.estimated_btc_mined_this_year),
-      reward:finite(net.current_block_reward_btc),
-      nextReward:finite(net.next_block_reward_btc),
-      nextHalving:finite(net.next_halving_height),
-      blocksRemaining:finite(net.blocks_remaining_until_halving),
-      halvingAt:String(net.estimated_halving_at||""),
-      countdown:finite(net.halving_countdown_seconds)
-    };
-
-    const fallbackNetwork=networkFromHeight(
-      publishedNetwork.height,
-      supply
-    );
-
-    const pick=(a,b)=>
-      Number.isFinite(a)?a:b;
-
-    const network={
-      height:pick(publishedNetwork.height,fallbackNetwork?.height),
-      remaining:pick(publishedNetwork.remaining,fallbackNetwork?.remaining),
-      remainingPct:pick(publishedNetwork.remainingPct,fallbackNetwork?.remainingPct),
-      minedYear:pick(publishedNetwork.minedYear,fallbackNetwork?.minedYear),
-      reward:pick(publishedNetwork.reward,fallbackNetwork?.reward),
-      nextReward:pick(publishedNetwork.nextReward,fallbackNetwork?.nextReward),
-      nextHalving:pick(publishedNetwork.nextHalving,fallbackNetwork?.nextHalving),
-      blocksRemaining:pick(publishedNetwork.blocksRemaining,fallbackNetwork?.blocksRemaining),
-      halvingAt:publishedNetwork.halvingAt||fallbackNetwork?.halvingAt||"",
-      countdown:pick(publishedNetwork.countdown,fallbackNetwork?.countdown)
+    for(const count of [deadTotal,deadValued,deadUnvalued]){
+      if(Number.isFinite(count)&&(!Number.isInteger(count)||count<0))throw new Error("Invalid DeadOPop coin count");
+    }
+    if(Number.isFinite(deadTotal)&&Number.isFinite(deadValued)&&deadValued>deadTotal)throw new Error("DeadOPop valued count exceeds total");
+    if(Number.isFinite(deadCoverage)&&(deadCoverage<0||deadCoverage>100))throw new Error("Invalid DeadOPop coverage");
+    const network=networkFromHeight(net.block_height,supply)||{
+      height:NaN,remaining:NaN,remainingPct:NaN,minedYear:NaN,reward:NaN,nextReward:NaN,
+      nextHalving:NaN,blocksRemaining:NaN,halvingAt:"",countdown:NaN
     };
 
     return {
@@ -184,53 +153,16 @@
 
       spot,
       supply,
-      theoretical:Number.isFinite(finite(o.the_market_btc_created_price_usd))
-        ? finite(o.the_market_btc_created_price_usd)
-        : theoretical,
-      adjusted:Number.isFinite(finite(o.deadopop_adjusted_appraised_btc_price_usd))
-        ? finite(o.deadopop_adjusted_appraised_btc_price_usd)
-        : adjusted,
-
-      deltaUSD:Number.isFinite(finite(o.baseline_delta_usd))
-        ? finite(o.baseline_delta_usd)
-        : deltaUSD,
-      deltaPct:Number.isFinite(finite(o.baseline_delta_percent))
-        ? finite(o.baseline_delta_percent)
-        : deltaPct,
-      invDeltaPct:Number.isFinite(finite(o.inverse_baseline_delta_percent))
-        ? finite(o.inverse_baseline_delta_percent)
-        : -deltaPct,
-
-      totalDeltaUSD:Number.isFinite(finite(o.total_delta_usd))
-        ? finite(o.total_delta_usd)
-        : totalDeltaUSD,
-      totalDeltaPct:Number.isFinite(finite(o.total_delta_percent))
-        ? finite(o.total_delta_percent)
-        : totalDeltaPct,
-      invTotalDeltaPct:Number.isFinite(finite(o.inverse_total_delta_percent))
-        ? finite(o.inverse_total_delta_percent)
-        : -totalDeltaPct,
-
-      capturePct:Number.isFinite(finite(
-        o.btc_capture_percent_of_created_market_plus_deadopop
-      ))
-        ? finite(o.btc_capture_percent_of_created_market_plus_deadopop)
-        : capturePct,
-
-      inverseCapturePct:Number.isFinite(finite(o.inverse_unabsorbed_percent))
-        ? finite(o.inverse_unabsorbed_percent)
-        : inverseCapturePct,
-
-      multiple:Number.isFinite(finite(o.appraisal_multiple_over_spot))
-        ? finite(o.appraisal_multiple_over_spot)
-        : adjusted/spot,
+      theoretical,adjusted,deltaUSD,deltaPct,invDeltaPct:-deltaPct,
+      totalDeltaUSD,totalDeltaPct,invTotalDeltaPct:-totalDeltaPct,
+      capturePct,inverseCapturePct,multiple:adjusted/spot,
 
       network
     };
   }
 
   W.ZZXTheMarketBTCCreatedModel=Object.freeze({
-    __version:4,
+    __version:5,
     normalize,
     networkFromHeight
   });
