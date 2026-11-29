@@ -2,9 +2,9 @@
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXSppConstants?.__version>=5)return;
+  if(W.ZZXSppConstants?.__version>=6)return;
   W.ZZXSppConstants=Object.freeze({
-    __version:5,
+    __version:6,
     satsPerBtc:100000000n,
     nominalCapBtc:21000000,
     nominalCapSats:2100000000000000n,
@@ -16,6 +16,6 @@
     populationTickMs:1000,
     projectPath:"/projects/software/spp/",
     sharedChainPath:"/__partials/widgets/_shared/zzx-chain.js",
-    sharedPopulationPath:"/__partials/widgets/_shared/zzx-population.js"
+    sharedPopulationPath:"/__partials/widgets/spp/js/population.js"
   });
 })();
