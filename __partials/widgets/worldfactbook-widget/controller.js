@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {COLLECTIONS,registry,searchCountries,electricity,REGISTRY_FIELDS,powerFields,powerRecord,dossierIndex,dossier,dossierFields,editions,fieldKey,display,safeSource,csv} from './engines/data.js';
 
 const STORAGE='zzx.worldfactbook.widget.v1';
