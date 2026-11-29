@@ -8,7 +8,7 @@
    - outer two-widget-unit span is owned by __partials/bitcoin-ticker-widget.css
 */
 
-[data-widget-root="mempool-visualizer"]{
+.mempool-visualizer[data-widget-root="mempool-visualizer"]{
   --mv-bg:var(--zzx-bg,#0b0b0b);
   --mv-stage-bg:#020302;
   --mv-panel:#080808;
@@ -59,9 +59,9 @@
   contain:layout paint style;
 }
 
-[data-widget-root="mempool-visualizer"] *,
-[data-widget-root="mempool-visualizer"] *::before,
-[data-widget-root="mempool-visualizer"] *::after{
+.mempool-visualizer[data-widget-root="mempool-visualizer"] *,
+.mempool-visualizer[data-widget-root="mempool-visualizer"] *::before,
+.mempool-visualizer[data-widget-root="mempool-visualizer"] *::after{
   box-sizing:border-box;
 }
 
@@ -825,11 +825,11 @@
    State + fullscreen
    ------------------------------------------------------------------------- */
 
-[data-widget-root="mempool-visualizer"].is-paused .mv-brand__mark i{
+.mempool-visualizer[data-widget-root="mempool-visualizer"].is-paused .mv-brand__mark i{
   animation-play-state:paused;
 }
 
-[data-widget-root="mempool-visualizer"].is-fullscreen{
+.mempool-visualizer[data-widget-root="mempool-visualizer"].is-fullscreen{
   position:fixed!important;
   inset:0!important;
   z-index:2147483000!important;
@@ -843,7 +843,7 @@
   background-color:var(--mv-bg);
 }
 
-[data-widget-root="mempool-visualizer"].is-fullscreen .mv-stage{
+.mempool-visualizer[data-widget-root="mempool-visualizer"].is-fullscreen .mv-stage{
   width:min(100%,calc((100vh - 155px)*2));
   height:auto;
   min-height:0;
@@ -851,8 +851,8 @@
   margin-inline:auto;
 }
 
-[data-widget-root="mempool-visualizer"].is-fullscreen .mv-settings,
-[data-widget-root="mempool-visualizer"].is-fullscreen .mv-reader{
+.mempool-visualizer[data-widget-root="mempool-visualizer"].is-fullscreen .mv-settings,
+.mempool-visualizer[data-widget-root="mempool-visualizer"].is-fullscreen .mv-reader{
   position:absolute;
   z-index:20;
   right:1rem;
@@ -892,7 +892,7 @@ body.mv-fullscreen-lock{
 }
 
 @media (max-width:620px){
-  [data-widget-root="mempool-visualizer"]{
+  .mempool-visualizer[data-widget-root="mempool-visualizer"]{
     padding:.55rem;
   }
 
