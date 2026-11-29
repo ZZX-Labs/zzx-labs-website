@@ -17,10 +17,10 @@ export function normalize(envelope){
  const histTotal=histogram===null?null:histogram.reduce((a,b)=>a+b.vbytes,0);let median=null;
  if(histTotal>0){let cumulative=0;for(const b of histogram){cumulative+=b.vbytes;if(cumulative>=histTotal/2){median=b.rate;break;}}}
  const blocks=Array.isArray(s.blocks)&&s.blocks.length<=1000?s.blocks.map((b,i)=>({index:i+1,vsize:number(b?.blockVSize??b?.block_vsize,true),size:number(b?.blockSize??b?.block_size,true),count:number(b?.nTx??b?.n_tx??b?.tx_count,true),fees:number(b?.totalFees??b?.total_fees,true),median:number(b?.medianFee??b?.median_fee),range:Array.isArray(b?.feeRange)&&b.feeRange.length<=100&&b.feeRange.every(x=>number(x)!==null)?b.feeRange.slice():null})):null;
- return {source:text(envelope.source)||'Source not supplied',transport:text(envelope.transport),receivedAt:time(envelope.fetchedAt??s.fetchedAt),observedAt:time(s.observedAt),sourceUpdatedAt:time(s.sourceUpdatedAt),connected:envelope.connected===true,tip:number(s.tipHeight,true),summary,mean:summary?.fees!=null&&summary?.vsize>0?summary.fees/summary.vsize:null,equivalents:summary?.vsize!=null?summary.vsize/BLOCK_VB:null,histogram,histTotal,median,blocks};
+ return {stale:envelope.stale===true||s.stale===true,source:text(envelope.source)||'Source not supplied',transport:text(envelope.transport),receivedAt:time(envelope.fetchedAt??s.fetchedAt),observedAt:time(s.observedAt),sourceUpdatedAt:time(s.sourceUpdatedAt),connected:envelope.connected===true,tip:number(s.tipHeight,true),summary,mean:summary?.fees!=null&&summary?.vsize>0?summary.fees/summary.vsize:null,equivalents:summary?.vsize!=null?summary.vsize/BLOCK_VB:null,histogram,histTotal,median,blocks};
 }
 export function freshness(model,now=Date.now()){
- if(!model)return 'WAITING';if(model.receivedAt===null||model.receivedAt>now+5000)return 'AGE UNKNOWN';return now-model.receivedAt>30000?'STALE':'RECEIVED';
+ if(!model)return 'WAITING';if(model.stale)return 'STALE';if(model.receivedAt===null||model.receivedAt>now+5000)return 'AGE UNKNOWN';return now-model.receivedAt>30000?'STALE':'RECEIVED';
 }
 export function sample(history,model,at=Date.now()){
  if(!model?.summary||!Number.isSafeInteger(at)||at<=0)return history;
