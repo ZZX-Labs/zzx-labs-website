@@ -1,17 +1,12 @@
 <!-- __partials/widgets/tip/widget.html -->
-<div class="btc-card tip">
+<div class="btc-card tip zzx-module">
   <div class="tip__header">
     <div>
       <div class="btc-card__title">Tip</div>
       <div class="tip__eyebrow">current Bitcoin chain tip</div>
     </div>
 
-    <span
-      class="btc-card__status"
-      data-tip-status
-      data-status="offline"
-      aria-live="polite"
-    >loading</span>
+    <span class="btc-card__status" data-tip-status data-status="offline" aria-live="polite" role="status">loading</span>
   </div>
 
   <div class="tip__hero">
@@ -20,7 +15,7 @@
     <small data-tip-sub>loading chain tip…</small>
   </div>
 
-  <div class="tip__details">
+  <details class="zzx-module__details"><summary>Readout details</summary><div class="tip__details">
     <div class="tip__row">
       <span>source</span>
       <strong data-tip-source>—</strong>
@@ -32,14 +27,15 @@
     </div>
   </div>
 
-  <div class="tip__footer">
-    <span data-tip-meta>live chain-tip height · 15s refresh</span>
+  </details><details class="zzx-module__settings"><summary>Readout settings</summary><label><input type="checkbox" role="switch" data-zzx-auto checked>Automatic updates</label><label>Refresh interval <select data-zzx-refresh-ms><option value="5000" selected>5 seconds</option>
+<option value="15000">15 seconds</option>
+<option value="30000">30 seconds</option>
+<option value="60000">1 minute</option>
+<option value="120000">2 minutes</option></select></label></details><div class="tip__footer">
+    <span data-tip-meta>current chain-tip height · automatic refresh defaults to 5 seconds</span>
 
-    <button
-      type="button"
-      class="zzx-widgets__btn"
-      data-tip-refresh
-      aria-label="Refresh chain tip"
-    >Refresh</button>
+    <button type="button" class="zzx-widgets__btn" data-tip-refresh aria-label="Refresh chain tip">Refresh</button>
   </div>
 </div>
+
+
