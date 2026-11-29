@@ -1,126 +1,92 @@
-// __partials/widgets/drift/widget.js
+/* __partials/widgets/drift/widget.js */
 (function(){
   "use strict";
-
   const W=window,D=document,ID="drift";
+  const q=(root,selector)=>root?.querySelector(selector);
+  const set=(root,selector,value)=>{const el=q(root,selector),s=String(value??"—");if(el&&el.textContent!==s)el.textContent=s;};
+  const finite=value=>W.ZZXWidgetBitcoinMath.finite(value);
 
-  function q(root,sel){return root?root.querySelector(sel):null}
-
-  function minutes(sec){
-    const n=Number(sec);
-    return Number.isFinite(n)?`${(n/60).toFixed(2)} min`:"—";
+  const scriptURL=D.currentScript?.src;
+  async function support(core){
+    const raw=core?.widgetBase?String(core.widgetBase(ID)).replace(/\/+$/,"")+"/":scriptURL?new URL(".",scriptURL).href:"/__partials/widgets/"+ID+"/";
+    const resolved=W.ZZXAPI?.url&&!/^https?:/i.test(raw)?W.ZZXAPI.url(raw):raw;
+    const base=new URL(resolved,D.baseURI),url=new URL("../_shared/zzx-widget-session-v1.js?zzx-repair=20261129-1",base).href;
+    if(!W.ZZXWidgetSessionV1){
+      W.__zzxWidgetSessionLoadsV1 ||= new Map();
+      if(!W.__zzxWidgetSessionLoadsV1.has(url)){
+        const task=new Promise((done,fail)=>{
+          const script=D.createElement("script");let timer;
+          function finish(error){W.clearTimeout(timer);script.onload=script.onerror=null;if(error){script.remove();fail(error);}else done();}
+          script.src=url;script.async=true;
+          script.onload=()=>finish(W.ZZXWidgetSessionV1?.__version>=1?null:new Error("Widget support did not initialize"));
+          script.onerror=()=>finish(new Error("Install 00-nine-widget-support.zip before this module"));
+          timer=W.setTimeout(()=>finish(new Error("Widget support loading timed out")),10000);
+          (D.head||D.documentElement).appendChild(script);
+        });
+        W.__zzxWidgetSessionLoadsV1.set(url,task);
+        task.catch(()=>W.__zzxWidgetSessionLoadsV1.delete(url));
+      }
+      await W.__zzxWidgetSessionLoadsV1.get(url);
+    }
+    return {S:W.ZZXWidgetSessionV1,base};
   }
-
-  function signed(sec){
-    const n=Number(sec);
-    if(!Number.isFinite(n))return "—";
-    const m=n/60;
-    return `${m>0?"+":m<0?"−":"±"}${Math.abs(m).toFixed(2)} min`;
-  }
-
-  function duration(sec){
-    const n=Math.abs(Number(sec));
-    if(!Number.isFinite(n))return "—";
-    const h=Math.floor(n/3600);
-    const m=Math.floor((n%3600)/60);
-    const s=Math.round(n%60);
-    return h?`${h}h ${m}m`:m?`${m}m ${s}s`:`${s}s`;
-  }
-
-  function status(root,label,state){
-    const el=q(root,"[data-drift-status]");
-    if(!el)return;
-    el.textContent=label;
-    el.setAttribute("data-status",state||"offline");
-  }
-
-  async function ensureModel(core){
-    if(W.ZZXDriftModel?.build)return;
-
-    const base=core?.widgetBase
-      ? String(core.widgetBase(ID)).replace(/\/+$/g,"")
-      : "/__partials/widgets/drift";
-
-    const src=W.ZZXAPI?.url?W.ZZXAPI.url(`${base}/js/model.js`):`${base}/js/model.js`;
-
-    await new Promise((resolve,reject)=>{
-      const s=D.createElement("script");
-      s.src=src;s.defer=true;
-      s.onload=resolve;s.onerror=reject;
-      (D.head||D.documentElement).appendChild(s);
+  function sampleSetup(state,rebuild){
+    const select=rootQuery(state,"[data-zzx-sample]");if(!select)return;
+    const key="zzx:widget-repair:"+ID+":sample",allowed=["2","5","8","10","all"];
+    try{const saved=W.localStorage.getItem(key);if(allowed.includes(saved))select.value=saved;}catch(_){}
+    state.windowBlocks=select.value==="all"?"all":Number(select.value);
+    state.listen(select,"change",()=>{
+      if(!allowed.includes(select.value))return;
+      state.windowBlocks=select.value==="all"?"all":Number(select.value);
+      try{W.localStorage.setItem(key,select.value);}catch(_){}
+      if(state.result){try{rebuild(state);}catch(e){state.error=String(e?.message||e);}state.draw();}
     });
   }
+  const rootQuery=(state,selector)=>state.root.querySelector(selector);
 
-  function render(root,m){
-    const total=q(root,"[data-drift-total]");
-    total.textContent=signed(m.drift);
-    total.setAttribute(
-      "data-tone",
-      Math.abs(m.drift)<60?"neutral":m.drift>0?"slow":"fast"
-    );
 
-    q(root,"[data-drift-sub]").textContent=
-      m.drift>0
-        ? "recent completed blocks are cumulatively behind the ideal schedule"
-        : m.drift<0
-          ? "recent completed blocks are cumulatively ahead of the ideal schedule"
-          : "recent completed blocks match the ideal schedule";
+  const minutes=value=>Number.isFinite(finite(value))?(value<0?"−":"")+Math.abs(value/60).toFixed(2)+" min":"—";
+  function signed(value){if(!Number.isFinite(finite(value)))return "—";const n=Math.round(Math.abs(value/60)*100)/100;return (n===0?"±":value<0?"−":"+")+n.toFixed(2)+" min";}
+  function quality(m){return [m.gaps?m.gaps+" height gaps excluded":"",m.invalid?m.invalid+" invalid records skipped":"",m.negative?m.negative+" signed negative intervals retained":"",m.long?m.long+" long intervals retained":""].filter(Boolean).join(" · ");}
 
-    q(root,"[data-drift-mean]").textContent=minutes(m.mean);
-    q(root,"[data-drift-median]").textContent=minutes(m.median);
-    q(root,"[data-drift-fastslow]").textContent=`${m.fast} fast / ${m.slow} slow${m.exact?` / ${m.exact} exact`:""}`;
-    q(root,"[data-drift-last]").textContent=signed(m.last-600);
-    q(root,"[data-drift-sample]").textContent=`${m.count} completed intervals`;
-    q(root,"[data-drift-actual]").textContent=duration(m.actual);
-    q(root,"[data-drift-ideal]").textContent=duration(m.ideal);
-    q(root,"[data-drift-day]").textContent=m.blocksPerDay.toFixed(1);
-
-    q(root,"[data-drift-meta]").textContent=
-      `tip ${Number(m.newest?.height||0).toLocaleString()} · completed intervals only · live tip age handled by clock-drift`;
-
-    status(root,"live","ok");
-  }
-
-  async function refresh(root,state){
-    if(state.busy||!root.isConnected)return;
-    state.busy=true;
-    status(root,"refreshing","warn");
-
-    try{
-      if(!W.ZZXChain?.recentBlocks)throw new Error("ZZXChain.recentBlocks unavailable");
-      const r=await W.ZZXChain.recentBlocks(false);
-      state.model=W.ZZXDriftModel.build(r.blocks,10);
-      render(root,state.model);
-    }catch(error){
-      status(root,state.model?"stale":"offline",state.model?"warn":"error");
-      q(root,"[data-drift-meta]").textContent=String(error?.message||error);
-    }finally{
-      state.busy=false;
-    }
+  function duration(value){if(!Number.isFinite(finite(value)))return "—";const total=Math.round(Math.abs(value)),h=Math.floor(total/3600),m=Math.floor(total%3600/60),s=total%60;return (value<0?"−":"")+(h?h+"h "+m+"m":m?m+"m "+s+"s":s+"s");}
+  function render(root,state){
+    const m=state.model;set(root,"[data-drift-total]",signed(m.drift));
+    set(root,"[data-drift-sub]",!m.count?"No consecutive header pairs available":m.drift>0?"observed header intervals exceed the average target":m.drift<0?"observed header intervals are below the average target":"observed header intervals match the average target");
+    set(root,"[data-drift-mean]",minutes(m.mean));set(root,"[data-drift-median]",minutes(m.median));
+    set(root,"[data-drift-fastslow]",m.fast+" fast / "+m.slow+" slow / "+m.exact+" exact");set(root,"[data-drift-last]",signed(m.last-600));
+    set(root,"[data-drift-sample]",m.count+" consecutive intervals / "+m.sampleCount+" headers");
+    set(root,"[data-drift-actual]",duration(m.actual));set(root,"[data-drift-ideal]",duration(m.ideal));
+    set(root,"[data-drift-day]",Number.isFinite(m.blocksPerDay)?m.blocksPerDay.toFixed(1):"—");
+    set(root,"[data-drift-meta]","tip "+m.tip.height.toLocaleString()+" · "+state.result.source+" · excludes live tip age"+(quality(m)?" · "+quality(m):""));
   }
 
   async function boot(root,core){
-    const state={model:null,busy:false,timer:null};
-    root.__zzxDriftState=state;
-
+    if(!root)return;
     try{
-      await ensureModel(core||W.ZZXWidgetsCore||null);
-      q(root,"[data-drift-refresh]")?.addEventListener("click",()=>refresh(root,state));
-      await refresh(root,state);
+      const {S,base}=await support(core);
+      const retry=root.querySelector("[data-drift-refresh]");if(retry)retry.onclick=null;
+      return await S.mount(root,{
+        id:ID,stateKey:"__zzxDriftState",core,
+        status:"[data-drift-status]",meta:"[data-drift-meta]",refresh:"[data-drift-refresh]",
+        async prepare(){
+          await S.script(new URL("../_shared/zzx-widget-bitcoin-math-v1.js",base).href,"ZZXWidgetBitcoinMath",1);
+          for(const [name,path,version] of [["ZZXDriftModel","js/model.js",3]])await S.script(new URL(path,base).href,name,version);
+        },
+        
+        initial:{model:null,blocks:null,windowBlocks:10},
+        async load(force,state){const r=await S.recent(force,state.core);return {...r,model:W.ZZXDriftModel.build(r.blocks,state.windowBlocks)};},
+        accept(r,state){state.model=r.model;state.blocks=r.blocks;},render,
+        health(state){return state.model.gaps||state.model.invalid||!state.model.count?{label:"partial",status:"warn"}:{label:"live",status:"ok"};},
+        setup(state){sampleSetup(state,s=>{s.model=W.ZZXDriftModel.build(s.blocks,s.windowBlocks);});}
 
-      async function loop(){
-        if(!root.isConnected)return;
-        await refresh(root,state);
-        state.timer=W.setTimeout(loop,15000);
-      }
-
-      state.timer=W.setTimeout(loop,15000);
+      });
     }catch(error){
-      status(root,"offline","error");
-      q(root,"[data-drift-meta]").textContent=String(error?.message||error);
+      set(root,"[data-drift-status]","offline");q(root,"[data-drift-status]")?.setAttribute("data-status","error");
+      set(root,"[data-drift-meta]",String(error?.message||error));
+      const button=q(root,"[data-drift-refresh]");if(button){button.disabled=false;button.onclick=()=>boot(root,core);}
     }
   }
-
   if(W.ZZXAPI?.register)W.ZZXAPI.register(ID,boot);
   else if(W.ZZXWidgetsCore?.onMount)W.ZZXWidgetsCore.onMount(ID,boot);
   else if(W.ZZXWidgets?.register)W.ZZXWidgets.register(ID,boot);
