@@ -3,13 +3,13 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXTheMarketBTCCreatedSources?.__version>=4)return;
+  if(W.ZZXTheMarketBTCCreatedSources?.__version>=5)return;
 
   W.ZZXTheMarketBTCCreatedSources=Object.freeze({
-    __version:4,
+    __version:5,
     appraisal:"/bitcoin/bpi/api/themarketbtccreated.json",
     bpi:"/bitcoin/bpi/api/latest.json",
-    refreshMs:120000,
+    refreshMs:5000,
     timeoutMs:12000,
     cacheKey:"zzx:themarketbtccreated:v4",
     cacheMaxAgeMs:24*60*60*1000
