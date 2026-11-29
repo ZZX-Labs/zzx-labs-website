@@ -3,23 +3,13 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXFeesSources?.__version>=2)return;
+  if(W.ZZXFeesSources?.__version>=3)return;
 
   function normalizeBase(value){
     return String(value||"").trim().replace(/\/+$/g,"");
   }
 
-  function mempoolBases(core){
-    return [...new Set([
-      core?.ctx?.api?.MEMPOOL,
-      core?.ctx?.api?.MEMPOOL_API,
-      W.ZZX?.api?.MEMPOOL,
-      W.ZZX?.api?.MEMPOOL_API,
-      W.ZZX?.API?.MEMPOOL,
-      W.ZZX?.API?.MEMPOOL_API,
-      "https://mempool.space/api"
-    ].map(normalizeBase).filter(Boolean))];
-  }
+  function mempoolBases(core){return ["https://mempool.space/api"];}
 
   const units=Object.freeze([
     {id:"sat",label:"sat/vB"},
@@ -29,10 +19,10 @@
   ]);
 
   W.ZZXFeesSources=Object.freeze({
-    __version:2,
+    __version:3,
     mempoolBases,
     units,
-    price:"/bitcoin/bpi/api/latest.json",
+    price:"https://mempool.space/api/v1/prices",
     refreshMs:60000
   });
 })();
