@@ -9,7 +9,7 @@
     card.dataset.ready='loading';
     const r=Object.fromEntries([...card.querySelectorAll('[data-v]')].map(n=>[n.dataset.v,n]));
     const v=r.video, STORE='zzx.video.v1';
-    let parser; try { parser=await import(new URL('music/modules/m3u.js',site).href); } catch(e) { delete card.dataset.ready; r.message.textContent='VideoPlayer parser unavailable — reload to retry'; throw e; }
+    let parser; try { parser=await import(new URL('__partials/widgets/_shared/playlists.js',site).href); } catch(e) { delete card.dataset.ready; r.message.textContent='VideoPlayer parser unavailable — reload to retry'; throw e; }
     const {loadM3U,parseM3U,parsePLS,mediaURL}=parser; card.dataset.ready='1';
     let hardware;const dials=[r.volume,r.speedDial,r.aspectDial,r.queueDial], speeds=['.5','.75','1','1.25','1.5','2'], aspects=['contain','cover','fill'], aspectNames=['FIT','CROP','STRETCH'];
     const dialPaint=(input,label)=>{input.setAttribute('aria-valuetext',label);hardware?.paintRotary(input,label);};
@@ -64,7 +64,7 @@
     r.aspectDial.oninput=()=>{r.aspect.value=aspects[+r.aspectDial.value];r.aspect.onchange();};
     r.queueDial.oninput=()=>{const i=+r.queueDial.value;r.queueDialRead.textContent=`${i+1} / ${queue.length}`;dialPaint(r.queueDial,queue[i]?.title||'—');};
     r.queueDial.onchange=()=>{const i=+r.queueDial.value;if(i!==cursor)select(i,false);};
-    void import(new URL('music/modules/hardware.js',site).href).then(m=>{hardware=m;for(const dial of dials)m.bindRotary(dial);card.querySelector('.zv-hardware').classList.add('is-hardware');paint();}).catch(()=>{});
+    void import(new URL('__partials/widgets/_shared/hardware.js',site).href).then(m=>{hardware=m;for(const dial of dials)m.bindRotary(dial);card.querySelector('.zv-hardware').classList.add('is-hardware');paint();}).catch(()=>{});
 
     let controlsBeforeFullscreen=false;document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement===r.stage){controlsBeforeFullscreen=v.controls;v.controls=true;}else if(!document.fullscreenElement){v.controls=controlsBeforeFullscreen;r.native.setAttribute('aria-pressed',String(v.controls));}});
     r.fullscreen.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(r.stage.requestFullscreen)await r.stage.requestFullscreen();else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();else throw Error('Fullscreen unavailable');}catch(e){say(e.message);}};r.pip.onclick=async()=>{try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else await v.requestPictureInPicture();}catch(e){say('Picture-in-picture unavailable: '+e.message);}};r.pip.disabled=!document.pictureInPictureEnabled||!v.requestPictureInPicture;
