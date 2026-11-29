@@ -3,7 +3,7 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXMempoolSpecsSources?.__version>=8)return;
+  if(W.ZZXMempoolSpecsSources?.__version>=9)return;
 
   const normalize=value=>String(value||"").trim().replace(/\/+$/g,"");
   const join=(base,path)=>normalize(base)+"/"+String(path||"").replace(/^\/+/,"");
@@ -23,47 +23,23 @@
     }
   }
 
-  function apiBase(core){
-    return normalize(
-      core?.ctx?.api?.MEMPOOL ||
-      core?.ctx?.api?.MEMPOOL_API ||
-      W.ZZX?.api?.MEMPOOL ||
-      W.ZZX?.api?.MEMPOOL_API ||
-      W.ZZX?.API?.MEMPOOL ||
-      W.ZZX?.API?.MEMPOOL_API ||
-      "https://mempool.space/api"
-    );
-  }
+  function apiBase(core){return "https://mempool.space/api";}
 
-  function fullFeedUrls(core){
-    const candidates=[
-      core?.ctx?.api?.MEMPOOL_FULL,
-      core?.ctx?.api?.MEMPOOL_TXS,
-      core?.ctx?.api?.BITCOIN_MEMPOOL_VERBOSE,
-      W.ZZX?.api?.MEMPOOL_FULL,
-      W.ZZX?.api?.MEMPOOL_TXS,
-      W.ZZX?.API?.MEMPOOL_FULL,
-      W.ZZX?.API?.MEMPOOL_TXS,
-      "/bitcoin/mempool/api/full.json"
-    ]
-      .map(value=>String(value||"").trim())
-      .filter(Boolean);
-
-    return [...new Set(candidates)];
-  }
+  function fullFeedUrls(core){return [];}
 
   function get(core){
     const base=apiBase(core);
 
     return {
       apiBase:base,
-      refreshMs:10000,
+      refreshMs:30000,
       liveDebounceMs:320,
       liveReconnectMaxMs:30000,
       progressiveHydrate:32,
       hydrateDelayMs:900,
       txConcurrency:6,
-      maxHydratePerSession:4200,
+      maxHydratePerSession:0,
+      disableAutoHydrate:true,
       maxCandidateBlocks:8,
       websocket:websocketUrl(base),
       endpoints:{
@@ -78,14 +54,12 @@
         block:join(base,"block/{hash}")
       },
       fullFeedUrls:fullFeedUrls(core),
-      price:W.ZZXAPI?.url
-        ? W.ZZXAPI.url("/bitcoin/bpi/api/latest.json")
-        : "/bitcoin/bpi/api/latest.json"
+      price:"https://mempool.space/api/v1/prices"
     };
   }
 
   W.ZZXMempoolSpecsSources=Object.freeze({
-    __version:8,
+    __version:9,
     get,
     apiBase,
     fullFeedUrls,
