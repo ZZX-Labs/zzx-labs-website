@@ -96,7 +96,7 @@
       ["ZZXBitcoinTickerNationalBalances","js/national-balances.js",3],
       ["ZZXBitcoinTickerNationalTrade","js/national-trade.js",2],
       ["ZZXBitcoinTickerPanels","js/panels.js",9],
-      ["ZZXBitcoinTickerWidgetModules","js/widget-modules.js",9],
+      ["ZZXBitcoinTickerWidgetModules","js/widget-modules.js",10],
       ["ZZXBitcoinTickerCharts","js/charts.js",4]
     ];
 
@@ -469,6 +469,8 @@
 
     try{
       await ensureModules(state.core);
+      // Module controls remain available when market-data services fail.
+      await W.ZZXBitcoinTickerWidgetModules.mount(root);
       await W.ZZXBitcoinTickerDeps.ensureShared();
 
       // Start the shared 2.5 s market feed, but never make the first ticker
@@ -546,9 +548,6 @@
         }));
       }catch(_){}
 
-      W.ZZXBitcoinTickerWidgetModules.mount(root).catch(error=>{
-        set(root,"[data-provider-detail]",`widget modules: ${String(error?.message||error)}`);
-      });
 
       W.ZZXBitcoinTickerCharts.mount(root).catch(error=>{
         set(root,"[data-chart-status]",`chart engine: ${String(error?.message||error)}`);
@@ -566,6 +565,9 @@
     }catch(error){
       status(root,"Offline","error");
       set(root,"[data-provider-detail]",String(error?.message||error));
+      state.destroy();
+      delete root.__zzxBitcoinTickerState;
+      throw error;
     }
   }
 
