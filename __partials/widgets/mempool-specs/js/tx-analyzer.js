@@ -4,10 +4,10 @@
 
   const W=window;
   const NS=(W.ZZXMempoolSpecs=W.ZZXMempoolSpecs||{});
-  if(NS.TxAnalyzer?.__version>=1)return;
+  if(NS.TxAnalyzer?.__version>=2)return;
 
   const SATS=100_000_000;
-  const finite=value=>{const n=Number(value);return Number.isFinite(n)?n:NaN};
+  const finite=value=>{if(value==null||typeof value==="boolean"||(typeof value==="string"&&!value.trim()))return NaN;const n=Number(value);return Number.isFinite(n)?n:NaN};
 
   function hexToBytes(hex){
     const clean=String(hex||"").trim().replace(/^0x/i,"");
@@ -343,7 +343,7 @@
   }
 
   NS.TxAnalyzer=Object.freeze({
-    __version:1,
+    __version:2,
     analyze,
     hash256Hex,
     readPushes,
