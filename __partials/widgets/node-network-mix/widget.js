@@ -197,7 +197,7 @@
       snapshot.updated_at ??
       snapshot.timestamp
     );
-    const updated=Number.isFinite(rawUpdated)&&rawUpdated>0&&rawUpdated<2e12
+    const updated=Number.isFinite(rawUpdated)&&rawUpdated>0&&rawUpdated<1e11
       ? rawUpdated*1000
       : rawUpdated;
 
