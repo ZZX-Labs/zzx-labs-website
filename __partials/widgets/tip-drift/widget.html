@@ -1,17 +1,12 @@
 <!-- __partials/widgets/tip-drift/widget.html -->
-<div class="btc-card tip-drift">
+<div class="btc-card tip-drift zzx-module">
   <div class="tip-drift__header">
     <div>
       <div class="btc-card__title">Tip Drift</div>
       <div class="tip-drift__eyebrow">live tip age · recent block cadence</div>
     </div>
 
-    <span
-      class="btc-card__status"
-      data-td-status
-      data-status="offline"
-      aria-live="polite"
-    >loading</span>
+    <span class="btc-card__status" data-td-status data-status="offline" aria-live="polite" role="status">loading</span>
   </div>
 
   <div class="tip-drift__hero">
@@ -42,7 +37,7 @@
     </div>
   </div>
 
-  <div class="tip-drift__details">
+  <details class="zzx-module__details"><summary>Readout details</summary><div class="tip-drift__details">
     <div class="tip-drift__row">
       <span>tip timestamp · UTC</span>
       <strong data-td-tip-utc>—</strong>
@@ -69,16 +64,22 @@
     </div>
   </div>
 
-  <div class="tip-drift__footer">
+  </details><details class="zzx-module__settings"><summary>Readout settings</summary><label><input type="checkbox" role="switch" data-zzx-auto checked>Automatic updates</label><label>Refresh interval <select data-zzx-refresh-ms><option value="5000" selected>5 seconds</option>
+<option value="15000">15 seconds</option>
+<option value="30000">30 seconds</option>
+<option value="60000">1 minute</option>
+<option value="120000">2 minutes</option></select></label><label>Sample window <select data-zzx-sample><option value="2">Latest 2 blocks</option>
+<option value="5">Latest 5 blocks</option>
+<option value="8" selected>Latest 8 blocks</option>
+<option value="10">Latest 10 blocks</option>
+<option value="all">All received blocks</option></select></label></details><div class="tip-drift__footer">
     <span data-td-meta>
       tip drift = recent completed block cadence vs 10-minute target
     </span>
 
-    <button
-      type="button"
-      class="zzx-widgets__btn"
-      data-td-refresh
-      aria-label="Refresh tip drift"
-    >Refresh</button>
+    <button type="button" class="zzx-widgets__btn" data-td-refresh aria-label="Refresh tip drift">Refresh</button>
   </div>
+<p class="zzx-module__note">Header age uses this device’s clock and can be negative. Header timestamps are miner-reported; the widget does not measure clock accuracy.</p>
 </div>
+
+
