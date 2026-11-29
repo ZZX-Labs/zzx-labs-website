@@ -3,15 +3,15 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXMempoolTilesModel?.__version>=2)return;
+  if(W.ZZXMempoolTilesModel?.__version>=3)return;
 
   const SATS=100_000_000;
   const BLOCK_VBYTES=1_000_000;
   const A=()=>W.ZZXMempoolTilesAnalyzer;
 
   function finite(value){
-    const n=Number(value);
-    return Number.isFinite(n)?n:NaN;
+    if(value==null||typeof value==="boolean"||(typeof value==="string"&&!value.trim()))return NaN;
+    const n=Number(value);return Number.isFinite(n)?n:NaN;
   }
 
   function timestampMs(value){
@@ -578,7 +578,7 @@
     return rebuild({
       ...model,
       transactions:rows,
-      liveActive:liveIds.length>0,
+      liveActive:snapshot?.complete!==false,
       liveTxids:liveIds,
       liveUpdatedAt:finite(snapshot?.updatedAt),
       targetVbytes,
@@ -628,7 +628,7 @@
   }
 
   W.ZZXMempoolTilesModel=Object.freeze({
-    __version:2,
+    __version:3,
     SATS,
     BLOCK_VBYTES,
     normalizeTx,
