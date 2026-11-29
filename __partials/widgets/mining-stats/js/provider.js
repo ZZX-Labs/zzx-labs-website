@@ -54,7 +54,7 @@
   function parseMs(value){
     if(value==null)return NaN;
     const numeric=Number(value);
-    if(Number.isFinite(numeric))return numeric<2e12?numeric*1000:numeric;
+    if(Number.isFinite(numeric))return numeric<1e11?numeric*1000:numeric;
     const parsed=Date.parse(String(value));
     return Number.isFinite(parsed)?parsed:NaN;
   }
@@ -113,7 +113,7 @@
       difficultyPayload?.estimatedRetargetTimestamp
     );
     const nextAdjustmentEta=Number.isFinite(ts)
-      ? new Date(ts<2e12?ts*1000:ts).toISOString()
+      ? new Date(ts<1e11?ts*1000:ts).toISOString()
       : null;
 
     return {
