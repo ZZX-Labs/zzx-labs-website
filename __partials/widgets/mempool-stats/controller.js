@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {normalize,freshness,sample,histogramBands,METRICS,WINDOWS} from './engines/model.js';
 const VIEWS=['Overview','Fee distribution','Projected blocks','Session history','Provenance'];
 const fmt=(v,d=0)=>v==null?'—':v.toLocaleString('en-US',{maximumFractionDigits:d});
