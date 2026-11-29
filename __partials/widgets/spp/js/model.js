@@ -2,7 +2,7 @@
 (function(){
  "use strict";
  const W=window;
- if(W.ZZXSppModel?.__version>=5)return;
+ if(W.ZZXSppModel?.__version>=6)return;
  const M=W.ZZXWidgetBitcoinMath;
  
  const C=()=>W.ZZXSppConstants;
@@ -12,7 +12,7 @@
   if(!Number.isFinite(time)||!populationModel)throw new Error("Population model or observation time unavailable");
   const expected=M.issued(h), issued=issuedSats===undefined?expected:issuedSats;
   if(typeof issued!=="bigint"||issued!==expected||issued<0n||issued>C().terminalSupplySats)throw new Error("Invalid or inconsistent scheduled issuance");
-  const est=W.ZZXPopulation.estimateFromModel(populationModel,time), pop=M.finite(est?.population);
+  const est=W.ZZXSppDeps.population().estimateFromModel(populationModel,time), pop=M.finite(est?.population);
   if(!(pop>0))throw new Error("Invalid population estimate");
   const issuedN=Number(issued), issuedBtc=issuedN/1e8, remainingSats=C().terminalSupplySats-issued;
   return {height:h,at:time,issuedSats:issued,issuedBtc,remainingSats,remainingBtc:Number(remainingSats)/1e8,
@@ -24,5 +24,5 @@
    oneSatPopulationShare:100/pop};
  }
  
- W.ZZXSppModel=Object.freeze({__version:5,issuedSatsAtHeight,build});
+ W.ZZXSppModel=Object.freeze({__version:6,issuedSatsAtHeight,build});
 })();
