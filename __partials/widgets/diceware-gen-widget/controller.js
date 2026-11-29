@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {BUILTIN,MAX_FILE,SEPARATORS,CASES,parseNumbered,formatList} from './engines/wordlist.js';
 import {rollGroup,lookup,entropy} from './engines/dice.js';
 export function mountDiceware(panel){
