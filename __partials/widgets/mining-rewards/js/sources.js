@@ -3,7 +3,7 @@
   "use strict";
 
   const W = window;
-  if (W.ZZXMiningRewardSources?.__version >= 2) return;
+  if (W.ZZXMiningRewardSources?.__version >= 3) return;
 
   function normalizeBase(value) {
     return String(value || "").trim().replace(/\/+$/g,"");
@@ -20,13 +20,9 @@
   }
 
   function list(core) {
-    const base = mempoolBase(core);
-
-    const candidates = [
-      `${base}/v1/mining/pools/24h`,
-      `${base}/v1/mining/pools/1d`,
-      `${base}/v1/mining/pools`
-    ];
+    const bases=W.ZZXWidgetSessionV1.bases(core);
+    const base=bases[0];
+    const candidates=bases.map(value=>`${value}/v1/mining/pools/24h`);
 
     return {
       price:"/bitcoin/bpi/api/latest.json",
@@ -36,7 +32,7 @@
   }
 
   W.ZZXMiningRewardSources = Object.freeze({
-    __version:2,
+    __version:3,
     list
   });
 })();
