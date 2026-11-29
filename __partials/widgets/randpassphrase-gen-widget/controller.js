@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {BUILTIN,BUILTIN_NAME} from './engines/wordlist.js';
 import {MAX_FILE,SEPARATORS,CASES,parseWordlist,prepare,entropy,generate} from './engines/generator.js';
 export function mountPassgen(panel){
