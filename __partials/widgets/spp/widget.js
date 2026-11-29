@@ -1,44 +1,60 @@
-// __partials/widgets/spp/widget.js
+/* __partials/widgets/spp/widget.js */
 (function(){
   "use strict";
   const W=window,D=document,ID="spp";
+  const q=(root,selector)=>root?.querySelector(selector);
+  const set=(root,selector,value)=>{const el=q(root,selector),s=String(value??"—");if(el&&el.textContent!==s)el.textContent=s;};
+  const finite=value=>W.ZZXWidgetBitcoinMath.finite(value);
 
-  function q(root,sel){return root?root.querySelector(sel):null}
-  function set(root,sel,value){const el=q(root,sel);if(el)el.textContent=String(value??"—")}
+  const scriptURL=D.currentScript?.src;
+  async function support(core){
+    const raw=core?.widgetBase?String(core.widgetBase(ID)).replace(/\/+$/,"")+"/":scriptURL?new URL(".",scriptURL).href:"/__partials/widgets/"+ID+"/";
+    const resolved=W.ZZXAPI?.url&&!/^https?:/i.test(raw)?W.ZZXAPI.url(raw):raw;
+    const base=new URL(resolved,D.baseURI),url=new URL("../_shared/zzx-widget-session-v1.js?zzx-repair=20261129-1",base).href;
+    if(!W.ZZXWidgetSessionV1){
+      W.__zzxWidgetSessionLoadsV1 ||= new Map();
+      if(!W.__zzxWidgetSessionLoadsV1.has(url)){
+        const task=new Promise((done,fail)=>{
+          const script=D.createElement("script");let timer;
+          function finish(error){W.clearTimeout(timer);script.onload=script.onerror=null;if(error){script.remove();fail(error);}else done();}
+          script.src=url;script.async=true;
+          script.onload=()=>finish(W.ZZXWidgetSessionV1?.__version>=1?null:new Error("Widget support did not initialize"));
+          script.onerror=()=>finish(new Error("Install 00-nine-widget-support.zip before this module"));
+          timer=W.setTimeout(()=>finish(new Error("Widget support loading timed out")),10000);
+          (D.head||D.documentElement).appendChild(script);
+        });
+        W.__zzxWidgetSessionLoadsV1.set(url,task);
+        task.catch(()=>W.__zzxWidgetSessionLoadsV1.delete(url));
+      }
+      await W.__zzxWidgetSessionLoadsV1.get(url);
+    }
+    return {S:W.ZZXWidgetSessionV1,base};
+  }
+  function sampleSetup(state,rebuild){
+    const select=rootQuery(state,"[data-zzx-sample]");if(!select)return;
+    const key="zzx:widget-repair:"+ID+":sample",allowed=["2","5","8","10","all"];
+    try{const saved=W.localStorage.getItem(key);if(allowed.includes(saved))select.value=saved;}catch(_){}
+    state.windowBlocks=select.value==="all"?"all":Number(select.value);
+    state.listen(select,"change",()=>{
+      if(!allowed.includes(select.value))return;
+      state.windowBlocks=select.value==="all"?"all":Number(select.value);
+      try{W.localStorage.setItem(key,select.value);}catch(_){}
+      if(state.result){try{rebuild(state);}catch(e){state.error=String(e?.message||e);}state.draw();}
+    });
+  }
+  const rootQuery=(state,selector)=>state.root.querySelector(selector);
+
   function fmt(v,digits=0,minDigits=0){
-    const n=Number(v);
+    const n=finite(v);
     return Number.isFinite(n)?n.toLocaleString(undefined,{minimumFractionDigits:minDigits,maximumFractionDigits:digits}):"—";
   }
-  function pct01(v,digits=6){const n=Number(v);return Number.isFinite(n)?`${(n*100).toFixed(digits)}%`:"—"}
-  function pct100(v,digits=3){const n=Number(v);return Number.isFinite(n)?`${n.toFixed(digits)}%`:"—"}
-  function btc(v,digits=8){const n=Number(v);return Number.isFinite(n)?`${fmt(n,digits,digits)} BTC`:"—"}
-  function sats(v,digits=2){const n=Number(v);return Number.isFinite(n)?`${fmt(n,digits)} sats`:"—"}
+  function pct01(v,digits=6){const n=finite(v);return Number.isFinite(n)?`${(n*100).toFixed(digits)}%`:"—"}
+  function pct100(v,digits=3){const n=finite(v);return Number.isFinite(n)?`${n.toFixed(digits)}%`:"—"}
+  function btc(v,digits=8){const n=finite(v);return Number.isFinite(n)?`${fmt(n,digits,digits)} BTC`:"—"}
+  function sats(v,digits=2){const n=finite(v);return Number.isFinite(n)?`${fmt(n,digits)} sats`:"—"}
   function status(root,label,state){
     const el=q(root,"[data-spp-status]");
     if(el){el.textContent=label;el.setAttribute("data-status",state||"offline")}
-  }
-
-  async function ensureModules(core){
-    const base=core?.widgetBase?String(core.widgetBase(ID)).replace(/\/+$/g,""):"/__partials/widgets/spp";
-    for(const [globalName,relative] of [
-      ["ZZXSppConstants","js/constants.js"],
-      ["ZZXSppDeps","js/deps.js"],
-      ["ZZXSppModel","js/model.js"],
-      ["ZZXSppProvider","js/provider.js"]
-    ]){
-      if(W[globalName])continue;
-      const raw=`${base}/${relative}`;
-      const src=W.ZZXAPI?.url?W.ZZXAPI.url(raw):raw;
-      await new Promise((done,fail)=>{
-        const s=D.createElement("script");
-        s.src=src;
-        s.defer=true;
-        s.addEventListener("load",done,{once:true});
-        s.addEventListener("error",fail,{once:true});
-        (D.head||D.documentElement).appendChild(s);
-      });
-      if(!W[globalName])throw new Error(`${relative} did not register ${globalName}`);
-    }
   }
 
   function render(root,state){
@@ -72,10 +88,10 @@
     set(root,"[data-spp-people-issued-btc]",`${fmt(m.peoplePerIssuedBtc,2)} people / BTC`);
     set(root,"[data-spp-people-cap-btc]",`${fmt(m.peoplePerNominalBtc,2)} people / BTC`);
     set(root,"[data-spp-people-terminal-btc]",`${fmt(m.peoplePerTerminalBtc,2)} people / BTC`);
-    set(root,"[data-spp-one-sat-share]",`${m.oneSatPopulationShare.toExponential(6)}% of one person`);
+    set(root,"[data-spp-one-sat-share]",`${m.oneSatPopulationShare.toExponential(6)}% of world population`);
 
     set(root,"[data-spp-sub]",`height ${fmt(m.height,0)} · ${pct100(m.populationEstimate.annualGrowth*100,3)}/yr population model`);
-    set(root,"[data-spp-meta]",`${state.snapshot.tipSource} · ${state.snapshot.populationSource} · consensus issuance cross-checked`);
+    set(root,"[data-spp-meta]",`${state.snapshot.tipSource} · ${state.snapshot.populationSource} · ${state.snapshot.issuanceCrossChecked?"scheduled issuance cross-checked":"scheduled issuance calculated"}`);
     set(root,"[data-spp-updated]",`rendered ${new Date().toLocaleTimeString()}`);
 
     W.ZZXSppLatest={
@@ -100,60 +116,35 @@
     };
   }
 
-  async function refresh(root,state,force=false){
-    if(state.busy||!root.isConnected)return;
-    state.busy=true;
-    status(root,"refreshing","warn");
-
-    const button=q(root,"[data-spp-refresh]");
-    if(button)button.disabled=true;
-
-    try{
-      state.snapshot=await W.ZZXSppProvider.load(force);
-      render(root,state);
-      status(root,state.snapshot.populationLiveAnchor?"live":"modeled",state.snapshot.populationLiveAnchor?"ok":"warn");
-    }catch(error){
-      status(root,state.snapshot?"stale":"offline",state.snapshot?"warn":"error");
-      set(root,"[data-spp-meta]",`error: ${String(error?.message||error)}`);
-    }finally{
-      state.busy=false;
-      if(button)button.disabled=false;
-    }
-  }
 
   async function boot(root,core){
     if(!root)return;
-    const state={core:core||W.ZZXWidgetsCore||null,snapshot:null,model:null,busy:false,refreshTimer:null,renderTimer:null};
-    root.__zzxSppState=state;
-
     try{
-      await ensureModules(state.core);
+      const {S,base}=await support(core);
+      const retry=root.querySelector("[data-spp-refresh]");if(retry)retry.onclick=null;
+      return await S.mount(root,{
+        id:ID,stateKey:"__zzxSppState",core,
+        status:"[data-spp-status]",meta:"[data-spp-meta]",refresh:"[data-spp-refresh]",
+        async prepare(){
+          await S.script(new URL("../_shared/zzx-widget-bitcoin-math-v1.js",base).href,"ZZXWidgetBitcoinMath",1);
+          for(const [name,path,version] of [["ZZXSppConstants","js/constants.js",5],
+["ZZXSppDeps","js/deps.js",5],
+["ZZXSppModel","js/model.js",5],
+["ZZXSppProvider","js/provider.js",5]])await S.script(new URL(path,base).href,name,version);
+        },
+        
+        initial:{snapshot:null,model:null},tickMs:1000,
+        async load(force,state){return W.ZZXSppProvider.load(force,state.core);},accept(r,state){state.snapshot=r;},render,
+        health(){return {label:"modeled",status:"warn"};},
+        afterDraw(state){if(W.ZZXSppLatest){W.ZZXSppLatest.stale=!!state.error||!!state.result?.stale;W.ZZXSppLatest.fetched_at=state.readAt;}}
 
-      const project=q(root,"[data-spp-project-link]");
-      if(project&&W.ZZXAPI?.url)project.href=W.ZZXAPI.url(W.ZZXSppConstants.projectPath);
-
-      q(root,"[data-spp-refresh]")?.addEventListener("click",()=>refresh(root,state,true));
-      await refresh(root,state,false);
-
-      function renderLoop(){
-        if(!root.isConnected)return;
-        render(root,state);
-        state.renderTimer=W.setTimeout(renderLoop,W.ZZXSppConstants.populationTickMs);
-      }
-      state.renderTimer=W.setTimeout(renderLoop,W.ZZXSppConstants.populationTickMs);
-
-      async function refreshLoop(){
-        if(!root.isConnected)return;
-        await refresh(root,state,false);
-        state.refreshTimer=W.setTimeout(refreshLoop,W.ZZXSppConstants.refreshMs);
-      }
-      state.refreshTimer=W.setTimeout(refreshLoop,W.ZZXSppConstants.refreshMs);
+      });
     }catch(error){
-      status(root,"offline","error");
+      set(root,"[data-spp-status]","offline");q(root,"[data-spp-status]")?.setAttribute("data-status","error");
       set(root,"[data-spp-meta]",String(error?.message||error));
+      const button=q(root,"[data-spp-refresh]");if(button){button.disabled=false;button.onclick=()=>boot(root,core);}
     }
   }
-
   if(W.ZZXAPI?.register)W.ZZXAPI.register(ID,boot);
   else if(W.ZZXWidgetsCore?.onMount)W.ZZXWidgetsCore.onMount(ID,boot);
   else if(W.ZZXWidgets?.register)W.ZZXWidgets.register(ID,boot);
