@@ -1,7 +1,7 @@
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXBitcoinSupplyModel?.__version>=1)return;
+  if(W.ZZXBitcoinSupplyModel?.__version>=2)return;
 
   const SATS_PER_BTC=100000000n;
   const HALVING_INTERVAL=210000n;
@@ -18,9 +18,14 @@
   }
 
   function heightInt(height){
+    if(typeof height==="bigint"){
+      if(height<0n||height>BigInt(Number.MAX_SAFE_INTEGER))throw new Error("invalid block height");
+      return height;
+    }
+    if(typeof height!=="number"&&(typeof height!=="string"||!/^\d+$/.test(height.trim())))throw new Error("invalid block height");
     const n=Number(height);
-    if(!Number.isFinite(n)||n<0)throw new Error("invalid block height");
-    return BigInt(Math.floor(n));
+    if(!Number.isSafeInteger(n)||n<0)throw new Error("invalid block height");
+    return BigInt(n);
   }
 
   function subsidySatsAtHeight(height){
@@ -76,10 +81,11 @@
   }
 
   function btcFromSats(sats){
-    const x=BigInt(sats);
+    const value=BigInt(sats);
+    const x=value<0n?-value:value;
     const whole=x/SATS_PER_BTC;
     const frac=(x%SATS_PER_BTC).toString().padStart(8,"0");
-    return `${whole}.${frac}`;
+    return `${value<0n?"−":""}${whole}.${frac}`;
   }
 
   function pct(part,totalValue){
@@ -88,7 +94,7 @@
   }
 
   W.ZZXBitcoinSupplyModel=Object.freeze({
-    __version:1,
+    __version:2,
     SATS_PER_BTC,
     HALVING_INTERVAL,
     INITIAL_SUBSIDY,
