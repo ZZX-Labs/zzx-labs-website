@@ -11,7 +11,6 @@
       panel.dataset.mounted = '1';
     } catch (error) {
       delete panel.dataset.mounted;
-      panel.querySelector('[data-wf=status]').textContent = 'Widget initialization failed: ' + error.message;
-    }
+      panel.querySelector('[data-wf=status]').textContent = 'Widget initialization failed: ' + error.message; throw error; }
   });
 })();
