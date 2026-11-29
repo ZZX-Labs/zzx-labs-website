@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {MAX_ARCHIVE,normalizeArchive,exportArchive,fetchJSON,sourceURL,cvssText,metricText,kevText,evidenceText,normalizeKEVCatalog,normalizeNVD,cveQuery,KEV_URL,NVD_URL} from './engines/data.js';
 const SOURCES=['Beefalo catalog','CISA KEV','NVD exact CVE','Imported archive'];
 const VIEWS=['Overview','Severity / CVSS','CVE references','Affected products','Remediation','Disclosure timeline','Known exploitation / KEV','Weaknesses / ATT&CK / malware','Attribution / evidence','Source / provenance'];
