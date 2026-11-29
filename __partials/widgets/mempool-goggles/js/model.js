@@ -1,9 +1,9 @@
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXMempoolGogglesModel?.__version>=2)return;
+  if(W.ZZXMempoolGogglesModel?.__version>=3)return;
 
-  function finite(v){const n=Number(v);return Number.isFinite(n)?n:NaN;}
+  function finite(v){if(v==null||typeof v==="boolean"||(typeof v==="string"&&!v.trim()))return NaN;const n=Number(v);return Number.isFinite(n)?n:NaN;}
   function text(v){return String(v??"").trim();}
 
   function normalizeTx(row,index){
@@ -127,7 +127,7 @@
       if(!(candidateVbytes>0))candidateVbytes=txOnly.reduce((s,row)=>s+row.vbytes,0);
       if(!(candidateTx>=0))candidateTx=txRows.length;
     }
-    if(!(candidateVbytes>0))candidateVbytes=W.ZZXMempoolGogglesSources?.candidateVbytes||1_000_000;
+    if(!Number.isFinite(candidateVbytes)||candidateVbytes<0)candidateVbytes=W.ZZXMempoolGogglesSources?.candidateVbytes||1_000_000;
 
     const feeRange=(Array.isArray(block.feeRange)?block.feeRange:[]).map(finite).filter(Number.isFinite);
     let mode="transactions";
@@ -167,7 +167,7 @@
       bandMethod,
       source:text(payload?.source??payload?.base),
       transport:text(payload?.transport),
-      liveConnected:payload?.liveConnected===true,
+      liveConnected:payload?.liveConnected===true&&!payload?.stale,stale:payload?.stale===true,
       wsUrl:text(payload?.wsUrl),
       priceSource:text(payload?.priceSource),
       fetchedAt:finite(payload?.fetchedAt)||Date.now()
@@ -175,7 +175,7 @@
   }
 
   W.ZZXMempoolGogglesModel=Object.freeze({
-    __version:2,
+    __version:3,
     normalizeTx,
     transactionTiles,
     histogram,
