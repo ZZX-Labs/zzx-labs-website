@@ -11,7 +11,6 @@
       panel.dataset.mounted = '1';
     } catch (error) {
       delete panel.dataset.mounted;
-      panel.querySelector('[data-arty=status]').textContent = 'Initialization failed: ' + error.message;
-    }
+      panel.querySelector('[data-arty=status]').textContent = 'Initialization failed: ' + error.message; throw error; }
   });
 })();
