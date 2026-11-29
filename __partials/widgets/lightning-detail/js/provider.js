@@ -38,7 +38,7 @@
   function parseMs(value){
     if(value==null)return NaN;
     const n=finite(value);
-    if(Number.isFinite(n))return n<2e12?n*1000:n;
+    if(Number.isFinite(n))return n<1e11?n*1000:n;
     const parsed=Date.parse(String(value));
     return Number.isFinite(parsed)?parsed:NaN;
   }
