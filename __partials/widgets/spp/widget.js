@@ -10,25 +10,25 @@
   async function support(core){
     const raw=core?.widgetBase?String(core.widgetBase(ID)).replace(/\/+$/,"")+"/":scriptURL?new URL(".",scriptURL).href:"/__partials/widgets/"+ID+"/";
     const resolved=W.ZZXAPI?.url&&!/^https?:/i.test(raw)?W.ZZXAPI.url(raw):raw;
-    const base=new URL(resolved,D.baseURI),url=new URL("../_shared/zzx-widget-session-v1.js?zzx-repair=20261129-1",base).href;
-    if(!W.ZZXWidgetSessionV1){
-      W.__zzxWidgetSessionLoadsV1 ||= new Map();
-      if(!W.__zzxWidgetSessionLoadsV1.has(url)){
+    const base=new URL(resolved,D.baseURI),url=new URL("../_shared/zzx-mempool-session-v1.js?zzx-repair=20261129-mempool-1",base).href;
+    if(!W.ZZXMempoolSessionV1){
+      W.__zzxMempoolSessionLoadsV1 ||= new Map();
+      if(!W.__zzxMempoolSessionLoadsV1.has(url)){
         const task=new Promise((done,fail)=>{
           const script=D.createElement("script");let timer;
           function finish(error){W.clearTimeout(timer);script.onload=script.onerror=null;if(error){script.remove();fail(error);}else done();}
           script.src=url;script.async=true;
-          script.onload=()=>finish(W.ZZXWidgetSessionV1?.__version>=1?null:new Error("Widget support did not initialize"));
-          script.onerror=()=>finish(new Error("Install 00-nine-widget-support.zip before this module"));
+          script.onload=()=>finish(W.ZZXMempoolSessionV1?.__version>=1?null:new Error("Widget support did not initialize"));
+          script.onerror=()=>finish(new Error("Install 00-public-mempool-support.zip before this module"));
           timer=W.setTimeout(()=>finish(new Error("Widget support loading timed out")),10000);
           (D.head||D.documentElement).appendChild(script);
         });
-        W.__zzxWidgetSessionLoadsV1.set(url,task);
-        task.catch(()=>W.__zzxWidgetSessionLoadsV1.delete(url));
+        W.__zzxMempoolSessionLoadsV1.set(url,task);
+        task.catch(()=>W.__zzxMempoolSessionLoadsV1.delete(url));
       }
-      await W.__zzxWidgetSessionLoadsV1.get(url);
+      await W.__zzxMempoolSessionLoadsV1.get(url);
     }
-    return {S:W.ZZXWidgetSessionV1,base};
+    return {S:W.ZZXMempoolSessionV1,base};
   }
   function sampleSetup(state,rebuild){
     const select=rootQuery(state,"[data-zzx-sample]");if(!select)return;
@@ -117,7 +117,24 @@
   }
 
 
+
+  async function ensurePublic(core){
+    if(window.ZZXMempoolPublic?.__version>=1)return;
+    if(!window.__zzxMempoolPublicLoading){
+      const raw="/__partials/widgets/_shared/zzx-mempool-public-v1.js",url=window.ZZXAPI?.url?window.ZZXAPI.url(raw):raw;
+      const task=new Promise((resolve,reject)=>{const s=document.createElement("script");let timer;
+        function done(error){clearTimeout(timer);s.onload=s.onerror=null;if(error){s.remove();reject(error);}else resolve();}
+        s.src=url;s.async=true;s.onload=()=>done(window.ZZXMempoolPublic?null:new Error("Public mempool transport did not initialize"));
+        s.onerror=()=>done(new Error("Install the shared public-mempool support files"));timer=setTimeout(()=>done(new Error("Public mempool transport loading timed out")),12000);
+        (document.head||document.documentElement).appendChild(s);
+      });window.__zzxMempoolPublicLoading=task;task.catch(()=>{if(window.__zzxMempoolPublicLoading===task)window.__zzxMempoolPublicLoading=null;});
+    }
+    await window.__zzxMempoolPublicLoading;
+  }
+
   async function boot(root,core){
+    await ensurePublic(core);
+    W.ZZXMempoolPublic.guard(root,{destroy(){root.__zzxSppState?.destroy?.();}});
     if(!root)return;
     try{
       const {S,base}=await support(core);
@@ -127,10 +144,10 @@
         status:"[data-spp-status]",meta:"[data-spp-meta]",refresh:"[data-spp-refresh]",
         async prepare(){
           await S.script(new URL("../_shared/zzx-widget-bitcoin-math-v1.js",base).href,"ZZXWidgetBitcoinMath",1);
-          for(const [name,path,version] of [["ZZXSppConstants","js/constants.js",5],
-["ZZXSppDeps","js/deps.js",5],
-["ZZXSppModel","js/model.js",5],
-["ZZXSppProvider","js/provider.js",5]])await S.script(new URL(path,base).href,name,version);
+          for(const [name,path,version] of [["ZZXSppConstants","js/constants.js",6],
+["ZZXSppDeps","js/deps.js",7],
+["ZZXSppModel","js/model.js",6],
+["ZZXSppProvider","js/provider.js",7]])await S.script(new URL(path,base).href,name,version);
         },
         
         initial:{snapshot:null,model:null},tickMs:1000,
