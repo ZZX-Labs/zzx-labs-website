@@ -90,7 +90,7 @@
     }
 
     for(const row of rows){
-      if(Number.isFinite(row.ts)&&row.ts>0&&row.ts<2e12)row.ts*=1000;
+      if(Number.isFinite(row.ts)&&row.ts>0&&row.ts<1e11)row.ts*=1000;
     }
 
     rows.sort((a,b)=>(a.ts||0)-(b.ts||0));
