@@ -1,21 +1,21 @@
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXMempoolGogglesSources?.__version>=2)return;
+  if(W.ZZXMempoolGogglesSources?.__version>=3)return;
 
   function bases(core){
-    if(W.ZZXMempoolLive?.apiBases)return W.ZZXMempoolLive.apiBases(core);
-    return ["/bitcoin/mempool/api","https://mempool.space/api"];
+    if(W.ZZXMempoolPublic?.apiBases)return W.ZZXMempoolPublic.apiBases(core);
+    return ["https://mempool.space/api"];
   }
 
   W.ZZXMempoolGogglesSources=Object.freeze({
-    __version:2,
+    __version:3,
     bases,
     refreshMs:10000,
     candidateVbytes:1_000_000,
     maxTiles:6000,
     animationMs:420,
     trackedBlockIndex:0,
-    price:"/bitcoin/bpi/api/latest.json"
+    price:"https://mempool.space/api/v1/prices"
   });
 })();
