@@ -1,4 +1,4 @@
-import {bindRotary,paintRotary} from '../../../music/modules/hardware.js';
+import {bindRotary,paintRotary} from '../_shared/hardware.js';
 import {presets,loadPreset,createRenderer} from './engines/index.js';
 import {defaults,sanitize} from './engines/config.js';
 const STORAGE='zzx.cmatrix.v3';
