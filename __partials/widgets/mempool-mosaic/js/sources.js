@@ -1,23 +1,13 @@
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXMempoolMosaicSources?.__version>=5)return;
+  if(W.ZZXMempoolMosaicSources?.__version>=6)return;
 
   const normalize=value=>String(value||"").trim().replace(/\/+$/g,"");
   const join=(base,path)=>normalize(base)+"/"+String(path||"").replace(/^\/+/,"");
   const unique=rows=>[...new Set(rows.map(normalize).filter(Boolean))];
 
-  function apiBases(core){
-    return unique([
-      core?.ctx?.api?.MEMPOOL,
-      core?.ctx?.api?.MEMPOOL_API,
-      W.ZZX?.api?.MEMPOOL,
-      W.ZZX?.api?.MEMPOOL_API,
-      W.ZZX?.API?.MEMPOOL,
-      W.ZZX?.API?.MEMPOOL_API,
-      "https://mempool.space/api"
-    ]);
-  }
+  function apiBases(core){return ["https://mempool.space/api"];}
 
   function websocketUrl(base){
     const raw=normalize(base);
@@ -33,28 +23,9 @@
     }catch(_){return raw.replace(/^http/i,"ws")+"/v1/ws"}
   }
 
-  function websocketUrls(core){
-    return unique([
-      core?.ctx?.api?.MEMPOOL_WS,
-      core?.ctx?.api?.MEMPOOL_WEBSOCKET,
-      W.ZZX?.api?.MEMPOOL_WS,
-      W.ZZX?.API?.MEMPOOL_WS,
-      ...apiBases(core).map(websocketUrl),
-      "wss://mempool.space/api/v1/ws"
-    ]);
-  }
+  function websocketUrls(core){return ["wss://mempool.space/api/v1/ws"];}
 
-  function fullFeedUrls(core){
-    // Optional only. Never manufacture same-origin routes that may 404/stall.
-    return unique([
-      core?.ctx?.api?.MEMPOOL_FULL,
-      core?.ctx?.api?.MEMPOOL_TXS,
-      W.ZZX?.api?.MEMPOOL_FULL,
-      W.ZZX?.api?.MEMPOOL_TXS,
-      W.ZZX?.API?.MEMPOOL_FULL,
-      W.ZZX?.API?.MEMPOOL_TXS
-    ]);
-  }
+  function fullFeedUrls(core){return [];}
 
   function configForBase(core,base){
     const apiBase=normalize(base||apiBases(core)[0]||"https://mempool.space/api");
@@ -62,7 +33,7 @@
       apiBase,
       apiBases:apiBases(core),
       websocketUrls:websocketUrls(core),
-      refreshMs:10000,
+      refreshMs:30000,
       reconnectMaxMs:30000,
       animationMs:560,
       shuffleMs:7200,
@@ -80,7 +51,7 @@
         block:join(apiBase,"block/{hash}")
       },
       fullFeedUrls:fullFeedUrls(core),
-      price:W.ZZXAPI?.url?W.ZZXAPI.url("/bitcoin/bpi/api/latest.json"):"/bitcoin/bpi/api/latest.json"
+      price:"https://mempool.space/api/v1/prices"
     });
   }
 
@@ -88,5 +59,5 @@
     return configForBase(core,baseOverride||apiBases(core)[0]||"https://mempool.space/api");
   }
 
-  W.ZZXMempoolMosaicSources=Object.freeze({__version:5,get,apiBases,configForBase,websocketUrl,websocketUrls,fullFeedUrls});
+  W.ZZXMempoolMosaicSources=Object.freeze({__version:6,get,apiBases,configForBase,websocketUrl,websocketUrls,fullFeedUrls});
 })();
