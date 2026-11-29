@@ -5,11 +5,11 @@
 
   const W=window,D=document,ID="mempool-specs";
   const DEPS=[
-    ["ZZXMempoolSpecsSources","js/sources.js",8],
-    ["ZZXMempoolSpecsFetch","js/fetch.js",4],
-    ["ZZXMempoolSpecsProvider","js/provider.js",6],
-    ["ZZXMempoolSpecsLive","js/live.js",1],
-    ["ZZXMempoolSpecsModel","js/model.js",8],
+    ["ZZXMempoolSpecsSources","js/sources.js",9],
+    ["ZZXMempoolSpecsFetch","js/fetch.js",5],
+    ["ZZXMempoolSpecsProvider","js/provider.js",7],
+    ["ZZXMempoolSpecsLive","js/live.js",2],
+    ["ZZXMempoolSpecsModel","js/model.js",9],
     ["ZZXMempoolSpecs.Adapter","js/adapter.js",5],
     ["ZZXMempoolSpecs.Theme","js/themes.js",4],
     ["ZZXMempoolSpecs.Grid","js/grid.js",5],
@@ -22,7 +22,7 @@
     ["ZZXMempoolSpecsBlockLayout","js/block-layout.js",5],
     ["ZZXMempoolSpecs.Renderer","js/renderer.js",9],
     ["ZZXMempoolSpecs.Anim","js/animation.js",5],
-    ["ZZXMempoolSpecs.TxAnalyzer","js/tx-analyzer.js",1],
+    ["ZZXMempoolSpecs.TxAnalyzer","js/tx-analyzer.js",2],
     ["ZZXMempoolSpecs.TxFetcher","js/txfetcher.js",6],
     ["ZZXMempoolSpecs.TxCard","js/tx-card.js",6]
   ];
@@ -144,13 +144,14 @@
     }
 
     return await new Promise(resolve=>{
-      const script=D.createElement("script");
+      const script=D.createElement("script");let timer;const finish=ok=>{W.clearTimeout(timer);if(!ok)script.remove();resolve(ok);};
+      timer=W.setTimeout(()=>finish(false),12000);
       script.src=src;
       script.defer=true;
       script.setAttribute("data-ms-module",esc);
       script.setAttribute("data-ms-version",String(minimumVersion));
-      script.addEventListener("load",()=>resolve(version(key)>=minimumVersion),{once:true});
-      script.addEventListener("error",()=>resolve(false),{once:true});
+      script.addEventListener("load",()=>finish(version(key)>=minimumVersion),{once:true});
+      script.addEventListener("error",()=>finish(false),{once:true});
       (D.head||D.documentElement).appendChild(script);
     });
   }
@@ -371,7 +372,7 @@
         entry:tile
       });
 
-      if(token!==state.inspectToken||!root.isConnected)return;
+      if(state.disposed||token!==state.inspectToken||!root.isConnected)return;
 
       state.model=W.ZZXMempoolSpecsModel.mergeTransactions(state.model,[bundle.tx]);
       rebuildBlock(root,state,{animateChange:true,preserveSelection:true});
@@ -388,7 +389,7 @@
 
       draw(root,state,1,null);
     }catch(error){
-      if(token!==state.inspectToken)return;
+      if(state.disposed||token!==state.inspectToken)return;
       host.replaceChildren();
       const note=D.createElement("div");
       note.className="ms-readout__empty";
@@ -418,10 +419,11 @@
   }
 
   function wireCanvas(root,state){
+    const listen=(name,fn)=>canvas.addEventListener(name,fn,{signal:state.events.signal});
     const canvas=q(root,"[data-ms-canvas]");
     if(!canvas)return;
 
-    canvas.addEventListener("pointermove",event=>{
+    listen("pointermove",event=>{
       const point=canvasPoint(canvas,event);
       const tile=tileAt(state,point);
       const id=tile?.id||"";
@@ -429,18 +431,18 @@
       tooltip(root,state,tile,point);
     });
 
-    canvas.addEventListener("pointerleave",()=>{
+    listen("pointerleave",()=>{
       state.hoverId="";
       tooltip(root,state,null,{x:0,y:0});
       draw(root,state,1,null);
     });
 
-    canvas.addEventListener("click",event=>{
+    listen("click",event=>{
       const tile=tileAt(state,canvasPoint(canvas,event));
       if(tile)selectTile(root,state,tile);
     });
 
-    canvas.addEventListener("keydown",event=>{
+    listen("keydown",event=>{
       if(event.key==="Enter"||event.key===" "){
         const tile=
           state.layout?.byId.get(state.hoverId) ||
@@ -470,6 +472,7 @@
   }
 
   async function hydrateBatch(root,state){
+    if(state.model?.cfg?.disableAutoHydrate||root.__zzxPublicPaused||state.disposed)return;
     if(
       state.hydrating ||
       state.busy ||
@@ -532,6 +535,7 @@
   }
 
   function scheduleHydration(root,state,delay){
+    if(state.model?.cfg?.disableAutoHydrate||root.__zzxPublicPaused||state.disposed)return;
     W.clearTimeout(state.hydrateTimer);
     state.hydrateTimer=W.setTimeout(async()=>{
       await hydrateBatch(root,state);
@@ -553,12 +557,12 @@
   }
 
   function applyLiveSnapshot(root,state,snapshot){
-    if(!snapshot||!state.model||!root.isConnected)return;
+    if(state.disposed||root.__zzxPublicPaused||!snapshot||!state.model||!root.isConnected)return;
     state.liveSnapshot=snapshot;
 
     W.clearTimeout(state.liveDebounce);
     state.liveDebounce=W.setTimeout(()=>{
-      if(!state.model||!root.isConnected)return;
+      if(state.disposed||root.__zzxPublicPaused||!state.model||!root.isConnected)return;
 
       const priorSelected=state.selectedId;
       state.model=W.ZZXMempoolSpecsModel.mergeLiveBlock(
@@ -583,8 +587,8 @@
         state.selectedId="";
       }
 
-      status(root,"live","ok");
-      setLiveState(root,state,"live","mempool.space next-block transaction stream");
+      const healthy=snapshot.connected&&!snapshot.stale;status(root,healthy?"live":"stale",healthy?"ok":"warn");
+      setLiveState(root,state,healthy?"live":"reconnecting",healthy?"mempool.space next-block transaction stream":"Retained last complete transaction projection");
     },Number(state.model?.cfg?.liveDebounceMs)||320);
   }
 
@@ -608,7 +612,7 @@
   }
 
   async function refresh(root,state,force=false){
-    if(state.busy||!root.isConnected)return;
+    if(state.disposed||root.__zzxPublicPaused||state.busy||!root.isConnected)return;
     state.busy=true;
     status(root,"refreshing","warn");
 
@@ -621,6 +625,7 @@
         force
       });
 
+      if(state.disposed||!root.isConnected)return;
       makeFetcher(state,payload);
       let model=W.ZZXMempoolSpecsModel.build(payload);
 
@@ -658,7 +663,7 @@
       state.blockIndex=0;
       startLive(root,state,payload);
 
-      rebuildBlock(root,state,{animateChange:state.hasGood});
+      rebuildBlock(root,state,{animateChange:state.hasGood,preserveSelection:state.hasGood});
       state.hasGood=true;
 
       const nextView=W.ZZXMempoolSpecsModel.blockView(model,0);
@@ -687,6 +692,7 @@
   }
 
   function cleanup(state){
+    if(state.disposed)return;state.disposed=true;state.events?.abort();
     try{state.abort?.abort()}catch(_error){}
     try{state.resize?.disconnect()}catch(_error){}
     try{state.anim?.stop?.()}catch(_error){}
@@ -696,8 +702,25 @@
     W.clearTimeout(state.liveDebounce);
   }
 
+
+  async function ensurePublic(core){
+    if(window.ZZXMempoolPublic?.__version>=1)return;
+    if(!window.__zzxMempoolPublicLoading){
+      const raw="/__partials/widgets/_shared/zzx-mempool-public-v1.js",url=window.ZZXAPI?.url?window.ZZXAPI.url(raw):raw;
+      const task=new Promise((resolve,reject)=>{const s=document.createElement("script");let timer;
+        function done(error){clearTimeout(timer);s.onload=s.onerror=null;if(error){s.remove();reject(error);}else resolve();}
+        s.src=url;s.async=true;s.onload=()=>done(window.ZZXMempoolPublic?null:new Error("Public mempool transport did not initialize"));
+        s.onerror=()=>done(new Error("Install the shared public-mempool support files"));timer=setTimeout(()=>done(new Error("Public mempool transport loading timed out")),12000);
+        (document.head||document.documentElement).appendChild(s);
+      });window.__zzxMempoolPublicLoading=task;task.catch(()=>{if(window.__zzxMempoolPublicLoading===task)window.__zzxMempoolPublicLoading=null;});
+    }
+    await window.__zzxMempoolPublicLoading;
+  }
+
   async function boot(root,core){
+    await ensurePublic(core);
     if(!root)return;
+    root.__zzxPublicGuard?.destroy();
 
     const state={
       core:core||W.ZZXWidgetsCore||null,
@@ -730,17 +753,19 @@
     try{
       status(root,"modules","warn");
       await ensureModules(state.core);
+      state.events=new AbortController();
       state.anim=new W.ZZXMempoolSpecs.Anim.Anim({ms:720});
       wireCanvas(root,state);
       wireResize(root,state);
 
-      q(root,"[data-ms-refresh]")?.addEventListener("click",()=>refresh(root,state,true));
+      q(root,"[data-ms-refresh]")?.addEventListener("click",()=>refresh(root,state,true),{signal:state.events.signal});
 
+      W.ZZXMempoolPublic.guard(root,{pause(){state.live?.stop();state.anim?.stop();W.clearTimeout(state.hydrateTimer);W.clearTimeout(state.liveDebounce);},resume(){if(state.live)state.live.start();if(state.model)draw(root,state,1,null);},destroy(){cleanup(state);}});
       await refresh(root,state,false);
 
       async function loop(){
         if(!root.isConnected){cleanup(state);return}
-        if(!D.hidden)await refresh(root,state,false);
+        if(!D.hidden&&!root.__zzxPublicPaused)await refresh(root,state,false);
         state.timer=W.setTimeout(loop,Number(state.model?.cfg?.refreshMs)||10000);
       }
 
