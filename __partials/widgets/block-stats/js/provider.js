@@ -1,158 +1,17 @@
-// __partials/widgets/block-stats/js/provider.js
 (function(){
-  "use strict";
-
-  const W=window;
-  if(W.ZZXBlockStatsProvider?.__version>=1)return;
-
-  function bases(core){
-    const normalize=v=>String(v||"").trim().replace(/\/+$/g,"");
-    return [...new Set([
-      core?.ctx?.api?.MEMPOOL,
-      core?.ctx?.api?.MEMPOOL_API,
-      W.ZZX?.api?.MEMPOOL,
-      W.ZZX?.api?.MEMPOOL_API,
-      W.ZZX?.API?.MEMPOOL,
-      W.ZZX?.API?.MEMPOOL_API,
-      "https://mempool.space/api"
-    ].map(normalize).filter(Boolean))];
-  }
-
-  async function getJSON(url){
-    if(W.ZZXAPI?.fetchRaw){
-      const r=await W.ZZXAPI.fetchRaw(url,{
-        cacheBust:false,
-        cache:"no-store",
-        credentials:"omit",
-        timeoutMs:10000,
-        retries:1,
-        retryDelayMs:450
-      });
-      return await r.json();
-    }
-
-    const r=await fetch(url,{cache:"no-store",credentials:"omit"});
-    if(!r.ok)throw new Error(`HTTP ${r.status}`);
-    return await r.json();
-  }
-
-  function mergeByHeight(target,rows){
-    const map=new Map(
-      (Array.isArray(target)?target:[])
-        .filter(Boolean)
-        .map(row=>[Number(row?.height),row])
-        .filter(([height])=>Number.isFinite(height))
-    );
-
-    for(const row of (Array.isArray(rows)?rows:[])){
-      const height=Number(row?.height);
-      if(!Number.isFinite(height))continue;
-
-      const prior=map.get(height)||{};
-      map.set(height,{
-        ...prior,
-        ...row,
-        extras:{
-          ...(prior?.extras||{}),
-          ...(row?.extras||{})
-        }
-      });
-    }
-
-    return [...map.values()]
-      .sort((a,b)=>Number(b?.height||0)-Number(a?.height||0));
-  }
-
-  async function directBlocks(base){
-    let blocks=await getJSON(`${base}/blocks`);
-    if(!Array.isArray(blocks)||!blocks.length){
-      throw new Error("mempool blocks endpoint returned no blocks");
-    }
-
-    blocks=mergeByHeight([],blocks);
-
-    // mempool.space exposes historical 15-block pages from /v1/blocks/:height.
-    // Failure here is non-fatal; the latest page alone still drives the widget.
-    const oldest=blocks[blocks.length-1];
-    const nextHeight=Number(oldest?.height)-1;
-
-    if(Number.isFinite(nextHeight)&&nextHeight>0){
-      try{
-        const older=await getJSON(`${base}/v1/blocks/${Math.floor(nextHeight)}`);
-        blocks=mergeByHeight(blocks,older);
-      }catch(_error){}
-    }
-
-    const tip=blocks[0];
-    const tipHash=String(tip?.id||"");
-
-    if(tipHash){
-      try{
-        const detail=await getJSON(`${base}/block/${encodeURIComponent(tipHash)}`);
-        blocks=mergeByHeight(blocks,[{
-          ...detail,
-          id:detail?.id||tipHash,
-          height:detail?.height??tip?.height,
-          extras:tip?.extras||{}
-        }]);
-      }catch(_error){}
-    }
-
-    return blocks;
-  }
-
-  async function sharedBlocks(){
-    if(!W.ZZXChain?.recentBlocks)return null;
-
-    try{
-      const result=await W.ZZXChain.recentBlocks(false);
-      const blocks=Array.isArray(result?.blocks)?result.blocks:null;
-      return blocks?.length?blocks:null;
-    }catch(_error){
-      return null;
-    }
-  }
-
-  async function load(core){
-    let lastError=null;
-    const shared=await sharedBlocks();
-
-    for(const base of bases(core)){
-      try{
-        const direct=await directBlocks(base);
-        const blocks=mergeByHeight(shared||[],direct);
-
-        if(!blocks.length)throw new Error("no recent blocks available");
-
-        return {
-          blocks,
-          base,
-          source:shared?.length
-            ? "shared chain cache + mempool.space"
-            : "mempool.space",
-          fetchedAt:Date.now()
-        };
-      }catch(error){
-        lastError=error;
-      }
-    }
-
-    if(shared?.length){
-      return {
-        blocks:shared,
-        base:"ZZXChain",
-        source:"shared chain cache",
-        fetchedAt:Date.now()
-      };
-    }
-
-    throw lastError||new Error("recent block data unavailable");
-  }
-
-  W.ZZXBlockStatsProvider=Object.freeze({
-    __version:1,
-    bases,
-    mergeByHeight,
-    load
-  });
+  'use strict';const W=window;if(W.ZZXBlockStatsProvider?.__version>=2)return;
+  const cache=new Map(),pending=new Map();const hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/i.test(v)?v.toLowerCase():'';
+  function bases(core){return [...new Set([core?.ctx?.api?.MEMPOOL,core?.ctx?.api?.MEMPOOL_API,W.ZZX?.api?.MEMPOOL,W.ZZX?.api?.MEMPOOL_API,W.ZZX?.API?.MEMPOOL,W.ZZX?.API?.MEMPOOL_API,'https://mempool.space/api'].map(v=>String(v||'').trim().replace(/\/+$/g,'')).filter(v=>{try{const u=new URL(v,location.href);return !!v&&['https:','http:'].includes(u.protocol)&&!u.username&&!u.password&&!u.search&&!u.hash;}catch{return false;}}))];}
+  async function get(base,path,json=true){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),8000);try{const r=await fetch(base+path,{cache:'no-store',credentials:'omit',redirect:'error',signal:ctrl.signal});if(!r.ok)throw Error('HTTP '+r.status+' '+path);const max=json?4*1024*1024:1024;let text='';if(r.body?.getReader){const reader=r.body.getReader(),decoder=new TextDecoder();let bytes=0;try{while(true){const {value,done}=await reader.read();if(done)break;bytes+=value.length;if(bytes>max)throw Error('block response too large');text+=decoder.decode(value,{stream:true});}text+=decoder.decode();}finally{await reader.cancel().catch(()=>{});}}else{text=await r.text();if(text.length>max)throw Error('block response too large');}return json?JSON.parse(text):text.trim();}finally{clearTimeout(timer);}}
+  function mergeByHeight(target,rows){const map=new Map();for(const r of [...(Array.isArray(target)?target:[]),...(Array.isArray(rows)?rows:[])]){const h=r?.height,id=hash(r?.id??r?.hash);if(!Number.isSafeInteger(h)||h<0||!id)continue;const p=map.get(h);map.set(h,p&&hash(p.id??p.hash)===id?{...p,...r,extras:{...p.extras,...r.extras}}:r);}return [...map.values()].sort((a,b)=>b.height-a.height);}
+  function chain(rows){if(!Array.isArray(rows)||!rows.length||rows.length>100)throw Error('invalid recent blocks page');const m=W.ZZXBlockStatsModel.build(rows);return m.blocks.map(b=>rows.find(r=>hash(r.id??r.hash)===b.id));}
+  const linked=(a,b)=>a?.height===b?.height+1&&hash(a.previousblockhash??a.previous_block_hash)===hash(b.id??b.hash)&&!!hash(b.id??b.hash);
+  async function direct(base,force){const old=cache.get(base);let tip='';try{tip=hash(await get(base,'/blocks/tip/hash',false));}catch{}if(!force&&tip&&old&&hash(old.blocks[0].id??old.blocks[0].hash)===tip&&Date.now()-old.fetchedAt<(old.blocks.length>=25?300000:30000)){const result={...old,checkedAt:Date.now(),tipVerified:true};cache.set(base,result);return result;}
+    let latest;try{latest=chain(await get(base,'/v1/blocks'));}catch{latest=chain(await get(base,'/blocks'));}if(tip&&hash(latest[0].id??latest[0].hash)!==tip)throw Error('tip changed during acquisition; retry');
+    let rows=latest.slice(0,25); // Reuse only immutable, hash-linked cached ancestors, never cross-provider data.
+    if(old&&!force&&Date.now()-old.fetchedAt<300000){const last=rows.at(-1),i=old.blocks.findIndex(b=>linked(last,b));if(i>=0)for(const b of old.blocks.slice(i)){if(rows.length>=25||!linked(rows.at(-1),b))break;rows.push(b);}}
+    for(let page=0;rows.length<25&&rows.at(-1).height>0&&page<3;page++){try{const older=chain(await get(base,'/v1/blocks/'+(rows.at(-1).height-1)));if(!linked(rows.at(-1),older[0]))break;for(const b of older){if(rows.length>=25||!linked(rows.at(-1),b))break;rows.push(b);}}catch{break;}}
+    const result={blocks:rows,base,source:'single-provider recent blocks',fetchedAt:Date.now(),checkedAt:Date.now(),tipVerified:!!tip};cache.set(base,result);return result;}
+  async function load(core,force=false){const list=bases(core),key=JSON.stringify(list);if(pending.has(key))return pending.get(key);const task=(async()=>{let error;for(const base of list){try{return await direct(base,force);}catch(e){error=e;}}throw error||Error('recent blocks unavailable');})();pending.set(key,task);try{return await task;}finally{pending.delete(key);}}
+  W.ZZXBlockStatsProvider=Object.freeze({__version:2,bases,mergeByHeight,load});
 })();
