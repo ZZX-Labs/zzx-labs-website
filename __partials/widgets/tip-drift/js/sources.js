@@ -3,7 +3,7 @@
   "use strict";
 
   const W=window;
-  if(W.ZZXTipDriftSources?.__version>=4)return;
+  if(W.ZZXTipDriftSources?.__version>=5)return;
 
   function normalizeBase(value){
     return String(value||"").trim().replace(/\/+$/g,"");
@@ -17,14 +17,15 @@
       W.ZZX?.api?.MEMPOOL_API,
       W.ZZX?.API?.MEMPOOL,
       W.ZZX?.API?.MEMPOOL_API,
+      "/bitcoin/mempool.space/api",
       "https://mempool.space/api"
     ].map(normalizeBase).filter(Boolean))];
   }
 
   W.ZZXTipDriftSources=Object.freeze({
-    __version:4,
+    __version:5,
     bases,
-    refreshMs:15000,
+    refreshMs:5000,
     timeoutMs:12000,
     sampleBlocks:8,
     targetSeconds:600
