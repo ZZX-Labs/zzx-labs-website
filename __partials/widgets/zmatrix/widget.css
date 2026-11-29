@@ -1,36 +1,36 @@
 /* zmatrix physical instrument faceplate. All declarations scoped to this widget. */
-.zzx-zmatrix { --zm-accent:var(--zzx-accent,#c0d674);--zm-amber:var(--zzx-accent-alt,#e6a42b);--zm-dim:#aaa;--zm-line:#414141; --zm-black:#080808; container-type:inline-size; min-width:0; width:100%; box-sizing:border-box; background:#171717; color:var(--zm-accent); font-family:var(--zzx-font-mono,"IBMPlexMono",monospace); padding:.7rem; border:1px solid var(--zm-line); border-radius:10px; }
+.zzx-zmatrix { --zm-accent:var(--zzx-accent,#c0d674);--zm-amber:var(--zzx-accent-alt,#e6a42b);--zm-dim:#aaa;--zm-line:#414141; --zm-black:#080808; container-type:inline-size; min-width:0; width:100%; box-sizing:border-box; background:var(--zzx-bg, #171717); color:var(--zm-accent); font-family:var(--zzx-font-mono,"IBMPlexMono",monospace); padding:.7rem; border:1px solid var(--zm-line); border-radius:10px; }
 .zzx-zmatrix * {box-sizing:border-box;min-width:0;}
 .zzx-zmatrix .zm-head {display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin:0 0 .6rem;}
 .zzx-zmatrix .zm-brand {font-family:var(--zzx-font-display,"AdultSwimFont",sans-serif);font-size:1.3rem;color:var(--zm-amber);display:block;line-height:1.2;}
 .zzx-zmatrix .zm-sub,.zzx-zmatrix .zm-legend,.zzx-zmatrix .zm-screen-label {font-size:.66rem;letter-spacing:.035em;color:var(--zm-dim);}
-.zzx-zmatrix .zm-led {font-size:.68rem;border:1px solid #494949;background:#080808;padding:.25rem .4rem;border-radius:4px;white-space:nowrap;}
+.zzx-zmatrix .zm-led {font-size:.68rem;border:1px solid var(--zzx-border-strong, #494949);background:var(--zzx-bg-deep, #080808);padding:.25rem .4rem;border-radius:4px;white-space:nowrap;}
 .zzx-zmatrix .zm-led[data-state="live"] {color:var(--zm-accent);border-color:#687343;}
 .zzx-zmatrix .zm-led[data-state="error"] {color:var(--zm-amber);}
-.zzx-zmatrix .zm-screen {position:relative;aspect-ratio:  32/15;background:#080808;border:4px solid #282828;border-radius:7px;overflow:hidden;box-shadow:inset 0 0 0 1px #555;}
+.zzx-zmatrix .zm-screen {position:relative;aspect-ratio:  32/15;background:var(--zzx-bg-deep, #080808);border:4px solid var(--zzx-bg-soft, #282828);border-radius:7px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--zzx-border-strong, #555);}
 .zzx-zmatrix .zm-screen canvas {width:100%;height:100%;display:block;object-fit:contain;}
 .zzx-zmatrix .zm-screen:fullscreen {width:100%;height:100%;border:0;aspect-ratio:auto;}
 .zzx-zmatrix .zm-screen-label {display:flex;justify-content:space-between;gap:.4rem;position:absolute;bottom:0;left:0;right:0;background:rgba(8,8,8,.84);padding:.3rem .5rem;color:var(--zm-accent);pointer-events:none;}
-.zzx-zmatrix .zm-oled {display:grid;gap:.2rem;background:#080808;border:1px solid #383838;border-radius:5px;box-shadow:inset 0 1px 4px #000;padding:.55rem .65rem;margin:.65rem 0;}
+.zzx-zmatrix .zm-oled {display:grid;gap:.2rem;background:var(--zzx-bg-deep, #080808);border:1px solid var(--zzx-border-strong, #383838);border-radius:5px;box-shadow:inset 0 1px 4px var(--zzx-bg-deep, #000);padding:.55rem .65rem;margin:.65rem 0;}
 .zzx-zmatrix .zm-oled output {font-size:.94rem;color:var(--zm-accent);overflow-wrap:anywhere;}
 .zzx-zmatrix .zm-oled small {font-size:.69rem;color:var(--zm-dim);}
 .zzx-zmatrix .zm-actions {display:flex;flex-wrap:wrap;gap:.35rem;margin:.55rem 0;}
-.zzx-zmatrix button,.zzx-zmatrix select {font:inherit;font-size:.72rem;line-height:1.3;min-height:34px;max-width:100%;color:var(--zm-accent);background:linear-gradient(#303030,#222);border:1px solid #505050;border-radius:4px;padding:.4rem .55rem;cursor:pointer;box-shadow:inset 0 1px 0 #444;}
+.zzx-zmatrix button,.zzx-zmatrix select {font:inherit;font-size:.72rem;line-height:1.3;min-height:34px;max-width:100%;color:var(--zm-accent);background:linear-gradient(var(--zzx-bg-soft, #303030),var(--zzx-bg-soft, #222));border:1px solid var(--zzx-border-strong, #505050);border-radius:4px;padding:.4rem .55rem;cursor:pointer;box-shadow:inset 0 1px 0 var(--zzx-border-strong, #444);}
 .zzx-zmatrix button[aria-pressed="true"] {color:var(--zm-amber);border-color:var(--zm-amber);background:#29261d;}
 .zzx-zmatrix button:hover {border-color:var(--zm-accent);}
-.zzx-zmatrix :is(button,select):focus-visible,.zzx-zmatrix .mp-dial:focus-within {outline:2px solid var(--zm-accent);outline-offset:2px;}
+.zzx-zmatrix:is(button,select):focus-visible,.zzx-zmatrix .mp-dial:focus-within {outline:2px solid var(--zm-accent);outline-offset:2px;}
 .zzx-zmatrix button:disabled {opacity:.45;cursor:not-allowed;}
-.zzx-zmatrix .zm-dials {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.4rem;background:#111;border:1px solid #303030;border-radius:6px;padding:.65rem .3rem;}
+.zzx-zmatrix .zm-dials {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.4rem;background:var(--zzx-bg, #111);border:1px solid var(--zzx-bg-soft, #303030);border-radius:6px;padding:.65rem .3rem;}
 .zzx-zmatrix .zm-control {display:grid;justify-items:center;gap:.35rem;color:var(--zm-dim);font-size:.68rem;line-height:1.2;text-align:center;margin:0;}
-.zzx-zmatrix .mp-dial {--dial-angle:-135deg;--dial-fill:0deg;width:64px;height:64px;position:relative;display:grid;place-items:center;border-radius:50%;background:conic-gradient(from 225deg,var(--zm-accent) var(--dial-fill),#454545 var(--dial-fill) 270deg,transparent 270deg);}
-.zzx-zmatrix .mp-dial-face {width:53px;height:53px;display:block;border-radius:50%;position:relative;background:radial-gradient(circle at 38% 30%,#454545 0%,#252525 53%,#151515 73%);border:2px solid #080808;box-shadow:inset 0 0 0 1px #5a5a5a,0 2px 4px #000;transform:rotate(var(--dial-angle));}
+.zzx-zmatrix .mp-dial {--dial-angle:-135deg;--dial-fill:0deg;width:64px;height:64px;position:relative;display:grid;place-items:center;border-radius:50%;background:conic-gradient(from 225deg,var(--zm-accent) var(--dial-fill),var(--zzx-border-strong, #454545) var(--dial-fill) 270deg,transparent 270deg);}
+.zzx-zmatrix .mp-dial-face {width:53px;height:53px;display:block;border-radius:50%;position:relative;background:radial-gradient(circle at 38% 30%,var(--zzx-border-strong, #454545) 0%,var(--zzx-bg-soft, #252525) 53%,var(--zzx-bg, #151515) 73%);border:2px solid var(--zzx-bg-deep, #080808);box-shadow:inset 0 0 0 1px var(--zzx-border-strong, #5a5a5a),0 2px 4px var(--zzx-bg-deep, #000);transform:rotate(var(--dial-angle));}
 .zzx-zmatrix .mp-dial-face i {position:absolute;display:block;top:4px;left:calc(50% - 1.5px);width:3px;height:13px;background:var(--zm-amber);border-radius:1px;}
 .zzx-zmatrix .mp-dial input {appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:ns-resize;touch-action:none;}
-.zzx-zmatrix .zm-control output {background:#080808;color:var(--zm-accent);border:1px solid #343434;border-radius:3px;padding:.2rem .25rem;min-width:5ch;white-space:nowrap;}
+.zzx-zmatrix .zm-control output {background:var(--zzx-bg-deep, #080808);color:var(--zm-accent);border:1px solid var(--zzx-border-strong, #343434);border-radius:3px;padding:.2rem .25rem;min-width:5ch;white-space:nowrap;}
 .zzx-zmatrix .zm-library {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:.4rem;margin-top:.65rem;}
 .zzx-zmatrix .zm-library label {display:grid;gap:.25rem;color:var(--zm-dim);font-size:.68rem;}
-.zzx-zmatrix .zm-library select {width:100%;background:#080808;color:var(--zm-accent);}
-.zzx-zmatrix .zm-foot {display:flex;justify-content:space-between;flex-wrap:wrap;gap:.4rem;border-top:1px solid #343434;margin-top:.65rem;padding-top:.5rem;font-size:.66rem;color:var(--zm-dim);overflow-wrap:anywhere;}
+.zzx-zmatrix .zm-library select {width:100%;background:var(--zzx-bg-deep, #080808);color:var(--zm-accent);}
+.zzx-zmatrix .zm-foot {display:flex;justify-content:space-between;flex-wrap:wrap;gap:.4rem;border-top:1px solid var(--zzx-border-strong, #343434);margin-top:.65rem;padding-top:.5rem;font-size:.66rem;color:var(--zm-dim);overflow-wrap:anywhere;}
 @container (max-width:720px) {.zzx-zmatrix .zm-dials{grid-template-columns:repeat(4,minmax(0,1fr));}.zzx-zmatrix .zm-library{grid-template-columns:1fr 1fr;}.zzx-zmatrix .zm-library label{grid-column:1/-1;}}
 @container (max-width:300px) {.zzx-zmatrix .mp-dial{width:56px;height:56px;}.zzx-zmatrix .mp-dial-face{width:46px;height:46px;}.zzx-zmatrix .zm-sub{font-size:.59rem;}.zzx-zmatrix .zm-screen-label{font-size:.57rem;}}
 @media(prefers-reduced-motion:reduce){.zzx-zmatrix *{animation:none!important;transition:none!important;}}
