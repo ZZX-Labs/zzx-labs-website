@@ -32,7 +32,7 @@
   function parseMs(value){
     if(value==null)return NaN;
     const n=Number(value);
-    if(Number.isFinite(n))return n<2e12?n*1000:n;
+    if(Number.isFinite(n))return n<1e11?n*1000:n;
     const parsed=Date.parse(String(value));
     return Number.isFinite(parsed)?parsed:NaN;
   }
@@ -54,7 +54,7 @@
     }
     return null;
   }
-  function legacySharedPrice(){
+  async function legacySharedPrice(){
     try{
       const selected=typeof W.ZZXSelectedPriceUsd==="function"?W.ZZXSelectedPriceUsd():W.ZZXSelectedPriceUsd;
       const price=positive(selected);
@@ -62,14 +62,14 @@
     }catch(_){}
     try{
       if(typeof W.ZZXFX?.btcPriceUsd==="function"){
-        const price=positive(W.ZZXFX.btcPriceUsd());
+        const price=positive(await W.ZZXFX.btcPriceUsd());
         if(Number.isFinite(price))return {value:price,source:"ZZX FX shared price",mode:"shared"};
       }
     }catch(_){}
     return null;
   }
   async function price(){
-    const shared=marketStatePrice()||legacySharedPrice();
+    const shared=marketStatePrice()||await legacySharedPrice();
     if(shared)return shared;
     const raw="/bitcoin/bpi/api/latest.json";
     const url=W.ZZXAPI?.url?W.ZZXAPI.url(raw):raw;
