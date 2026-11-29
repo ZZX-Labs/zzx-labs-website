@@ -1,22 +1,48 @@
-// __partials/widgets/themarketbtccreated/widget.js
+/* __partials/widgets/themarketbtccreated/widget.js */
 (function(){
   "use strict";
-
   const W=window,D=document,ID="themarketbtccreated";
+  const q=(root,selector)=>root?.querySelector(selector);
+  const set=(root,selector,value)=>{const el=q(root,selector),s=String(value??"—");if(el&&el.textContent!==s)el.textContent=s;};
+  const finite=value=>W.ZZXWidgetBitcoinMath.finite(value);
 
-  function q(root,sel){
-    return root?root.querySelector(sel):null;
+  const scriptURL=D.currentScript?.src;
+  async function support(core){
+    const raw=core?.widgetBase?String(core.widgetBase(ID)).replace(/\/+$/,"")+"/":scriptURL?new URL(".",scriptURL).href:"/__partials/widgets/"+ID+"/";
+    const resolved=W.ZZXAPI?.url&&!/^https?:/i.test(raw)?W.ZZXAPI.url(raw):raw;
+    const base=new URL(resolved,D.baseURI),url=new URL("../_shared/zzx-widget-session-v1.js?zzx-repair=20261129-1",base).href;
+    if(!W.ZZXWidgetSessionV1){
+      W.__zzxWidgetSessionLoadsV1 ||= new Map();
+      if(!W.__zzxWidgetSessionLoadsV1.has(url)){
+        const task=new Promise((done,fail)=>{
+          const script=D.createElement("script");let timer;
+          function finish(error){W.clearTimeout(timer);script.onload=script.onerror=null;if(error){script.remove();fail(error);}else done();}
+          script.src=url;script.async=true;
+          script.onload=()=>finish(W.ZZXWidgetSessionV1?.__version>=1?null:new Error("Widget support did not initialize"));
+          script.onerror=()=>finish(new Error("Install 00-nine-widget-support.zip before this module"));
+          timer=W.setTimeout(()=>finish(new Error("Widget support loading timed out")),10000);
+          (D.head||D.documentElement).appendChild(script);
+        });
+        W.__zzxWidgetSessionLoadsV1.set(url,task);
+        task.catch(()=>W.__zzxWidgetSessionLoadsV1.delete(url));
+      }
+      await W.__zzxWidgetSessionLoadsV1.get(url);
+    }
+    return {S:W.ZZXWidgetSessionV1,base};
   }
-
-  function set(root,sel,value){
-    const el=q(root,sel);
-    if(el)el.textContent=String(value??"—");
+  function sampleSetup(state,rebuild){
+    const select=rootQuery(state,"[data-zzx-sample]");if(!select)return;
+    const key="zzx:widget-repair:"+ID+":sample",allowed=["2","5","8","10","all"];
+    try{const saved=W.localStorage.getItem(key);if(allowed.includes(saved))select.value=saved;}catch(_){}
+    state.windowBlocks=select.value==="all"?"all":Number(select.value);
+    state.listen(select,"change",()=>{
+      if(!allowed.includes(select.value))return;
+      state.windowBlocks=select.value==="all"?"all":Number(select.value);
+      try{W.localStorage.setItem(key,select.value);}catch(_){}
+      if(state.result){try{rebuild(state);}catch(e){state.error=String(e?.message||e);}state.draw();}
+    });
   }
-
-  function finite(v){
-    const n=Number(v);
-    return Number.isFinite(n)?n:NaN;
-  }
+  const rootQuery=(state,selector)=>state.root.querySelector(selector);
 
   function int(v){
     const n=finite(v);
@@ -98,37 +124,6 @@
     el.setAttribute("data-status",state||"offline");
   }
 
-  async function ensureModules(core){
-    const base=core?.widgetBase
-      ? String(core.widgetBase(ID)).replace(/\/+$/g,"")
-      : "/__partials/widgets/themarketbtccreated";
-
-    for(const [globalName,relative] of [
-      ["ZZXTheMarketBTCCreatedSources","js/sources.js"],
-      ["ZZXTheMarketBTCCreatedFetch","js/fetch.js"],
-      ["ZZXTheMarketBTCCreatedModel","js/model.js"],
-      ["ZZXTheMarketBTCCreatedProvider","js/provider.js"]
-    ]){
-      if(W[globalName])continue;
-
-      const raw=`${base}/${relative}`;
-      const src=W.ZZXAPI?.url?W.ZZXAPI.url(raw):raw;
-
-      await new Promise((resolve,reject)=>{
-        const s=D.createElement("script");
-        s.src=src;
-        s.defer=true;
-        s.addEventListener("load",resolve,{once:true});
-        s.addEventListener("error",reject,{once:true});
-        (D.head||D.documentElement).appendChild(s);
-      });
-
-      if(!W[globalName]){
-        throw new Error(`${relative} did not register ${globalName}`);
-      }
-    }
-  }
-
   function render(root,state){
     const r=state.result;
     const m=r.model;
@@ -200,7 +195,7 @@
     set(
       root,
       "[data-tmbtc-multiple]",
-      `${finite(m.multiple).toFixed(4)}× spot`
+      Number.isFinite(finite(m.multiple))?`${m.multiple.toFixed(4)}× spot`:"—"
     );
 
     set(root,"[data-tmbtc-supply]",`${fixed(m.supply)} BTC`);
@@ -227,12 +222,12 @@
     set(
       root,
       "[data-tmbtc-halving]",
-      `#${int(n.nextHalving)} · ${int(n.blocksRemaining)} blocks · ${date(n.halvingAt)}`
+      n.nextHalving===null?"none — scheduled issuance complete":`#${int(n.nextHalving)} · ${int(n.blocksRemaining)} blocks · ${date(n.halvingAt)} (estimate)`
     );
     set(
       root,
       "[data-tmbtc-countdown]",
-      countdown(n.countdown)
+      countdown(n.nextHalving===null?NaN:(Date.parse(n.halvingAt)-Date.now())/1000)
     );
 
     set(
@@ -254,103 +249,45 @@
       source:r.source
     };
 
-    status(
-      root,
-      r.stale?"cached":"live",
-      r.stale?"warn":"ok"
-    );
+
   }
 
-  async function refresh(root,state){
-    if(state.busy||!root.isConnected)return;
-
-    state.busy=true;
-    status(root,"refreshing","warn");
-
-    const button=q(root,"[data-tmbtc-refresh]");
-    if(button)button.disabled=true;
-
-    try{
-      state.result=await W.ZZXTheMarketBTCCreatedProvider.load();
-      render(root,state);
-    }catch(error){
-      status(
-        root,
-        state.result?"stale":"offline",
-        state.result?"warn":"error"
-      );
-
-      set(
-        root,
-        "[data-tmbtc-meta]",
-        `error: ${String(error?.message||error)}`
-      );
-    }finally{
-      state.busy=false;
-      if(button)button.disabled=false;
-    }
-  }
 
   async function boot(root,core){
     if(!root)return;
-
-    const state={
-      core:core||W.ZZXWidgetsCore||null,
-      result:null,
-      busy:false,
-      timer:null
-    };
-
-    root.__zzxTheMarketBTCCreatedState=state;
-
     try{
-      await ensureModules(state.core);
+      const {S,base}=await support(core);
+      const retry=root.querySelector("[data-tmbtc-refresh]");if(retry)retry.onclick=null;
+      return await S.mount(root,{
+        id:ID,stateKey:"__zzxTheMarketBTCCreatedState",core,
+        status:"[data-tmbtc-status]",meta:"[data-tmbtc-meta]",refresh:"[data-tmbtc-refresh]",
+        async prepare(){
+          await S.script(new URL("../_shared/zzx-widget-bitcoin-math-v1.js",base).href,"ZZXWidgetBitcoinMath",1);
+          for(const [name,path,version] of [["ZZXTheMarketBTCCreatedSources","js/sources.js",5],
+["ZZXTheMarketBTCCreatedFetch","js/fetch.js",5],
+["ZZXTheMarketBTCCreatedModel","js/model.js",5],
+["ZZXTheMarketBTCCreatedProvider","js/provider.js",6]])await S.script(new URL(path,base).href,name,version);
+        },
+        
+        tickMs:1000,async load(force,state){return W.ZZXTheMarketBTCCreatedProvider.load(force,state.core);},
+        accept(r,state){
+          const prior=state.result?.model?.network,next=r.model.network;
+          if(prior&&prior.height===next.height&&prior.nextHalving===next.nextHalving)next.halvingAt=prior.halvingAt;
+        },render,
+        setup(state){state.listen(W,"zzx:canonical-bitcoin-price",()=>{
+          if(!state.result?.model)return;
+          state.result={...state.result,model:W.ZZXTheMarketBTCCreatedProvider.applyCanonicalSpot(state.result.model)};state.draw();
+        });},
+        afterDraw(state){if(W.ZZXTheMarketBTCCreatedLatest)W.ZZXTheMarketBTCCreatedLatest.stale=!!state.error||!!state.result?.stale;}
 
-      q(root,"[data-tmbtc-refresh]")?.addEventListener(
-        "click",
-        ()=>refresh(root,state)
-      );
-
-      W.addEventListener("zzx:canonical-bitcoin-price",()=>{
-        if(!root.isConnected||!state.result?.model)return;
-        const reprice=W.ZZXTheMarketBTCCreatedProvider?.applyCanonicalSpot;
-        if(typeof reprice!=="function")return;
-        state.result={...state.result,model:reprice(state.result.model)};
-        render(root,state);
       });
-
-      await refresh(root,state);
-
-      async function loop(){
-        if(!root.isConnected)return;
-
-        await refresh(root,state);
-
-        state.timer=W.setTimeout(
-          loop,
-          W.ZZXTheMarketBTCCreatedSources.refreshMs
-        );
-      }
-
-      state.timer=W.setTimeout(
-        loop,
-        W.ZZXTheMarketBTCCreatedSources.refreshMs
-      );
     }catch(error){
-      status(root,"offline","error");
-      set(
-        root,
-        "[data-tmbtc-meta]",
-        String(error?.message||error)
-      );
+      set(root,"[data-tmbtc-status]","offline");q(root,"[data-tmbtc-status]")?.setAttribute("data-status","error");
+      set(root,"[data-tmbtc-meta]",String(error?.message||error));
+      const button=q(root,"[data-tmbtc-refresh]");if(button){button.disabled=false;button.onclick=()=>boot(root,core);}
     }
   }
-
-  if(W.ZZXAPI?.register){
-    W.ZZXAPI.register(ID,boot);
-  }else if(W.ZZXWidgetsCore?.onMount){
-    W.ZZXWidgetsCore.onMount(ID,boot);
-  }else if(W.ZZXWidgets?.register){
-    W.ZZXWidgets.register(ID,boot);
-  }
+  if(W.ZZXAPI?.register)W.ZZXAPI.register(ID,boot);
+  else if(W.ZZXWidgetsCore?.onMount)W.ZZXWidgetsCore.onMount(ID,boot);
+  else if(W.ZZXWidgets?.register)W.ZZXWidgets.register(ID,boot);
 })();
