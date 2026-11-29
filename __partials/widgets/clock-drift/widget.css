@@ -1,123 +1,105 @@
 /* __partials/widgets/clock-drift/widget.css */
-
-.clock-drift{
-  --w-green:var(--zzx-accent,#c0d674);
-  --w-gold:var(--zzx-accent-alt,#e6a42b);
-  --w-red:var(--zzx-error,#d67474);
-  --w-muted:var(--zzx-muted,#b7bf9a);
-  --w-dim:var(--zzx-dim,#777);
-  --w-line:rgba(255,255,255,.09);
-  --w-panel:rgba(255,255,255,.018);
-  width:100%;
-  min-width:0;
+.clock-drift {
+  --clock-accent: var(--zzx-accent, #c0d674);
+  --clock-alt: var(--zzx-accent-alt, #e6a42b);
+  --clock-muted: var(--zzx-muted, #b7bf9a);
+  --clock-line: var(--zzx-border-soft, var(--zzx-border, #343831));
+  --clock-panel: var(--zzx-bg-soft, #111);
+  --clock-radius: var(--zzx-radius, 6px);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  color: var(--zzx-fg, var(--zzx-text, #e6e9df));
+  font-family: var(--zzx-font-body, var(--zzx-font-mono, "IBM Plex Mono", ui-monospace, monospace));
+  container-type: inline-size;
 }
-
-.clock-drift__header,
-.clock-drift__footer{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:.6rem;
-  min-width:0;
+.clock-drift *, .clock-drift *::before, .clock-drift *::after { box-sizing: border-box; }
+.clock-drift [hidden] { display: none !important; }
+.clock-drift__header, .clock-drift__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .6rem;
+  min-width: 0;
 }
-
-.clock-drift__header{align-items:flex-start}
-
-.clock-drift__eyebrow,
-.clock-drift__hero > span,
-.clock-drift__metrics span{
-  color:var(--w-dim);
-  font-size:.67rem;
-  letter-spacing:.05em;
-  text-transform:uppercase;
+.clock-drift__header { align-items: flex-start; }
+.clock-drift__header > div { flex: 1 1 12rem; min-width: 0; }
+.clock-drift .btc-card__title { font-family: var(--zzx-font-heading, inherit); }
+.clock-drift__eyebrow, .clock-drift__hero > span, .clock-drift__metrics span {
+  color: var(--clock-muted);
+  font-size: .75rem;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
-
-.clock-drift__hero{
-  display:grid;
-  gap:.08rem;
-  margin-top:.5rem;
-  padding:.55rem 0 .58rem;
-  border-top:1px solid var(--w-line);
-  border-bottom:1px solid var(--w-line);
+.clock-drift__hero {
+  display: grid;
+  gap: .25rem;
+  margin-top: .5rem;
+  padding: .65rem 0;
+  border-block: 1px solid var(--clock-line);
 }
-
-.clock-drift__hero strong{
-  color:var(--w-green);
-  font-family:var(--zzx-font-mono,"IBM Plex Mono",ui-monospace,monospace);
-  font-size:1.4rem;
-  line-height:1.05;
-  font-weight:500;
-  font-variant-numeric:tabular-nums;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
+.clock-drift__hero strong, .clock-drift__metrics strong {
+  color: var(--clock-accent);
+  font-family: var(--zzx-font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
-
-.clock-drift__hero small{
-  color:var(--w-gold);
-  font-size:.68rem;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
+.clock-drift__hero strong { font-size: 1.5rem; line-height: 1.2; }
+.clock-drift__hero small, .clock-drift__metrics small { color: var(--clock-muted); font-size: .75rem; }
+.clock-drift [data-tone="warn"] { color: var(--clock-alt); }
+.clock-drift__metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .45rem;
+  margin-top: .6rem;
 }
-
-.clock-drift__metrics{
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:.38rem;
-  margin-top:.5rem;
+.clock-drift__metrics > div {
+  display: grid;
+  align-content: start;
+  gap: .25rem;
+  min-width: 0;
+  padding: .5rem;
+  border: 1px solid var(--clock-line);
+  border-radius: var(--clock-radius);
+  background: var(--clock-panel);
 }
-
-.clock-drift__metrics > div{
-  min-width:0;
-  padding:.38rem .42rem;
-  border:1px solid var(--w-line);
-  border-radius:6px;
-  background:var(--w-panel);
+.clock-drift__metrics strong { display: block; font-size: .9rem; line-height: 1.35; }
+.clock-drift__metrics small { overflow-wrap: anywhere; }
+.clock-drift__settings {
+  margin-top: .6rem;
+  padding: .45rem .5rem;
+  border: 1px solid var(--clock-line);
+  border-radius: var(--clock-radius);
+  font-size: .8rem;
 }
-
-.clock-drift__metrics span,
-.clock-drift__metrics strong{
-  display:block;
-  min-width:0;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
+.clock-drift__settings summary { cursor: pointer; color: var(--clock-accent); }
+.clock-drift__settings label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .6rem; }
+.clock-drift__settings select, .clock-drift [data-clock-drift-refresh] {
+  max-width: 100%;
+  min-height: 2rem;
+  padding: .3rem .5rem;
+  border: 1px solid var(--clock-line);
+  border-radius: var(--clock-radius);
+  background: var(--clock-panel);
+  color: var(--clock-accent);
+  font: inherit;
+  cursor: pointer;
 }
-
-.clock-drift__metrics strong{
-  margin-top:.1rem;
-  color:var(--w-green);
-  font-family:var(--zzx-font-mono,"IBM Plex Mono",ui-monospace,monospace);
-  font-size:.72rem;
-  font-weight:500;
-  font-variant-numeric:tabular-nums;
+.clock-drift__settings p, .clock-drift__note { color: var(--clock-muted); font-size: .75rem; line-height: 1.5; }
+.clock-drift__settings p { margin: .5rem 0 0; }
+.clock-drift__footer {
+  margin-top: .6rem;
+  padding-top: .5rem;
+  border-top: 1px solid var(--clock-line);
+  color: var(--clock-muted);
+  font-size: .75rem;
 }
-
-.clock-drift__metrics strong[data-tone="down"]{color:var(--w-red)}
-.clock-drift__metrics strong[data-tone="warn"]{color:var(--w-gold)}
-.clock-drift__metrics strong[data-tone="up"]{color:var(--w-green)}
-
-.clock-drift__footer{
-  margin-top:.46rem;
-  padding-top:.42rem;
-  border-top:1px solid var(--w-line);
-  color:var(--w-muted);
-  font-size:.68rem;
-}
-
-.clock-drift__footer > span{
-  min-width:0;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-
-@media(max-width:720px){
-  .clock-drift__metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-
-@media(max-width:420px){
-  .clock-drift__metrics{grid-template-columns:1fr}
-  .clock-drift__footer{align-items:flex-start;flex-direction:column}
-}
+.clock-drift__footer > span { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.clock-drift__note { margin: .5rem 0 0; }
+.clock-drift :is(button, select, summary):focus-visible { outline: 2px solid var(--clock-alt); outline-offset: 3px; }
+.clock-drift button:disabled { cursor: wait; opacity: .65; }
+@container (min-width: 48rem) { .clock-drift__metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container (max-width: 17rem) { .clock-drift__metrics { grid-template-columns: 1fr; } }
