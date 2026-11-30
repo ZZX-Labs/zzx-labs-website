@@ -88,7 +88,7 @@
       ["ZZXBitcoinTickerUnits","js/units.js",9],
       ["ZZXBitcoinTickerExchangeRates","js/exchange-rates.js",3],
       ["ZZXBitcoinTickerExchanges","js/exchanges.js",5],
-      ["ZZXBitcoinTickerPurchasingPower","js/purchasing-power.js",3],
+      ["ZZXBitcoinTickerPurchasingPower","js/purchasing-power.js",4],
       ["ZZXBitcoinTickerNationalDebts","js/national-debts.js",3],
       ["ZZXBitcoinTickerNationalBalances","js/national-balances.js",4],
       ["ZZXBitcoinTickerNationalTrade","js/national-trade.js",3],
