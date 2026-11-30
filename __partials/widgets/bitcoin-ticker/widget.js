@@ -94,7 +94,7 @@
       ["ZZXBitcoinTickerNationalTrade","js/national-trade.js",3],
       ["ZZXBitcoinTickerPanels","js/panels.js",10],
       ["ZZXBitcoinTickerWidgetModules","js/widget-modules.js",11],
-      ["ZZXBitcoinTickerCharts","js/charts.js",5]
+      ["ZZXBitcoinTickerCharts","js/charts.js",6]
     ];
 
     for(const [globalName,relative,minVersion] of modules){
