@@ -1,11 +1,11 @@
 (function(){
   "use strict";
   const W=window,D=document;
-  if(W.ZZXBitcoinTickerPurchasingPower?.__version>=2)return;
+  if(W.ZZXBitcoinTickerPurchasingPower?.__version>=3)return;
 
   const C=()=>W.ZZXBitcoinTickerConstants;
   const cache={catalog:null,pages:null,prices:null,at:0};
-  const finite=v=>{const n=Number(v);return Number.isFinite(n)?n:NaN};
+  const finite=W.ZZXBitcoinTickerRuntime.finite;
   const positive=v=>{const n=finite(v);return n>0?n:NaN};
   const q=(root,selector)=>root?.querySelector?.(selector)||null;
   const set=(root,selector,value)=>{
@@ -23,7 +23,7 @@
 
     for(const [id,row] of Object.entries(source)){
       if(typeof row==="number"){
-        if(row>0){
+        if(row>0&&String(data?.reference_currency||"USD").toUpperCase()==="USD"){
           out.set(id,{
             usd:row,
             source:"local reference feed",
@@ -35,9 +35,8 @@
 
       if(!row||typeof row!=="object")continue;
 
-      const usd=positive(
-        row.usd??row.price_usd??row.value_usd??row.price
-      );
+      const denomination=String(row.reference_currency||data?.reference_currency||"USD").toUpperCase();
+      const usd=positive(row.usd??row.price_usd??row.value_usd??(denomination==="USD"?row.price:NaN));
 
       if(!Number.isFinite(usd))continue;
 
@@ -117,24 +116,24 @@
 
     const [catalogData,priceData,legacy]=await Promise.all([
       W.ZZXBitcoinTickerFetch.json(
-        C().endpoints.referenceCatalog
+        C().endpoints.referenceCatalog,{force}
       ),
       W.ZZXBitcoinTickerFetch.json(
         C().endpoints.references,
-        {optional:true}
+        {optional:true,force}
       ),
       W.ZZXBitcoinTickerFetch.json(
         C().endpoints.legacyCommodities,
-        {optional:true}
+        {optional:true,force}
       )
     ]);
 
     const catalog=Array.isArray(catalogData?.items)
-      ? catalogData.items
+      ? catalogData.items.filter(r=>r&&typeof r.id==="string"&&typeof r.page==="string")
       : [];
 
     const pages=Array.isArray(catalogData?.pages)
-      ? catalogData.pages.slice().sort(
+      ? catalogData.pages.filter(r=>r&&typeof r.id==="string").slice().sort(
           (a,b)=>Number(a.order||0)-Number(b.order||0)
         )
       : [];
@@ -192,7 +191,7 @@
     const qty=D.createElement("strong");
     const detail=D.createElement("small");
 
-    if(ref&&positive(ref.usd)>0){
+    if(ref&&positive(ref.usd)>0&&positive(btcUsd)>0){
       const perBtc=btcUsd/ref.usd;
       const unitBtc=ref.usd/btcUsd;
       const best=W.ZZXBitcoinTickerUnits.bestBtcUnit(unitBtc);
@@ -206,7 +205,7 @@
       detail.textContent=
         `1 ${item.unit} = ${fmtUsd(ref.usd)} = `+
         `${fmt(best?.value,4)} ${best?.label||"BTC"}`+
-        `${ref.derived?" · exact unit derivation":""}`;
+        `${ref.derived?" · unit derivation":""}`;
 
       const basis=item.reference_basis?` · ${item.reference_basis}`:"";
       card.title=
@@ -278,7 +277,7 @@
       );
 
       button.addEventListener("click",()=>{
-        setPage(root,state,page.id,btcUsd);
+        setPage(root,state,page.id,state.selection?.priceUsd??btcUsd);
       });
 
       nav.appendChild(button);
@@ -452,37 +451,20 @@
     ];
   }
 
-  function mount(root,state){
-    if(root.__zzxTickerPurchasingPowerMounted)return;
-    root.__zzxTickerPurchasingPowerMounted=true;
-    let searchTimer=null;
-
-    q(root,"[data-reference-search]")?.addEventListener("input",()=>{
-      if(searchTimer)W.clearTimeout(searchTimer);
-      searchTimer=W.setTimeout(()=>{
-        if(state.references&&state.selection){
-          render(root,state,state.selection.priceUsd);
-        }
-      },120);
-    });
-
-    q(root,"[data-reference-page-select]")?.addEventListener("change",event=>{
-      if(!state.references||!state.selection)return;
-      setPage(root,state,event.currentTarget.value,state.selection.priceUsd);
-    });
-  }
+  function mount(root,state){const owner=W.ZZXBitcoinTickerRuntime.scope(root,"purchasing-power");let timer;owner.listen(q(root,"[data-reference-search]"),"input",()=>{W.clearTimeout(timer);timer=W.setTimeout(()=>{if(!owner.disposed&&state.references&&state.selection)render(root,state,state.selection.priceUsd);},120);});owner.add(()=>W.clearTimeout(timer));owner.listen(q(root,"[data-reference-page-select]"),"change",event=>{if(state.references&&state.selection)setPage(root,state,event.currentTarget.value,state.selection.priceUsd);});return owner.destroy;}
 
   async function update(root,state,btcUsd,force=false){
-    if(force||!state.references){
-      state.references=await load(force);
+    const next=await load(force);if(state.disposed||!root.isConnected)return next;
+    if(next.catalog!==state.references?.catalog||next.pages!==state.references?.pages){
+      state.references=next;
       populatePages(root,state,state.references,btcUsd);
     }
-    render(root,state,btcUsd);
+    state.references=next;render(root,state,btcUsd);
     return state.references;
   }
 
   const api=Object.freeze({
-    __version:2,
+    __version:3,
     load,render,populatePages,setPage,navigation,mount,update
   });
   W.ZZXBitcoinTickerPurchasingPower=api;
