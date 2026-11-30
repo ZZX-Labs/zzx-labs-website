@@ -1362,6 +1362,8 @@
     await load(SHARED_SCRIPTS[8]);
     await load({key:"zzx-widget-themes",path:"/__partials/widgets/_shared/zzx-widget-themes.js"});
     await load({key:"zzx-widget-layout",path:"/__partials/widgets/_shared/zzx-widget-layout.js"});
+    await load({key:"zzx-widget-config",path:"/__partials/widgets/_shared/zzx-widget-config.js"});
+    await load({key:"zzx-widget-ui",path:"/__partials/widgets/_shared/zzx-widget-ui.js"});
     W.ZZXAudioAlert?.start();
 
     refreshContext();
