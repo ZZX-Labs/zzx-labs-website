@@ -1,11 +1,11 @@
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXBitcoinTickerConstants?.__version>=13)return;
+  if(W.ZZXBitcoinTickerConstants?.__version>=14)return;
 
   W.ZZXBitcoinTickerConstants=Object.freeze({
-    __version:13,
-    refreshMs:2500,
+    __version:14,
+    refreshMs:5000,
     auxiliaryRefreshMs:30*1000,
     liveFreshMs:15*1000,
     latestFallbackTtlMs:5*1000,
