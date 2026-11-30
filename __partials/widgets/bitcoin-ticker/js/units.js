@@ -1,7 +1,7 @@
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXBitcoinTickerUnits?.__version>=8)return;
+  if(W.ZZXBitcoinTickerUnits?.__version>=9)return;
 
   /*
    * Canonical Bitcoin denomination ladder.
@@ -22,17 +22,18 @@
     {id:"usat",label:"1 μsat",code:"μsat",btc:1e-14,displayOnly:true}
   ]);
 
-  const finite=v=>{const n=Number(v);return Number.isFinite(n)?n:NaN};
+  const finite=W.ZZXBitcoinTickerRuntime.finite;
 
   function value(pricePerBtc,unit){
     const p=finite(pricePerBtc);
-    return Number.isFinite(p)?p*unit.btc:NaN;
+    const factor=finite(unit?.btc);return Number.isFinite(p)&&factor>0?p*factor:NaN;
   }
 
   function bestBtcUnit(btcAmount){
     const amount=finite(btcAmount);
     const a=Math.abs(amount);
     if(!Number.isFinite(a))return null;
+    if(a===0)return {label:"BTC",value:0};
 
     const candidates=[
       {label:"KBTC",factor:1e-3},
@@ -55,7 +56,7 @@
   }
 
   W.ZZXBitcoinTickerUnits=Object.freeze({
-    __version:8,
+    __version:9,
     units,
     value,
     bestBtcUnit
