@@ -45,7 +45,7 @@
     <div class="bitcoin-ticker__stat"><span>24h High</span><strong data-high>—</strong></div>
     <div class="bitcoin-ticker__stat"><span>24h Low</span><strong data-low>—</strong></div>
     <div class="bitcoin-ticker__stat"><span>24h Volume</span><strong data-volume>—</strong></div>
-    <div class="bitcoin-ticker__stat"><span>Spread</span><strong data-spread>—</strong></div>
+    <div class="bitcoin-ticker__stat"><span>24h High–Low Range</span><strong data-spread>—</strong></div>
   </div>
 
   <nav class="bitcoin-ticker__panel-nav" aria-label="Ticker data panels" data-panel-nav></nav>
@@ -71,7 +71,7 @@
       </header>
       <div class="bitcoin-ticker__exchange-table-wrap">
         <table class="bitcoin-ticker__exchange-table">
-          <thead><tr><th>exchange</th><th>quote</th><th>USD price</th><th>24h BTC volume</th><th>weight</th><th>updated</th></tr></thead>
+          <thead><tr><th scope="col">exchange</th><th scope="col">quote</th><th scope="col">USD price</th><th scope="col">24h BTC volume</th><th scope="col">weight</th><th scope="col">updated</th></tr></thead>
           <tbody data-exchange-market-rows></tbody>
         </table>
       </div>
@@ -88,7 +88,7 @@
       </header>
 
       <p class="bitcoin-ticker__panel-note" data-reference-description>
-        Select a U.S.-equivalent purchasing-power category. Verified reference values are normalized to USD and converted through the active BPI price; unavailable values are never guessed.
+        Select a U.S.-equivalent purchasing-power category. Available reference values are normalized to USD and converted through the active BPI price; unavailable values are never guessed.
       </p>
 
       <div class="bitcoin-ticker__reference-controls">
@@ -178,7 +178,7 @@
       </header>
 
       <p class="bitcoin-ticker__panel-note">
-        Public reserve assets plus same-year public exports/imports and trade surplus/deficit for each ISO country/territory. Reserve assets are a proxy, not a complete sovereign balance sheet.
+        Public reserve assets and available exports/imports and trade surplus/deficit for each country/territory. Each source retains its reporting date. Reserve assets are a proxy, not a complete sovereign balance sheet.
       </p>
 
       <div class="bitcoin-ticker__balance">
@@ -310,8 +310,9 @@
         <button type="button" class="zzx-widgets__btn" data-panel-close="widgets">Collapse</button>
       </header>
       <p class="bitcoin-ticker__panel-note">
-        Toggle existing HUD widgets without changing the Bitcoin Ticker price-selection authority.
+        Use On/Off and Collapse/Expand for each module. Drag a module row to reorder, or open Order for keyboard-accessible First, Up, Down and End buttons. Widget Modules controls the 91 companion widgets plus this ticker; the ticker remains the controller.
       </p>
+      <p class="bitcoin-ticker__panel-note" data-widget-modules-status role="status" aria-live="polite"></p>
       <div class="bitcoin-ticker__widget-groups" data-widget-groups></div>
     </section>
 
@@ -343,7 +344,7 @@
       </div>
 
       <div class="bitcoin-ticker__chart-meta">
-        <span data-chart-status>history idle</span>
+        <span data-chart-status role="status" aria-live="polite">history idle</span>
         <span data-chart-range>—</span>
       </div>
 
