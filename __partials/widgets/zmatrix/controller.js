@@ -10,13 +10,13 @@ export function mountZMatrix(root){
  if(!ctx){q('status').textContent='NO CANVAS';delete r.dataset.zmatrixMounted;return;}
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  let stored=null;try{stored=JSON.parse(localStorage.getItem(STORAGE));}catch{}
- let settings=sanitize(stored||defaults);if(motion.matches)settings.paused=true;
+ let settings=sanitize(stored||defaults);let releaseConfig=()=>{};if(motion.matches)settings.paused=true;
  const inputs=Object.fromEntries([...r.querySelectorAll('[data-knob]')].map(i=>[i.dataset.knob,i]));
  let renderer=null,active=null,requested=settings.preset,revision=0,loading=false,visible=false,disposed=false,raf=0,last=0,elapsed=0,seedAt=0,cycleAt=0,frames=0,measureAt=0;
  const select=q('select');select.replaceChildren(...presets.map((p,i)=>new Option(num(i)+' · '+p.name,String(i))));
  const status=(text,state='')=>{const el=q('status');if(el.textContent!==text)el.textContent=text;if(el.dataset.state!==state)el.dataset.state=state;};
  const message=text=>{q('message').textContent=text;};
- const persist=()=>{try{localStorage.setItem(STORAGE,JSON.stringify(settings));}catch{}};
+ const persist=()=>{try{localStorage.setItem(STORAGE,JSON.stringify(settings));}catch{}window.ZZXWidgetConfig?.remember();};
  const format=(k,v)=>k==='preset'?num(v):k==='speed'?Number(v).toFixed(2)+'×':k==='depth'?Number(v).toFixed(2):k==='scale'?Number(v).toFixed(2)+'×':k==='fps'?v+' FPS':k==='reseed'?(+v===0?'MANUAL':v+' s'):String(v);
  function paint(k){const i=inputs[k];const v=i.value;const label=format(k,v);paintRotary(i,k==='preset'?presets[+v].name:label);r.querySelector(`[data-value="${k}"]`).textContent=label;}
  function sync(){for(const [k,i] of Object.entries(inputs)){i.value=String(k==='preset'?requested:settings[k]);paint(k);}select.value=String(requested);q('run').textContent=settings.paused?'RESUME':'PAUSE';q('run').setAttribute('aria-pressed',String(!settings.paused));q('cycle').setAttribute('aria-pressed',String(settings.cycle));q('bold').setAttribute('aria-pressed',String(settings.bold));q('head').setAttribute('aria-pressed',String(settings.head));}
@@ -51,6 +51,7 @@ export function mountZMatrix(root){
  const onMotion=()=>{if(motion.matches){settings.paused=true;sync();schedule();}};motion.addEventListener('change',onMotion);
  // The existing HUD leaves hidden modules mounted. A removed slot releases observers.
  const removal=new MutationObserver(()=>{if(!r.isConnected)destroy();});removal.observe(document.body,{childList:true,subtree:true});
- function destroy(){if(disposed)return;disposed=true;delete r.dataset.zmatrixMounted;revision++;stop();observer.disconnect();removal.disconnect();document.removeEventListener('visibilitychange',onVisibility);motion.removeEventListener('change',onMotion);renderer=null;}
+ function destroy(){if(disposed)return;disposed=true;releaseConfig();delete r.dataset.zmatrixMounted;revision++;stop();observer.disconnect();removal.disconnect();document.removeEventListener('visibilitychange',onVisibility);motion.removeEventListener('change',onMotion);renderer=null;}
+ releaseConfig=window.ZZXWidgetConfig?.register('zmatrix',{capture:()=>({...settings}),validate:value=>sanitize(value),apply:value=>{settings=value;if(motion.matches)settings.paused=true;requested=settings.preset;sync();void choose(settings.preset,{restore:true});}})||(()=>{});
  sync();choose(settings.preset,{restore:!!stored});return {destroy};
 }
