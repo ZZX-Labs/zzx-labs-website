@@ -39,3 +39,39 @@
 .btc-rail .zzx-module-row__health[data-module-state=on]{color:var(--zzx-up,#74c69d)}
 .btc-rail .zzx-module-row__health[data-module-state=error]{color:var(--zzx-error,#d67474)}
 .btc-rail .zzx-module-row__health:is([data-module-state=loading],[data-module-state=stale]){color:var(--zzx-accent-alt,#e6a42b)}
+
+/* Compact shared instruments; module renderers continue to own their canvases. */
+.btc-rail .zzx-module [data-widget-root] .mp-dial{width:40px;height:40px;min-width:40px;min-height:40px;flex:0 0 40px;touch-action:none}
+.btc-rail .zzx-module [data-widget-root] .mp-dial-face{width:31px;height:31px;box-sizing:content-box}
+.btc-rail .zzx-module [data-widget-root] .mp-dial-face i{top:3px;height:8px;width:2px;left:calc(50% - 1px)}
+.btc-rail .zzx-module [data-widget-root] .mp-dial input[type=range]{width:100%;height:100%;min-height:0;touch-action:none;cursor:ns-resize}
+.btc-rail .zzx-module [data-widget-root] .mp-dial:focus-within{outline:2px solid var(--zzx-accent-alt,#e6a42b);outline-offset:3px}
+.btc-rail .zzx-macro-menu,.btc-rail .zzx-config{border:1px solid var(--zzx-border,#414141);border-radius:var(--zzx-radius,8px);margin:.45rem 0;padding:.4rem;background:var(--zzx-bg-deep,#080808);min-width:0}
+.btc-rail .zzx-macro-menu>summary,.btc-rail .zzx-config>summary{cursor:pointer;min-height:30px;display:list-item;list-style:disclosure-closed inside;font-size:.8rem;color:var(--zzx-accent-alt,#e6a42b);user-select:none}
+.btc-rail :is(.zzx-macro-menu,.zzx-config)[open]>summary{list-style-type:disclosure-open;margin-bottom:.4rem}
+.btc-rail .zzx-macro-menu [data-widget-macro-group]:not(label){grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:.4rem}
+.btc-rail .zzx-font-controls{display:flex;flex-wrap:wrap;gap:.4rem;flex:1 1 100%;min-width:0}
+.btc-rail .zzx-view-tools{display:flex;flex-wrap:wrap;gap:.3rem;flex:1 1 100%}
+.btc-rail .zzx-view-status{font-size:.75rem;flex:1 1 100%;color:var(--zzx-muted,#b7bf9a)}
+.btc-rail .zzx-module>[data-widget-root]{--zzx-font-mono:var(--zzx-user-font-body,var(--zzx-theme-font-body,"IBMPlexMono",ui-monospace,monospace));font-family:var(--zzx-font-mono)}
+.btc-rail .zzx-module :is(.btc-card__title,.zzx-card__title,.zzx-module__title){font-family:var(--zzx-user-font-title,var(--zzx-font-display,"AdultSwimFont",sans-serif))}
+.btc-rail .zzx-module [data-widget-root] :is(input,select,textarea,button,summary,table,output){font-family:var(--zzx-user-font-body,var(--zzx-font-mono,"IBMPlexMono",monospace))}
+
+/* One table/list treatment, with bounded vertical and horizontal scrolling. */
+.btc-rail .zzx-module .zzx-data-scroll,.btc-rail .zzx-module .zzx-data-list{max-height:28rem;max-height:min(60vh,28rem);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;min-width:0;max-width:100%;border:1px solid var(--zzx-border,#414141);border-radius:6px;background:var(--zzx-bg-deep,#080808)}
+.btc-rail .zzx-module .zzx-data-table{border-collapse:separate;border-spacing:0;width:100%;max-width:none;font-size:.78rem;font-variant-numeric:tabular-nums;color:var(--zzx-text,#e5e7de)}
+.btc-rail .zzx-module .zzx-data-table :is(th,td,[role=cell],[role=columnheader]){padding:.45rem .55rem;border:0;border-bottom:1px solid var(--zzx-border-soft,#303030);text-align:left;vertical-align:top;color:inherit}
+.btc-rail .zzx-module .zzx-data-table :is(thead,[role=columnheader]){position:sticky;top:0;z-index:2;background:var(--zzx-bg-soft,#222);color:var(--zzx-accent-alt,#e6a42b)}
+.btc-rail .zzx-module .zzx-data-table tbody tr:nth-child(even){background:var(--zzx-bg-soft,#222)}
+.btc-rail .zzx-module .zzx-data-list>button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--zzx-border-soft,#303030);border-radius:0;padding:.55rem;background:var(--zzx-bg-deep,#080808)}
+.btc-rail .zzx-module .zzx-data-list>button[aria-pressed=true]{background:var(--zzx-bg-soft,#222);box-shadow:inset 3px 0 var(--zzx-accent,#c0d674)}
+
+/* Keep the original visual nodes, their listeners and their tooltip containers. */
+.btc-rail .zzx-module[data-widget-visual-only=true] [data-widget-visual-path]>:not([data-widget-visual-path],[data-widget-visual-stage]){display:none!important}
+.btc-rail .zzx-module[data-widget-visual-only=true] [data-widget-visual-path]{width:100%;min-width:0;max-width:none;padding:0;border:0;margin:0}
+.btc-rail .zzx-module[data-widget-visual-only=true] [data-widget-visual-stage]{display:block!important;width:100%;max-width:none;box-sizing:border-box}
+.btc-slot.zzx-module:fullscreen{display:flex;flex-direction:column;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:auto;padding:.5rem;box-sizing:border-box;background:var(--zzx-bg,#171717);color:var(--zzx-text,#e5e7de)}
+.btc-slot.zzx-module:fullscreen>[data-widget-chrome]{flex:none}
+.btc-slot.zzx-module:fullscreen>[data-widget-root]{flex:1;min-height:0;overflow:auto}
+.btc-slot.zzx-module:fullscreen [data-widget-visual-stage]{min-height:clamp(240px,65vh,900px)}
+@media(pointer:coarse){.btc-rail .zzx-module [data-widget-root] .mp-dial{width:44px;height:44px;min-width:44px;min-height:44px}.btc-rail .zzx-module [data-widget-root] .mp-dial-face{width:35px;height:35px}}
