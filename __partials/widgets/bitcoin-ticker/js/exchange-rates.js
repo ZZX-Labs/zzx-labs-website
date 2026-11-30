@@ -1,9 +1,9 @@
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXBitcoinTickerExchangeRates?.__version>=2)return;
+  if(W.ZZXBitcoinTickerExchangeRates?.__version>=3)return;
 
-  const finite=v=>{const n=v==null||String(v).trim()===""?NaN:Number(v);return Number.isFinite(n)?n:NaN};
+  const finite=W.ZZXBitcoinTickerRuntime.finite;
   const code=v=>String(v||"").trim().toUpperCase();
 
   function catalog(data){
@@ -61,48 +61,20 @@
   }
 
   function localRates(data){
-    const out=new Map([["USD",1]]);
-    const parse=map=>{
-      if(!map||typeof map!=="object"||Array.isArray(map))return;
-      for(const [raw,row] of Object.entries(map)){
-        const c=code(raw);
-        if(!/^[A-Z]{3}$/.test(c))continue;
-
-        if(typeof row==="number"){
-          if(Number.isFinite(row)&&row>0)out.set(c,row);
-          continue;
-        }
-
-        if(!row||typeof row!=="object")continue;
-        const perUsd=finite(row.per_usd??row.units_per_usd??row.usd_to??row.rate??row.value);
-        const usdPerUnit=finite(row.usd_per_unit??row.to_usd??row.usd_value);
-
-        if(perUsd>0)out.set(c,perUsd);
-        else if(usdPerUnit>0)out.set(c,1/usdPerUnit);
-      }
-    };
-
-    parse(data?.rates);
-    parse(data?.exchange_rates);
-    parse(data?.data?.rates);
-    if(out.size===1)parse(data);
-    out.set("USD",1);
-    return out;
+    const out=new Map(),base=code(data?.base??data?.base_currency??data?.data?.base??"USD"),source=data?.rates??data?.exchange_rates??data?.data?.rates??data;
+    if(source&&typeof source==="object"&&!Array.isArray(source))for(const [raw,row] of Object.entries(source)){
+      const c=code(raw);if(!/^[A-Z]{3}$/.test(c)||c==="BTC")continue;
+      const direct=finite(row),per=finite(row?.per_usd??row?.units_per_usd??row?.usd_to),inverse=finite(row?.usd_per_unit??row?.to_usd??row?.usd_value),n=per>0?per:inverse>0?1/inverse:direct>0?direct:finite(row?.rate??row?.value);if(n>0)out.set(c,n);
+    }
+    if(base!=="USD"){const usd=out.get("USD");if(!(usd>0))return new Map([["USD",1]]);for(const [c,n] of out)out.set(c,n/usd);if(!out.has(base))out.set(base,1/usd);}
+    out.set("USD",1);return out;
   }
-
   async function rate(config,currency){
-    const c=code(currency)||"USD";
-    if(c==="USD")return {rate:1,provider:"USD-base",updated_at:config?.ratesData?.updated_at||null};
-
-    const local=finite(config?.rates?.get(c));
-    if(local>0)return {rate:local,provider:"ZZX local FX",updated_at:config?.ratesData?.updated_at||null};
-
-    const result=await W.ZZXFX.rate(c);
-    const n=finite(result?.rate);
-    if(!(n>0))throw new Error(`No valid FX rate for ${c}`);
-
-    config.rates.set(c,n);
-    return {rate:n,provider:String(result?.provider||result?.source||"ZZXFX"),updated_at:result?.updated_at||null};
+    const c=code(currency)||"USD";if(!/^[A-Z]{3}$/.test(c)||c==="BTC")throw Error("Invalid quote currency");if(c==="USD")return {rate:1,provider:"USD-base",updated_at:null,stale:false};
+    config.rates ||= new Map();config.fxMeta ||= new Map();const local=finite(config.rates.get(c)),meta=config.fxMeta.get(c);
+    if(local>0&&(!meta||Date.now()-meta.checkedAt<60000))return {rate:local,provider:meta?.provider||"ZZX local FX",updated_at:meta?.updated_at||config.ratesData?.updated_at||null,stale:meta?.stale===true};
+    if(!W.ZZXFX?.rate)throw Error("No FX rate is available for "+c);const r=await W.ZZXFX.rate(c),n=finite(typeof r==="number"?r:r?.rate);if(!(n>0))throw Error("No valid FX rate for "+c);
+    const result={rate:n,provider:String(r?.provider||r?.source||"ZZXFX"),updated_at:r?.updated_at||null,stale:r?.stale===true};config.rates.set(c,n);config.fxMeta.set(c,{...result,checkedAt:Date.now()});return result;
   }
 
   function quoteFromUsd(usdValue,rateValue){
@@ -118,7 +90,7 @@
     const wanted=safeGet(W.ZZXBitcoinTickerConstants.storage.quote)||"USD";
 
     select.replaceChildren();
-    for(const c of config?.fiat?.order||[]){
+    for(const c of [...new Set([...(config?.fiat?.order||[]),...(config?.rates?.keys?.()||[])])]){
       const o=document.createElement("option");
       o.value=c;
       o.textContent=`${c} — ${config.fiat.names.get(c)||c}`;
@@ -172,18 +144,11 @@
   }
 
   function mount(root,state){
-    if(root.__zzxTickerExchangeRatesMounted)return;
-    root.__zzxTickerExchangeRatesMounted=true;
-    let timer=null;
-    root.querySelector("[data-fx-search]")?.addEventListener("input",()=>{
-      if(timer)W.clearTimeout(timer);
-      timer=W.setTimeout(()=>render(root,state),100);
-    });
-    render(root,state);
+    const owner=W.ZZXBitcoinTickerRuntime.scope(root,"fx");let timer;owner.listen(root.querySelector("[data-fx-search]"),"input",()=>{W.clearTimeout(timer);timer=W.setTimeout(()=>{if(!owner.disposed)render(root,state);},100);});owner.add(()=>W.clearTimeout(timer));render(root,state);return owner.destroy;
   }
 
   const api=Object.freeze({
-    __version:2,
+    __version:3,
     catalog,symbols,localRates,rate,quoteFromUsd,
     populateCurrencies,render,mount
   });
