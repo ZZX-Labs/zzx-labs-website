@@ -1,304 +1,46 @@
 (function(){
-  "use strict";
-  const W=window,D=document;
-  if(W.ZZXBitcoinTickerCharts?.__version>=4)return;
-
-  const SHARED=[
-    ["ZZXHistoryClient","/__partials/widgets/_shared/zzx-history-client.js",7],
-    ["ZZXChartEngine","/__partials/widgets/_shared/zzx-chart-engine.js",5]
-  ];
-
-  function resolved(path){return W.ZZXAPI?.url?W.ZZXAPI.url(path):path}
-
-  function loadScript(path,test,version){
-    if(test())return Promise.resolve();
-
-    return new Promise((done,fail)=>{
-      const src=resolved(path);
-      const address=new URL(src,location.href);
-      if(version)address.searchParams.set("zzxdep",String(version));
-      const target=address.href;
-      const existing=[...D.scripts].find(s=>s.src===target);
-
-      if(existing){
-        let n=0;
-        const poll=()=>{
-          if(test())return done();
-          if(++n>300)return fail(new Error(`${path} global unavailable`));
-          setTimeout(poll,25);
-        };
-        poll();
-        return;
-      }
-
-      const s=D.createElement("script");
-      s.src=target;s.defer=true;
-      const timeout=W.setTimeout(()=>{s.remove();fail(new Error(`${path} timed out`));},12000);
-      s.addEventListener("load",()=>W.clearTimeout(timeout),{once:true});
-      s.addEventListener("error",()=>W.clearTimeout(timeout),{once:true});
-      s.addEventListener("load",()=>test()?done():fail(new Error(`${path} loaded without global`)),{once:true});
-      s.addEventListener("error",()=>fail(new Error(`failed to load ${path}`)),{once:true});
-      (D.head||D.documentElement).appendChild(s);
-    });
-  }
-
-  async function ensureShared(){
-    for(const [name,path,version] of SHARED){
-      await loadScript(
-        path,
-        ()=>Number(W[name]?.__version||0)>=Number(version||1),version
-      );
-    }
-  }
-
-  async function json(path){
-    const target=resolved(path);
-    if(W.ZZXAPI?.jsonStrict){
-      return await W.ZZXAPI.jsonStrict(target,{cacheBust:true,timeoutMs:8000,retries:1});
-    }
-    const r=await fetch(target,{cache:"no-store"});
-    if(!r.ok)throw new Error(`HTTP ${r.status}`);
-    return await r.json();
-  }
-
-  function populateRecipes(root,recipes){
-    const select=root.querySelector("[data-chart-recipe]");
-    if(!select)return;
-    select.replaceChildren();
-
-    for(const recipe of recipes){
-      const o=D.createElement("option");
-      o.value=recipe.id;
-      o.textContent=recipe.label;
-      select.appendChild(o);
-    }
-
-    const preferred=recipes.find(r=>r.id==="price__raw__line")||recipes[0];
-    if(preferred)select.value=preferred.id;
-  }
-
-  async function populateSources(root){
-    const select=root.querySelector("[data-chart-source]");
-    if(!select)return;
-
-    const current=select.value;
-    const values=new Map([
-      ["bpi","BPI"],
-      ["global-bpi","Global BPI"]
-    ]);
-
-    try{
-      const result=await W.ZZXHistoryClient.sources();
-      for(const row of result.sources||[]){
-        const id=String(row.source||"");
-        if(id&&!values.has(id))values.set(id,id);
-      }
-    }catch(_){}
-
-    const tickerSource=root.querySelector("[data-source-select]");
-    if(tickerSource){
-      for(const o of tickerSource.options){
-        const id=String(o.value||"");
-        if(id.startsWith("exchange:")){
-          const source=id.slice("exchange:".length);
-          values.set(source,o.textContent.replace(/^Exchange · /,""));
-        }
-      }
-    }
-
-    select.replaceChildren();
-    for(const [id,label] of values){
-      const o=D.createElement("option");
-      o.value=id;o.textContent=label;
-      select.appendChild(o);
-    }
-
-    if(current&&[...select.options].some(o=>o.value===current))select.value=current;
-    else if(W.ZZXBPISelection?.sourceType==="global-bpi")select.value="global-bpi";
-    else if(W.ZZXBPISelection?.sourceType==="exchange")select.value=W.ZZXBPISelection.exchangeId||"bpi";
-    else select.value="bpi";
-  }
-
-  function recipeFor(state,id){
-    return state.recipes.find(r=>r.id===id)||state.recipes[0];
-  }
-
-  async function refresh(root,state){
-    if(state.busy){state.queued=true;return;}
-    state.busy=true;
-
-    const status=root.querySelector("[data-chart-status]");
-    const button=root.querySelector("[data-chart-refresh]");
-    if(button)button.disabled=true;
-    if(status)status.textContent="loading history";
-
-    let requestKey;
-    const currentKey=()=>["source","timeframe","resolution","recipe"].map(name=>root.querySelector(`[data-chart-${name}]`)?.value||"").join("|");
-    try{
-      requestKey=currentKey();
-      const source=root.querySelector("[data-chart-source]")?.value||"global-bpi";
-      const timeframe=root.querySelector("[data-chart-timeframe]")?.value||"24h";
-      const resolution=root.querySelector("[data-chart-resolution]")?.value||"auto";
-      const recipe=recipeFor(state,root.querySelector("[data-chart-recipe]")?.value);
-
-      const data=await W.ZZXHistoryClient.series({
-        source,timeframe,resolution,maxPoints:6000
-      });
-
-      if(!root.isConnected||requestKey!==currentKey()){state.queued=true;return;}
-      if(!Array.isArray(data.points)||!data.points.length)throw new Error("No history samples for selected source/timeframe");
-      state.source=source;
-      state.recipe=recipe;
-      // Keep the view on periodic reconciliation; reset for changed controls.
-      const preserve=state.appliedKey===requestKey;
-      state.appliedKey=requestKey;
-      state.chart.setData(data.points||[],recipe,{preserveView:preserve,followRight:true});
-      requestAnimationFrame(()=>state.chart.resize?.());
-
-      if(status){
-        status.textContent=`${data.points?.length||0} points · ${data.resolution||resolution} · ${recipe.label} · ${data.transport||"history"}`;
-      }
-
-      const range=root.querySelector("[data-chart-range]");
-      if(range&&data.points?.length){
-        range.textContent=`${new Date(data.points[0].t).toLocaleString()} → ${new Date(data.points[data.points.length-1].t).toLocaleString()}`;
-      }else if(range){
-        range.textContent="—";
-      }
-    }catch(error){
-      if(requestKey===currentKey()&&status){
-        status.textContent=`history unavailable · ${state.chart.points?.length?"previous series retained · ":""}${String(error?.message||error)}`;
-      }
-    }finally{
-      state.busy=false;
-      if(button)button.disabled=false;
-      if(state.queued&&root.isConnected){state.queued=false;W.setTimeout(()=>refresh(root,state),0);}
-    }
-  }
-
-  function sourceForSelection(detail){
-    if(!detail||typeof detail!=="object")return null;
-    if(detail.sourceType==="exchange")return detail.exchangeId||null;
-    return detail.sourceId||detail.sourceType||null;
-  }
-
-  function appendLiveSelection(root,state,detail){
-    const panel=root.querySelector('[data-panel="charts"]');
-    if(!panel||panel.hidden||D.visibilityState==="hidden")return;
-
-    const selected=root.querySelector("[data-chart-source]")?.value||state.source||"bpi";
-    const incoming=sourceForSelection(detail);
-    if(!incoming||incoming!==selected)return;
-
-    const price=Number(detail.priceUsd);
-    if(!(Number.isFinite(price)&&price>0))return;
-
-    const volume=detail.volumeBtc==null?NaN:Number(detail.volumeBtc);
-    const sourceTime=detail.sourceTimestamp||detail.timestamp;
-    const t=sourceTime?new Date(sourceTime).getTime():NaN;
-    if(detail.stale||!Number.isFinite(t)||Date.now()-t>W.ZZXBitcoinTickerConstants.staleAfterMs||t>Date.now())return;
-    if(t-Number(state.lastLiveAt||0)<500)return;
-    state.lastLiveAt=t;
-
-    const recipe=recipeFor(
-      state,
-      root.querySelector("[data-chart-recipe]")?.value
-    );
-
-    state.chart.append({
-      t,
-      open:price,
-      high:price,
-      low:price,
-      close:price,
-      price,
-      volume_24h_btc:Number.isFinite(volume)?volume:null,
-      high_24h:detail.highUsd!=null&&Number.isFinite(Number(detail.highUsd))?Number(detail.highUsd):null,
-      low_24h:detail.lowUsd!=null&&Number.isFinite(Number(detail.lowUsd))?Number(detail.lowUsd):null
-    },recipe,{maxPoints:6000,followRight:true});
-
-    const status=root.querySelector("[data-chart-status]");
-    if(status){
-      status.textContent=`${state.chart.points?.length||0} points · live edge · ${recipe.label}`;
-    }
-
-    const range=root.querySelector("[data-chart-range]");
-    if(range&&state.chart.points?.length){
-      const points=state.chart.points;
-      range.textContent=`${new Date(points[0].t).toLocaleString()} → ${new Date(points[points.length-1].t).toLocaleString()}`;
-    }
-  }
-
-  async function mount(root){
-    await ensureShared();
-
-    const presetData=await json("/__partials/widgets/bitcoin-ticker/chart-presets.json");
-    const recipes=Array.isArray(presetData?.recipes)?presetData.recipes:[];
-    if(!recipes.length)throw new Error("chart preset registry unavailable");
-
-    populateRecipes(root,recipes);
-    await populateSources(root);
-
-    const canvas=root.querySelector("[data-chart-canvas]");
-    const tooltip=root.querySelector("[data-chart-tooltip]");
-    if(!canvas)throw new Error("chart canvas missing");
-
-    const state={
-      recipes,
-      chart:new W.ZZXChartEngine.Chart(canvas,tooltip),
-      busy:false,
-      refreshTimer:null,
-      source:null,
-      recipe:null,
-      lastLiveAt:0
-    };
-    root.__zzxTickerChartState=state;
-
-    for(const sel of [
-      "[data-chart-source]",
-      "[data-chart-timeframe]",
-      "[data-chart-resolution]",
-      "[data-chart-recipe]"
-    ]){
-      root.querySelector(sel)?.addEventListener("change",()=>refresh(root,state));
-    }
-
-    root.querySelector("[data-chart-refresh]")?.addEventListener("click",()=>refresh(root,state));
-    root.querySelector("[data-chart-reset]")?.addEventListener("click",()=>state.chart.resetZoom());
-
-    const subscriptions=new AbortController();
-    W.addEventListener("zzx:bpi-selection",event=>{
-      appendLiveSelection(root,state,event?.detail);
-    },{signal:subscriptions.signal});
-
-    W.addEventListener("zzx:bitcoin-ticker-panel",event=>{
-      if(event?.detail?.root!==root||event?.detail?.panel!=="charts"||event?.detail?.open!==true)return;
-      requestAnimationFrame(()=>state.chart.resize?.());
-      refresh(root,state);
-    },{signal:subscriptions.signal});
-
-    // Keep Chart Lab responsive without refetching a full multi-thousand-point
-    // history payload every market tick. Live ticker state updates elsewhere;
-    // the historical series is reconciled on a bounded cadence only while the
-    // pane is actually visible.
-    async function loop(){
-      if(!root.isConnected){subscriptions.abort();state.chart.destroy?.();return;}
-      const panel=root.querySelector('[data-panel="charts"]');
-      if(D.visibilityState!=="hidden"&&panel&&!panel.hidden){
-        await refresh(root,state);
-      }
-      state.refreshTimer=setTimeout(loop,15000);
-    }
-    state.refreshTimer=setTimeout(loop,15000);
-
-    const initialPanel=root.querySelector('[data-panel="charts"]');
-    if(initialPanel&&!initialPanel.hidden)await refresh(root,state);
-    return state;
-  }
-
-  W.ZZXBitcoinTickerCharts=Object.freeze({
-    __version:4,
-    mount,
-    refresh
-  });
+ 'use strict';const W=window,D=document;if(W.ZZXBitcoinTickerCharts?.__version>=5)return;
+ const R=()=>W.ZZXBitcoinTickerRuntime,q=(root,s)=>root.querySelector(s),key=root=>['source','timeframe','resolution','recipe'].map(n=>q(root,`[data-chart-${n}]`)?.value||'').join('|');
+ function visible(root){return R().visible(root)&&!q(root,'[data-panel="charts"]')?.hidden;}
+ function themed(root,recipe){const css=W.getComputedStyle(q(root,'[data-bitcoin-ticker]')||root);return {...recipe,stroke:recipe.stroke||css.getPropertyValue('--zzx-accent').trim()||'#c0d674',accent:recipe.accent||css.getPropertyValue('--zzx-accent-alt').trim()||'#e6a42b'};}
+ function recipeFor(root,state){return state.recipes.find(r=>r.id===q(root,'[data-chart-recipe]')?.value)||state.recipes[0];}
+ function range(root,state){const p=state.chart?.points||[];R().text(root,'[data-chart-range]',p.length?new Date(p[0].t).toLocaleString()+' → '+new Date(p.at(-1).t).toLocaleString():'—');}
+ async function ensure(){const client=W.ZZXHistoryClient,engine=W.ZZXChartEngine;
+  if(!client?.series||!client?.sources)await R().script('/__partials/widgets/_shared/zzx-history-client.js','ZZXHistoryClient',6);
+  if(!engine?.Chart?.prototype?.setData||!engine?.Chart?.prototype?.append||!engine?.Chart?.prototype?.destroy)await R().script('/__partials/widgets/_shared/zzx-chart-engine.js','ZZXChartEngine',4);
+ }
+ function option(select,id,label){const o=D.createElement('option');o.value=id;o.textContent=label;select.append(o);}
+ async function initialize(root,state){if(state.chart)return;if(state.initializing)return state.initializing;
+  state.initializing=(async()=>{await ensure();if(state.owner.disposed)return;const data=await W.ZZXBitcoinTickerFetch.json('/__partials/widgets/bitcoin-ticker/chart-presets.json',{ttlMs:300000});if(state.owner.disposed)return;const recipes=(Array.isArray(data.recipes)?data.recipes:[]).filter(r=>r&&typeof r.id==='string'&&r.id.length<200);if(!recipes.length)throw Error('Chart preset registry unavailable');state.recipes=recipes;
+   const select=q(root,'[data-chart-recipe]'),prior=select?.value;if(select){select.replaceChildren();for(const r of recipes)option(select,r.id,String(r.label||r.id));select.value=recipes.some(r=>r.id===prior)?prior:recipes.find(r=>r.id==='price__raw__line')?.id||recipes[0].id;}
+   const source=q(root,'[data-chart-source]');if(source){const prior=source.value,values=new Map([['bpi','BPI'],['global-bpi','Global BPI']]);try{const result=await W.ZZXHistoryClient.sources();for(const r of result?.sources||[]){const id=String(r?.source||r?.id||'');if(id)values.set(id,String(r.label||id));}}catch(_){}if(state.owner.disposed)return;source.replaceChildren();for(const [id,label] of values)option(source,id,label);source.value=values.has(prior)?prior:W.ZZXBPISelection?.sourceType==='global-bpi'?'global-bpi':'bpi';}
+   if(state.owner.disposed)return;const canvas=q(root,'[data-chart-canvas]');if(!canvas)throw Error('Chart canvas missing');state.chart=new W.ZZXChartEngine.Chart(canvas,q(root,'[data-chart-tooltip]'),{fontFamily:W.getComputedStyle(root).fontFamily});
+  })().finally(()=>{state.initializing=null;});return state.initializing;
+ }
+ async function refresh(root,state){if(state.owner.disposed||!visible(root))return;if(state.busy){state.queued=true;return state.refreshing;}state.busy=true;const button=q(root,'[data-chart-refresh]');if(button)button.disabled=true;R().text(root,'[data-chart-status]','Loading history');let requested;
+  state.refreshing=(async()=>{try{await initialize(root,state);if(state.owner.disposed||!visible(root))return;requested=key(root);const source=q(root,'[data-chart-source]')?.value||'bpi',timeframe=q(root,'[data-chart-timeframe]')?.value||'24h',resolution=q(root,'[data-chart-resolution]')?.value||'auto',recipe=recipeFor(root,state);
+    const data=await W.ZZXHistoryClient.series({source,timeframe,resolution,maxPoints:6000});if(state.owner.disposed||!visible(root))return;if(requested!==key(root)){state.queued=true;return;}
+    const points=(Array.isArray(data?.points)?data.points:[]).map(p=>({...p,t:R().time(p?.t)})).filter(p=>Number.isFinite(p.t)).slice(-6000);if(!points.length)throw Error('No valid history samples for selected source/timeframe');
+    const preserve=state.appliedKey===requested;if(state.source!==source)state.lastLiveAt=0;state.source=source;state.recipe=recipe;state.resolution=data.resolution||resolution;state.appliedKey=requested;state.chart.setData(points,themed(root,recipe),{preserveView:preserve,followRight:true});W.requestAnimationFrame(()=>{if(!state.owner.disposed)state.chart?.resize?.();});
+    R().text(root,'[data-chart-status]',`${points.length} points · ${state.resolution} · ${recipe.label||recipe.id} · ${data.transport||'history'}`);range(root,state);
+   }catch(error){if(!state.owner.disposed&&(!requested||requested===key(root)))R().text(root,'[data-chart-status]','History unavailable · '+(state.chart?.points?.length?'previous series retained · ':'')+error.message);
+   }finally{state.busy=false;if(button&&!state.owner.disposed)button.disabled=false;if(state.queued&&!state.owner.disposed&&visible(root)){state.queued=false;W.setTimeout(()=>refresh(root,state),0);}}})();return state.refreshing;
+ }
+ function appendLive(root,state,s){if(state.owner.disposed||!visible(root)||!state.chart||state.appliedKey!==key(root)||s?.stale)return;
+  const incoming=s?.historySource||(s?.sourceType==='exchange'?s.exchangeId:['bpi','global-bpi'].includes(s?.sourceId)?s.sourceId:null);if(incoming!==state.source)return;
+  const price=R().positive(s.priceUsd),t=R().time(s.sourceTimestamp||s.timestamp);if(!(price>0)||!Number.isFinite(t)||t<Date.now()-W.ZZXBitcoinTickerConstants.staleAfterMs||t>Date.now()+5000||t<=state.lastLiveAt)return;
+  const recipe=recipeFor(root,state);if(recipe.metric==='weight')return;const resolution=String(state.resolution),m=/^(\d+)(s|m|h|d)$/.exec(resolution),bucket=m?Number(m[1])*({s:1000,m:60000,h:3600000,d:86400000}[m[2]]):['raw','tick'].includes(resolution)?0:null;if(bucket===null)return;
+  const at=bucket?Math.floor(t/bucket)*bucket:t,last=state.chart.points?.at(-1);if(last&&at<last.t)return;const same=last?.t===at,volume=R().finite(s.volumeBtc),point={...(same?last:{}),t:at,open:same?last.open??last.price:price,high:same?Math.max(R().finite(last.high)||price,price):price,low:same?Math.min(R().positive(last.low)||price,price):price,close:price,price,volume_24h_btc:volume>=0?volume:null,high_24h:R().finite(s.highUsd),low_24h:R().finite(s.lowUsd)};
+  state.chart.append(point,themed(root,recipe),{maxPoints:6000,followRight:true});state.lastLiveAt=t;R().text(root,'[data-chart-status]',state.chart.points.length+' points · live edge · '+recipe.label);range(root,state);
+ }
+ async function mount(root){root.__zzxTickerChartState?.destroy?.();const owner=R().scope(root,'charts'),state={owner,chart:null,recipes:[],busy:false,queued:false,timer:0,lastLiveAt:0,initializing:null};root.__zzxTickerChartState=state;state.destroy=owner.destroy;
+  owner.add(()=>{W.clearTimeout(state.timer);state.chart?.destroy();if(root.__zzxTickerChartState===state)delete root.__zzxTickerChartState;});
+  for(const selector of ['[data-chart-source]','[data-chart-timeframe]','[data-chart-resolution]','[data-chart-recipe]'])owner.listen(q(root,selector),'change',()=>{state.lastLiveAt=0;refresh(root,state);});owner.listen(q(root,'[data-chart-refresh]'),'click',()=>refresh(root,state));owner.listen(q(root,'[data-chart-reset]'),'click',()=>state.chart?.resetZoom());
+  owner.listen(W,'zzx:bpi-selection',e=>appendLive(root,state,e.detail));owner.listen(W,'zzx:bitcoin-ticker-panel',e=>{if(e.detail?.root===root&&e.detail?.panel==='charts'&&e.detail.open)owner.sync?.();});
+  const repaint=()=>{if(!owner.disposed&&state.chart){const r=recipeFor(root,state);if(state.chart.setRecipe)state.chart.setRecipe(themed(root,r),{preserveView:true});else state.chart.setData(state.chart.points,themed(root,r),{preserveView:true,followRight:false});}};
+  const themeObserver=new MutationObserver(repaint);for(let n=root;n;n=n.parentElement)themeObserver.observe(n,{attributes:true,attributeFilter:['style','class','data-theme']});owner.add(()=>themeObserver.disconnect());
+  async function loop(){if(owner.disposed||!visible(root))return;await refresh(root,state);if(!owner.disposed&&visible(root))state.timer=W.setTimeout(loop,15000);}
+  let active;owner.sync=()=>{const now=visible(root);if(now===active||owner.disposed)return;active=now;W.clearTimeout(state.timer);if(now){refresh(root,state);state.timer=W.setTimeout(loop,15000);}};owner.sync();return state;
+ }
+ W.ZZXBitcoinTickerCharts=Object.freeze({__version:5,mount,refresh});
 })();
