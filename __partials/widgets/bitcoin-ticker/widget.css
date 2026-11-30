@@ -1942,3 +1942,191 @@
   .bitcoin-ticker .bitcoin-ticker__widget-switch{grid-template-columns:7px 23px minmax(0,1fr)}
   .bitcoin-ticker .bitcoin-ticker__widget-switch-state{grid-column:3}
 }
+
+
+/* Theme and control repair. Scoped to this card; the shared HUD owns slots.
+   These aliases inherit whichever *.theme.json the site has applied. */
+.bitcoin-ticker{
+  --ticker-bg:var(--zzx-bg,#0b0b0b);
+  --ticker-bg-deep:var(--zzx-bg-deep,#070707);
+  --ticker-panel:var(--zzx-panel-bg,var(--zzx-bg-soft,#111));
+  --ticker-panel-2:var(--zzx-bg-soft,#111);
+  --ticker-panel-3:var(--zzx-bg-soft,#111);
+  --ticker-text:var(--zzx-text,var(--zzx-accent,#c0d674));
+  --ticker-ok:var(--zzx-success,var(--zzx-accent,#c0d674));
+  --ticker-border-soft:var(--zzx-border-soft,var(--zzx-border,rgba(255,255,255,.09)));
+  --ticker-radius:var(--zzx-card-radius,10px);
+  --ticker-radius-sm:var(--zzx-control-radius,6px);
+  --ticker-gap:var(--zzx-widget-gap,.38rem);
+  --ticker-denom-columns:4;
+  --ticker-stat-columns:4;
+  color-scheme:var(--zzx-color-scheme,dark);
+  color:var(--ticker-text);
+  font-size:var(--zzx-widget-font-size,inherit);
+  font-family:var(--zzx-font-mono,"IBM Plex Mono",ui-monospace,monospace);
+  padding:var(--zzx-card-padding,.6rem .7rem);
+  border-radius:var(--ticker-radius);
+}
+.bitcoin-ticker .bitcoin-ticker__title{
+  font-family:var(--zzx-widget-title-font,var(--zzx-font-mono,"IBM Plex Mono",ui-monospace,monospace));
+}
+.bitcoin-ticker :is(.bitcoin-ticker__denoms,.bitcoin-ticker__stats,
+  .bitcoin-ticker__fx-grid,.bitcoin-ticker__comparative-grid,
+  .bitcoin-ticker__debt-grid,.bitcoin-ticker__balance-grid,
+  .bitcoin-ticker__widget-buttons,.bitcoin-ticker__controls){gap:var(--ticker-gap)}
+.bitcoin-ticker .bitcoin-ticker__denoms{
+  grid-template-columns:repeat(var(--zzx-ticker-denom-columns,var(--ticker-denom-columns)),minmax(0,1fr));
+}
+.bitcoin-ticker .bitcoin-ticker__stats{
+  grid-template-columns:repeat(var(--zzx-ticker-stat-columns,var(--ticker-stat-columns)),minmax(0,1fr));
+}
+.bitcoin-ticker :is(.bitcoin-ticker__denom,.bitcoin-ticker__stat,
+  .bitcoin-ticker__fx-card,.bitcoin-ticker__comparative,
+  .bitcoin-ticker__debt-cell,.bitcoin-ticker__balance-cell,
+  .bitcoin-ticker__widget-group,.bitcoin-ticker__control,
+  .bitcoin-ticker__panel,.bitcoin-ticker__panel-nav){
+  background:var(--ticker-panel);
+  border-color:var(--ticker-border-soft);
+  border-radius:var(--ticker-radius-sm);
+}
+.bitcoin-ticker :is(.bitcoin-ticker__denom,.bitcoin-ticker__stat,
+  .bitcoin-ticker__widget-group)::before{
+  background:linear-gradient(90deg,transparent,var(--ticker-border-soft),transparent);
+}
+.bitcoin-ticker .bitcoin-ticker__hero{border-color:var(--ticker-border-soft);border-left-color:var(--ticker-green)}
+.bitcoin-ticker .bitcoin-ticker__hero::after{background:none}
+.bitcoin-ticker :is(.bitcoin-ticker__debt,.bitcoin-ticker__balance){
+  background:var(--ticker-bg-deep);
+  border-color:var(--ticker-border-soft);
+  border-radius:var(--ticker-radius-sm);
+}
+.bitcoin-ticker .bitcoin-ticker__debt{border-left-color:var(--ticker-error)}
+.bitcoin-ticker .bitcoin-ticker__balance{border-left-color:var(--ticker-green)}
+.bitcoin-ticker :is(button,input,select,summary){font-family:inherit}
+.bitcoin-ticker :is(button,input,select){border-radius:var(--ticker-radius-sm)}
+.bitcoin-ticker :is(button,.bitcoin-ticker__reference-page-button){
+  background:var(--ticker-bg-deep);
+  border-color:var(--ticker-border-soft);
+  color:var(--ticker-green);
+  min-height:32px;
+}
+.bitcoin-ticker button:disabled{opacity:.55;cursor:default}
+.bitcoin-ticker :is(input,select){
+  background:var(--ticker-bg-deep);
+  color:var(--ticker-green);
+  border-color:var(--ticker-border);
+  max-width:100%;min-width:0;
+}
+.bitcoin-ticker input::placeholder{color:var(--ticker-dim);opacity:1}
+.bitcoin-ticker :is(button,input,select,summary):focus-visible{
+  outline:2px solid var(--ticker-amber);outline-offset:2px;
+}
+.bitcoin-ticker :is(button,.bitcoin-ticker__reference-page-button):hover:not(:disabled){
+  color:var(--ticker-amber);border-color:var(--ticker-amber);
+  background:var(--ticker-panel);box-shadow:none;
+}
+.bitcoin-ticker :is(.bitcoin-ticker__panel-toggle[aria-expanded="true"],
+  .bitcoin-ticker__widget-toggle[aria-pressed="true"],
+  .bitcoin-ticker__reference-page-button[aria-pressed="true"],
+  [data-module-action="toggle"][aria-pressed="true"]){
+  color:var(--ticker-green);background:var(--ticker-panel);border-color:var(--ticker-green);
+}
+.bitcoin-ticker [data-module-action="toggle"][aria-pressed="false"]{
+  color:var(--ticker-muted);border-style:dashed;
+}
+.bitcoin-ticker .bitcoin-ticker__widget-toggle::before{background:var(--ticker-dim);box-shadow:none}
+.bitcoin-ticker .bitcoin-ticker__widget-toggle[aria-pressed="true"]::before{background:var(--ticker-green);box-shadow:none}
+.bitcoin-ticker .bitcoin-ticker__module-led{background:var(--ticker-error);box-shadow:none}
+.bitcoin-ticker .bitcoin-ticker__micro-switch{background:var(--ticker-bg-deep);border-color:var(--ticker-border)}
+.bitcoin-ticker .bitcoin-ticker__micro-switch-lever{background:var(--ticker-error)}
+.bitcoin-ticker .bitcoin-ticker__widget-switch[data-module-state="on"] .bitcoin-ticker__module-led{background:var(--ticker-ok);box-shadow:none}
+.bitcoin-ticker .bitcoin-ticker__widget-switch[data-module-state="on"] .bitcoin-ticker__micro-switch-lever{background:var(--ticker-green)}
+.bitcoin-ticker .bitcoin-ticker__widget-switch[data-module-state="off"] .bitcoin-ticker__module-led{background:var(--ticker-error)}
+.bitcoin-ticker .bitcoin-ticker__widget-switch:is([data-module-state="loading"],[data-module-state="stale"],[data-module-state="unknown"]) .bitcoin-ticker__module-led{background:var(--ticker-amber);box-shadow:none}
+.bitcoin-ticker .bitcoin-ticker__widget-switch[data-module-state="loading"] .bitcoin-ticker__micro-switch-lever{background:var(--ticker-amber)}
+.bitcoin-ticker .bitcoin-ticker__widget-switch:is([data-module-state="error"],[data-module-state="failed"]) :is(.bitcoin-ticker__module-led,.bitcoin-ticker__micro-switch-lever){background:var(--ticker-error);box-shadow:none}
+.bitcoin-ticker :is(.bitcoin-ticker__exchange-table-wrap,.bitcoin-ticker__table-wrap,
+  .bitcoin-ticker__exchange-table,.bitcoin-ticker__exchange-table th){
+  background:var(--ticker-bg-deep);border-color:var(--ticker-border-soft);
+}
+.bitcoin-ticker .bitcoin-ticker__exchange-table tbody tr td{
+  background:var(--ticker-bg-deep);border-color:var(--ticker-border-soft);
+}
+.bitcoin-ticker .bitcoin-ticker__exchange-table tbody tr:hover td{
+  background:var(--ticker-panel);color:var(--ticker-text);border-color:var(--ticker-border-soft);
+}
+.bitcoin-ticker .bitcoin-ticker__exchange-table tbody tr[data-market-state="quarantined"] td{
+  background:var(--ticker-bg-deep);color:var(--ticker-muted);opacity:1;
+}
+.bitcoin-ticker .bitcoin-ticker__exchange-table tbody tr[data-market-state="quarantined"] td:first-child{color:var(--ticker-amber)}
+.bitcoin-ticker .bitcoin-ticker__exchange-table tbody td:first-child::before{box-shadow:none}
+.bitcoin-ticker .bitcoin-ticker__reference-group{
+  background:var(--ticker-panel);border-color:var(--ticker-border-soft);
+}
+.bitcoin-ticker .bitcoin-ticker__chart-tooltip{
+  min-width:0;max-width:calc(100% - 16px);
+  overflow-wrap:anywhere;white-space:normal;
+  color:var(--ticker-text);background:var(--ticker-bg-deep);
+  border-color:var(--ticker-amber);border-radius:var(--ticker-radius-sm);
+}
+.bitcoin-ticker .bitcoin-ticker__chart-stage{
+  background:var(--ticker-bg-deep);
+  height:var(--zzx-ticker-chart-height,clamp(240px,50vh,420px));
+  min-width:0;border-radius:var(--ticker-radius-sm);
+}
+.bitcoin-ticker .bitcoin-ticker__footer{border-color:var(--ticker-border-soft)}
+.bitcoin-ticker :is(.bitcoin-ticker__panel-head h3,.bitcoin-ticker__title){
+  white-space:normal;overflow-wrap:anywhere;
+}
+.bitcoin-ticker :is(.bitcoin-ticker__debt-cell small,.bitcoin-ticker__balance-cell small,
+  .bitcoin-ticker__debt-meta,.bitcoin-ticker__balance-meta,
+  .bitcoin-ticker__commodity-meta,.bitcoin-ticker__comparative small){
+  white-space:normal;overflow-wrap:anywhere;
+}
+.bitcoin-ticker [data-module-list]{min-width:0;scrollbar-width:thin;scrollbar-color:var(--ticker-border) var(--ticker-bg-deep)}
+.bitcoin-ticker [data-module-row]{min-width:0;max-width:100%;background:var(--ticker-panel);color:var(--ticker-text);cursor:grab}
+.bitcoin-ticker [data-module-row] :is(button,summary){cursor:pointer}
+.bitcoin-ticker [data-module-row] details{max-width:100%;min-width:0}
+.bitcoin-ticker [data-module-row] summary{
+  color:var(--ticker-amber);min-height:32px;padding:.4rem;border-radius:var(--ticker-radius-sm);
+}
+.bitcoin-ticker [data-module-row] details[open] button{margin:.15rem .15rem .15rem 0}
+.bitcoin-ticker [data-widget-modules-status]:empty{display:none}
+@media(max-width:720px){.bitcoin-ticker{--ticker-denom-columns:2;--ticker-stat-columns:2}}
+@media(max-width:480px){.bitcoin-ticker{--ticker-stat-columns:1}}
+@media(forced-colors:active){
+  .bitcoin-ticker :is(button,input,select,summary){forced-color-adjust:auto}
+  .bitcoin-ticker :is(button,input,select,summary):focus-visible{outline-color:Highlight}
+}
+
+/* HUD slots can be narrow even on a wide desktop. */
+.bitcoin-ticker{container-name:bitcoin-ticker;container-type:inline-size}
+@container bitcoin-ticker (max-width:680px){
+  .bitcoin-ticker .bitcoin-ticker__denoms{grid-template-columns:repeat(var(--zzx-ticker-denom-columns,2),minmax(0,1fr))}
+  .bitcoin-ticker .bitcoin-ticker__stats{grid-template-columns:repeat(var(--zzx-ticker-stat-columns,2),minmax(0,1fr))}
+  .bitcoin-ticker__chart-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bitcoin-ticker__debt-grid,.bitcoin-ticker__balance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bitcoin-ticker__panel-head{flex-wrap:wrap}
+}
+@container bitcoin-ticker (max-width:360px){
+  .bitcoin-ticker__controls,.bitcoin-ticker__chart-controls,
+  .bitcoin-ticker__fx-grid,.bitcoin-ticker__comparative-grid{grid-template-columns:1fr}
+  .bitcoin-ticker .bitcoin-ticker__stats{grid-template-columns:repeat(var(--zzx-ticker-stat-columns,1),minmax(0,1fr))}
+  .bitcoin-ticker__primary{flex-wrap:wrap}
+  .bitcoin-ticker__widget-switch{grid-template-columns:7px 23px minmax(0,1fr)}
+  .bitcoin-ticker__widget-switch-state{grid-column:3}
+}
+
+/* Small labels need the readable secondary text token, rather than the
+   decorative dim token. Themes may explicitly override this label color. */
+.bitcoin-ticker{--ticker-label:var(--zzx-widget-label-color,var(--ticker-muted))}
+.bitcoin-ticker :is(.bitcoin-ticker__eyebrow,.bitcoin-ticker__control>span,
+  .bitcoin-ticker__unit,.bitcoin-ticker__denom-label,.bitcoin-ticker__stat>span,
+  .bitcoin-ticker__section-kicker,.bitcoin-ticker__chart-controls label>span,
+  .bitcoin-ticker__fx-card>span,.bitcoin-ticker__fx-card>small,
+  .bitcoin-ticker__comparative-name,.bitcoin-ticker__reference-group,
+  .bitcoin-ticker__widget-group h4,.bitcoin-ticker__widget-switch-state,
+  .bitcoin-ticker__module-legend,.bitcoin-ticker__debt-cell>span,
+  .bitcoin-ticker__balance-cell>span,.bitcoin-ticker__quote){color:var(--ticker-label)}
+.bitcoin-ticker .bitcoin-ticker__exchange-table th{color:var(--ticker-label)}
+.bitcoin-ticker input::placeholder{color:var(--ticker-label)}
