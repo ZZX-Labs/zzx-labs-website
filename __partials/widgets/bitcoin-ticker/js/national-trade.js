@@ -1,13 +1,13 @@
 (function(){
   "use strict";
   const W=window,D=document;
-  if(W.ZZXBitcoinTickerNationalTrade?.__version>=2)return;
+  if(W.ZZXBitcoinTickerNationalTrade?.__version>=3)return;
 
   const STORAGE_IMPORT="zzx.widget.bitcoin-ticker.import-country.v1";
   const STORAGE_EXPORT="zzx.widget.bitcoin-ticker.export-country.v1";
 
   const q=(root,sel)=>root?.querySelector(sel)||null;
-  const finite=v=>{const n=v==null||String(v).trim()===""?NaN:Number(v);return Number.isFinite(n)?n:NaN};
+  const finite=W.ZZXBitcoinTickerRuntime.finite;
 
   function set(root,sel,value){
     const el=q(root,sel);
@@ -35,7 +35,7 @@
 
   function populate(select,rows,key){
     if(!select)return;
-    const current=loadStored(key)||select.value||"US";
+    const current=select.value||loadStored(key)||"US";
     select.replaceChildren();
 
     for(const row of rows||[]){
@@ -104,23 +104,10 @@
     renderPane(root,rows,"exports");
   }
 
-  function mount(root,state){
-    if(root.__zzxTickerNationalTradeMounted)return;
-    root.__zzxTickerNationalTradeMounted=true;
-
-    q(root,"[data-import-country]")?.addEventListener("change",event=>{
-      saveStored(STORAGE_IMPORT,event.currentTarget.value);
-      renderPane(root,state?.balances||[],"imports");
-    });
-
-    q(root,"[data-export-country]")?.addEventListener("change",event=>{
-      saveStored(STORAGE_EXPORT,event.currentTarget.value);
-      renderPane(root,state?.balances||[],"exports");
-    });
-  }
+  function mount(root,state){const owner=W.ZZXBitcoinTickerRuntime.scope(root,"national-trade");for(const [kind,key] of [["imports",STORAGE_IMPORT],["exports",STORAGE_EXPORT]])owner.listen(q(root,kind==="imports"?"[data-import-country]":"[data-export-country]"),"change",event=>{saveStored(key,event.currentTarget.value);renderPane(root,state?.balances||[],kind);});return owner.destroy;}
 
   W.ZZXBitcoinTickerNationalTrade=Object.freeze({
-    __version:2,
+    __version:3,
     mount,
     render
   });
