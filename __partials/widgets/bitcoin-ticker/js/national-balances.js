@@ -1,11 +1,11 @@
 (function(){
   "use strict";
   const W=window,D=document;
-  if(W.ZZXBitcoinTickerNationalBalances?.__version>=3)return;
+  if(W.ZZXBitcoinTickerNationalBalances?.__version>=4)return;
 
-  const cache={data:null,at:0};
-  const finite=v=>{const n=v==null||String(v).trim()===""?NaN:Number(v);return Number.isFinite(n)?n:NaN};
-  const positive=v=>{const n=finite(v);return n>0?n:NaN};
+  const cache={data:null,at:0,attemptAt:0};
+  const finite=W.ZZXBitcoinTickerRuntime.finite;
+  const positive=v=>{const n=finite(v);return n>=0?n:NaN};
   const q=(root,selector)=>root?.querySelector?.(selector)||null;
   const set=(root,selector,value)=>{
     const el=q(root,selector);
@@ -89,13 +89,14 @@
       if(!code)continue;
       const exportsUsd=finite(row.exports_usd);
       const importsUsd=finite(row.imports_usd);
-      const tradeBalanceUsd=finite(row.trade_balance_usd);
+      const reported=finite(row.trade_balance_usd);
+      const tradeBalanceUsd=Number.isFinite(reported)?reported:Number.isFinite(exportsUsd)&&Number.isFinite(importsUsd)?exportsUsd-importsUsd:NaN;
       map.set(code,{
         tradeAvailable:row.available!==false &&
-          Number.isFinite(exportsUsd) &&
-          Number.isFinite(importsUsd),
-        exportsUsd,
-        importsUsd,
+          exportsUsd>=0 &&
+          importsUsd>=0,
+        exportsUsd:exportsUsd>=0?exportsUsd:NaN,
+        importsUsd:importsUsd>=0?importsUsd:NaN,
         tradeBalanceUsd,
         tradeStatus:String(row.trade_status||"unavailable"),
         tradeSource:String(row.source||data?.source||"World Bank WDI"),
@@ -109,32 +110,34 @@
 
   async function load(force=false){
     const now=Date.now();
+    if(!force&&cache.data&&now-cache.attemptAt<30000)return cache.data;
 
     if(
       !force &&
       cache.data &&
-      now-cache.at<(cache.data.length?W.ZZXBitcoinTickerConstants.sovereignTtlMs:30000)
+      now-cache.at<(cache.data.some(r=>r.available||r.tradeAvailable)?W.ZZXBitcoinTickerConstants.sovereignTtlMs:30000)
     ){
       return cache.data;
     }
 
+    cache.attemptAt=now;
     const [registry,balanceData,tradeData]=await Promise.all([
       W.ZZXBitcoinTickerFetch.json(
         W.ZZXBitcoinTickerConstants.endpoints.sovereignCountries,
-        {optional:true}
+        {optional:true,force}
       ),
       W.ZZXBitcoinTickerFetch.json(
         W.ZZXBitcoinTickerConstants.endpoints.balances,
-        {optional:true}
+        {optional:true,force}
       ),
       W.ZZXBitcoinTickerFetch.json(
         W.ZZXBitcoinTickerConstants.endpoints.trade,
-        {optional:true}
+        {optional:true,force}
       )
     ]);
 
-    const balances=balanceMap(balanceData);
-    const trades=tradeMap(tradeData);
+    const balances=balanceData?balanceMap(balanceData):new Map((cache.data||[]).map(r=>[r.code,{...r,stale:true}]));
+    const trades=tradeData?tradeMap(tradeData):new Map((cache.data||[]).map(r=>[r.code,{tradeAvailable:r.tradeAvailable,exportsUsd:r.exportsUsd,importsUsd:r.importsUsd,tradeBalanceUsd:r.tradeBalanceUsd,tradeStatus:r.tradeStatus,tradeSource:r.tradeSource,tradeMethod:r.tradeMethod,tradeRecordYear:r.tradeRecordYear,tradeRecordDate:r.tradeRecordDate,stale:true}]));
     const countries=[...new Map([
       ...normalizeCountries(balanceData),...normalizeCountries(tradeData),
       ...normalizeCountries(registry)
@@ -360,6 +363,7 @@
 
     const methodology=[
       row.source,
+      row.stale?"retained data · refresh unavailable":"",
       row.method,
       row.recordDate||row.recordYear
     ].filter(Boolean).join(" · ");
@@ -386,17 +390,11 @@
     );
   }
 
-  function mount(root,state){
-    if(root.__zzxTickerNationalBalancesMounted)return;
-    root.__zzxTickerNationalBalancesMounted=true;
-    root.querySelector("[data-balance-country]")?.addEventListener("change",event=>{
-      try{localStorage.setItem(W.ZZXBitcoinTickerConstants.storage.balanceCountry,event.currentTarget.value)}catch(_){}
-      if(state.balances)render(root,state.balances,state.chainHeight,state.issuedSats);
-    });
-  }
+  function mount(root,state){const owner=W.ZZXBitcoinTickerRuntime.scope(root,"national-balances");owner.listen(root.querySelector("[data-balance-country]"),"change",event=>{try{W.localStorage.setItem(W.ZZXBitcoinTickerConstants.storage.balanceCountry,event.currentTarget.value);}catch(_){}if(state.balances)render(root,state.balances,state.chainHeight,state.issuedSats);});return owner.destroy;}
 
   async function update(root,state,height,issued,force=false){
     const rows=await load(force);
+    if(state.disposed||!root.isConnected)return rows;
     if(rows!==state.balances){
       state.balances=rows;
       populate(root,state.balances);
@@ -406,7 +404,7 @@
   }
 
   const api=Object.freeze({
-    __version:3,load,populate,render,mount,update
+    __version:4,load,populate,render,mount,update
   });
   W.ZZXBitcoinTickerNationalBalances=api;
   W.ZZXBitcoinTickerBalances=api;
