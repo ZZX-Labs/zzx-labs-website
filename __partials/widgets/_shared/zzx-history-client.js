@@ -1,7 +1,7 @@
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXHistoryClient?.__version>=7)return;
+  if(W.ZZXHistoryClient?.__version>=8)return;
 
   const dynamicBase="/bitcoin/bpi/history";
   const staticLive="/bitcoin/bpi/api/history-live.json";
@@ -10,7 +10,7 @@
   const seriesCache=new Map();
   const seriesInflight=new Map();
   const url=p=>W.ZZXAPI?.url?W.ZZXAPI.url(p):p;
-  const finite=v=>{const n=v==null||String(v).trim()===""?NaN:Number(v);return Number.isFinite(n)?n:NaN};
+  const finite=v=>typeof v==="number"&&Number.isFinite(v)?v:typeof v==="string"&&v.trim()&&Number.isFinite(Number(v))?Number(v):NaN;
 
   async function json(path,{timeoutMs=5000}={}){
     const target=url(path);
@@ -32,7 +32,8 @@
 
   function timestamp(row){
     const raw=row?.t??row?.ts_ms??row?.timestamp??row?.updated_at??row?.time??row?.date;
-    if(typeof raw==="number")return raw<1e11?raw*1000:raw;
+    if(typeof raw==="number")return Number.isFinite(raw)?raw<1e11?raw*1000:raw:NaN;
+    if(typeof raw!=="string"||!raw.trim())return NaN;
     const parsed=new Date(raw).getTime();
     return Number.isFinite(parsed)?parsed:NaN;
   }
@@ -46,6 +47,7 @@
     const interval=finite(row?.interval_volume_btc);
     return {
       ...row,
+      ohlc_valid:row?.ohlc_valid!==false&&[open,high,low,close].every(Number.isFinite)&&low>0&&high>=Math.max(open,close,low)&&low<=Math.min(open,close,high),
       t,
       open:Number.isFinite(open)?open:price,
       high:Number.isFinite(high)?high:price,
@@ -187,5 +189,5 @@
     return {sources:[...values.values()]};
   }
 
-  W.ZZXHistoryClient=Object.freeze({__version:7,series,sources,spanMs});
+  W.ZZXHistoryClient=Object.freeze({__version:8,series,sources,spanMs});
 })();
