@@ -1,59 +1,14 @@
 (function(){
   "use strict";
   const W=window;
-  if(W.ZZXBitcoinTickerSelection?.__version>=13)return;
+  if(W.ZZXBitcoinTickerSelection?.__version>=14)return;
 
-  const finite=v=>{const n=v==null||v===""?NaN:Number(v);return Number.isFinite(n)?n:NaN};
+  const finite=W.ZZXBitcoinTickerRuntime.finite;
   const positive=v=>{const n=finite(v);return n>0?n:NaN};
 
   function weightingMode(){
-    const controlled=
-      W.ZZXBPIWeightingController?.getMode?.();
-
-    if(
-      controlled==="off" ||
-      controlled==="bpi" ||
-      controlled==="global-bpi"
-    ){
-      return controlled;
-    }
-
-    const published=
-      W.ZZXBPIWeighting?.mode;
-
-    if(
-      published==="off" ||
-      published==="bpi" ||
-      published==="global-bpi"
-    ){
-      return published;
-    }
-
-    try{
-      const modern=
-        W.localStorage.getItem(
-          "zzx.bpi.weighting.mode.v2"
-        );
-
-      if(
-        modern==="off" ||
-        modern==="bpi" ||
-        modern==="global-bpi"
-      ){
-        return modern;
-      }
-
-      const legacy=
-        W.localStorage.getItem(
-          "zzx.bpi.weights.enabled.v1"
-        );
-
-      // Legacy boolean did not encode whether local BPI or Global BPI
-      // was intended. Only an explicit modern scoped mode is authoritative.
-      return "off";
-    }catch(_){
-      return "off";
-    }
+    for(const get of [()=>W.ZZXBPIWeightingController?.getMode?.(),()=>W.ZZXBPIWeighting?.mode,()=>W.ZZXPrice?.mode?.()])try{const v=get();if(["off","bpi","global-bpi"].includes(v))return v;}catch(_){}
+    try{for(const key of ["zzx.bpi.weighting.mode.v2",W.ZZXBitcoinTickerConstants?.storage.source]){const v=W.localStorage.getItem(key);if(["off","bpi","global-bpi"].includes(v))return v;}}catch(_){}return "off";
   }
 
   function median(values){
@@ -65,7 +20,7 @@
 
   function localConsensus(latest){
     const rows=latest?.exchanges&&typeof latest.exchanges==="object"
-      ? Object.values(latest.exchanges)
+      ? Object.values(latest.exchanges).filter(r=>r&&typeof r==="object"&&r.index_eligible!==false&&!/outlier|quarantin|invalid/i.test(String(r.exclusion_reason||"")))
       : [];
 
     const prices=rows
@@ -347,85 +302,34 @@
     };
   }
 
-  function activeCanonicalQuote(config){
-    const latest=config?.latest||{};
-    const selected=W.ZZXPrice?.current?.(latest)||null;
-    const mode=String(selected?.mode||weightingMode());
-    const region=nativeRegion(config);
-    const native=latest?.national_bpi?.[region]||{};
-    const global=latest?.global_bpi||{};
-    const reference=mode==="bpi"?native:global;
-    const price=positive(selected?.price_usd??selected?.priceUsd);
-
-    if(!Number.isFinite(price))return null;
-    // The shared authority can fall back to another price when this mode is
-    // absent. Do not label that fallback as the requested weighting mode.
-    const requested=positive(mode==="bpi"?selected?.bpi_weighted_price_usd:
-      mode==="global-bpi"?selected?.global_bpi_weighted_price_usd:
-      selected?.raw_price_usd??selected?.unweighted_price_usd);
-    if(!Number.isFinite(requested))return null;
-
-    const raw=positive(selected?.raw_price_usd??selected?.unweighted_price_usd);
-    const bpiWeighted=positive(selected?.bpi_weighted_price_usd);
-    const globalWeighted=positive(selected?.global_bpi_weighted_price_usd);
-    const label=mode==="bpi"?"BPI Weighted":mode==="global-bpi"?"Global BPI Weighted":"Unweighted";
-
-    return {
-      sourceId:mode==="off"?"raw":mode,
-      sourceType:mode==="off"?"raw":mode,
-      region:mode==="bpi"?region:"GLOBAL",
-      label,
-      priceUsd:price,
-      highUsd:finite(reference?.high_24h??latest?.high_24h),
-      lowUsd:finite(reference?.low_24h??latest?.low_24h),
-      volumeBtc:finite(reference?.volume_24h_btc??latest?.volume_24h_btc),
-      timestamp:selected?.observed_at??latest?.observed_at??latest?.updated_at??null,
-      sourceTimestamp:selected?.source_updated_at??
-        (selected?.authoritative===false?(latest?.source_updated_at??latest?.updated_at):selected?.observed_at)??null,
-      stale:!!selected?.stale,
-      mode:mode==="bpi"?"bpi_weighted":mode==="global-bpi"?"global_bpi_weighted":"unweighted",
-      weightingMode:mode,
-      weightingApplied:mode!=="off",
-      weightedPriceUsd:mode==="bpi"?bpiWeighted:globalWeighted,
-      unweightedPriceUsd:raw,
-      rawPriceUsd:raw,
-      bpiWeightedPriceUsd:bpiWeighted,
-      globalBpiWeightedPriceUsd:globalWeighted,
-      priceSet:Object.freeze({
-        rawUsd:raw,
-        bpiWeightedUsd:bpiWeighted,
-        globalBpiWeightedUsd:globalWeighted
-      }),
-      exchangeCount:Number(reference?.exchange_count||0),
-      marketCount:Number(reference?.market_count||0),
-      exchangeIds:Array.isArray(reference?.exchanges)?reference.exchanges.slice():[]
-    };
+  function activeCanonicalQuote(config,requested=weightingMode()){
+    if(!["off","bpi","global-bpi"].includes(requested))return null;
+    const R=W.ZZXBitcoinTickerRuntime,latest=config?.latest||{},region=nativeRegion(config),native=latest.national_bpi?.[region]||{},global=latest.global_bpi||{};
+    let selected;try{selected=W.ZZXPrice?.current?.(latest);}catch(_){}
+    const shared=selected&&String(selected.mode||weightingMode())===requested?selected:{};
+    const first=(...values)=>{for(const v of values){const n=positive(v);if(Number.isFinite(n))return n;}return NaN;};
+    const stamp=(...values)=>{for(const v of values){const n=R.time(v);if(Number.isFinite(n))return new Date(n).toISOString();}return null;};
+    const raw=first(shared.raw_price_usd,shared.unweighted_price_usd,latest.raw_price_usd,latest.unweighted_price_usd,global.unweighted_price_usd,latest.weighted_average?.unweighted_price_usd,native.unweighted_price_usd);
+    const bpi=first(shared.bpi_weighted_price_usd,native.weighted_price_usd,latest.bpi_weighted_price_usd,latest.weighted_average?.weighted_price_usd,latest.weighted_average?.price_usd);
+    const globalPrice=first(shared.global_bpi_weighted_price_usd,global.weighted_price_usd,global.price_usd,latest.global_bpi_weighted_price_usd);
+    const price=requested==="off"?raw:requested==="bpi"?bpi:globalPrice;if(!Number.isFinite(price))return null;
+    const ref=requested==="bpi"?native:global,sourceTimestamp=stamp(shared.source_updated_at,ref.updated_at,latest.source_updated_at,latest.updated_at),timestamp=stamp(shared.observed_at,latest.observed_at,sourceTimestamp);
+    return {sourceId:requested==="off"?"raw":requested,sourceType:requested==="off"?"raw":requested,region:requested==="bpi"?region:"GLOBAL",label:requested==="off"?"Unweighted":requested==="bpi"?"BPI Weighted":"Global BPI Weighted",priceUsd:price,highUsd:finite(ref.high_24h??latest.high_24h),lowUsd:finite(ref.low_24h??latest.low_24h),volumeBtc:finite(ref.volume_24h_btc??latest.volume_24h_btc),timestamp,sourceTimestamp,stale:shared.stale===true||latest.stale===true,mode:requested==="off"?"unweighted":requested==="bpi"?"bpi_weighted":"global_bpi_weighted",weightingMode:requested,weightingApplied:requested!=="off",weightedPriceUsd:requested==="bpi"?bpi:globalPrice,unweightedPriceUsd:raw,rawPriceUsd:raw,bpiWeightedPriceUsd:bpi,globalBpiWeightedPriceUsd:globalPrice,priceSet:Object.freeze({rawUsd:raw,bpiWeightedUsd:bpi,globalBpiWeightedUsd:globalPrice}),historySource:requested==="off"?shared.history_source||null:requested,exchangeCount:finite(ref.exchange_count),marketCount:finite(ref.market_count),exchangeIds:Array.isArray(ref.exchanges)?ref.exchanges.slice():[]};
   }
-
-  function resolve(config,sourceId){
-    return activeCanonicalQuote(config);
+  function resolve(config,id=weightingMode()){
+    if(String(id).startsWith("exchange:"))return exchangeQuote(config?.latest,String(id).slice(9),null,config);
+    return activeCanonicalQuote(config,id==="raw"?"off":id);
   }
-
+  let publishing=false,lastSignature="";
   function publish(selection){
-    const value=Object.freeze({...selection,selected_at:Date.now()});
-    W.ZZXBPISelection=value;
-    W.ZZXSelectedBPI=value;
-    W.ZZXSelectedPriceUsd=Number(value.priceUsd);
-
-    try{
-      if(W.ZZXBPIRegistry?.setSelected)W.ZZXBPIRegistry.setSelected(value);
-      else if(W.ZZXBPIRegistry?.select)W.ZZXBPIRegistry.select(value);
-    }catch(_){}
-
-    try{
-      W.dispatchEvent(new CustomEvent("zzx:bpi-selection",{detail:value}));
-    }catch(_){}
-
-    return value;
+    if(!(positive(selection?.priceUsd)>0&&positive(selection?.priceQuote)>0&&positive(selection?.fxRate)>0))throw Error("Invalid ticker selection");
+    const signature=JSON.stringify(selection);if(publishing||signature===lastSignature&&W.ZZXBPISelection)return W.ZZXBPISelection;lastSignature=signature;
+    const value=Object.freeze({...selection,selected_at:Date.now()});W.ZZXBPISelection=W.ZZXSelectedBPI=value;W.ZZXSelectedPriceUsd=value.priceUsd;
+    publishing=true;try{try{if(W.ZZXBPIRegistry?.setSelected)W.ZZXBPIRegistry.setSelected(value);else W.ZZXBPIRegistry?.select?.(value);}catch(_){}W.dispatchEvent(new CustomEvent("zzx:bpi-selection",{detail:value}));}finally{publishing=false;}return value;
   }
 
   W.ZZXBitcoinTickerSelection=Object.freeze({
-    __version:13,
+    __version:14,
     weightingMode,
     nativeRegion,
     weightsEnabled,
