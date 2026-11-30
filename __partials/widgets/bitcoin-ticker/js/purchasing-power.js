@@ -1,7 +1,7 @@
 (function(){
   "use strict";
   const W=window,D=document;
-  if(W.ZZXBitcoinTickerPurchasingPower?.__version>=3)return;
+  if(W.ZZXBitcoinTickerPurchasingPower?.__version>=4)return;
 
   const C=()=>W.ZZXBitcoinTickerConstants;
   const cache={catalog:null,pages:null,prices:null,at:0};
@@ -13,50 +13,56 @@
     if(el)el.textContent=value==null?"—":String(value);
   };
 
+  function hasPrice(ref){
+    return !!ref&&(positive(ref.usd)>0||positive(ref.usdMin)>0||positive(ref.usdMax)>0);
+  }
+
+  function safeSourceUrl(value){
+    try{
+      const url=new URL(String(value||""));
+      return url.protocol==="https:"&&!url.username&&!url.password?url.href:null;
+    }catch(_){return null;}
+  }
+
   function normalizePrices(data){
     const out=new Map();
     const source=data?.prices??data?.references??data;
-
-    if(!source||typeof source!=="object"||Array.isArray(source)){
-      return out;
-    }
-
-    for(const [id,row] of Object.entries(source)){
-      if(typeof row==="number"){
-        if(row>0&&String(data?.reference_currency||"USD").toUpperCase()==="USD"){
-          out.set(id,{
-            usd:row,
-            source:"local reference feed",
-            updatedAt:data?.updated_at||null
-          });
-        }
-        continue;
-      }
-
-      if(!row||typeof row!=="object")continue;
-
+    if(!source||typeof source!=="object"||Array.isArray(source))return out;
+    for(const [id,value] of Object.entries(source)){
+      const row=typeof value==="number"?{usd:value}:value;
+      if(!row||typeof row!=="object"||Array.isArray(row))continue;
       const denomination=String(row.reference_currency||data?.reference_currency||"USD").toUpperCase();
+      // Explicit *_usd fields are already denominated in USD. A generic price
+      // and generic bounds are accepted only when their denomination is USD.
       const usd=positive(row.usd??row.price_usd??row.value_usd??(denomination==="USD"?row.price:NaN));
-
-      if(!Number.isFinite(usd))continue;
-
+      const low=positive(denomination==="USD"?row.usd_min:NaN);
+      const high=positive(denomination==="USD"?row.usd_max:NaN);
+      const invalidRange=Number.isFinite(low)&&Number.isFinite(high)&&low>high;
+      const explicitlyUnavailable=row.status==="unavailable";
+      const provider=data?.sources?.[row.source_id]||{};
       out.set(id,{
-        usd,
-        source:String(
-          row.source||
-          row.provider||
-          data?.source||
-          "local reference feed"
-        ),
-        updatedAt:row.updated_at||data?.updated_at||null,
-        referenceGeography:String(row.reference_geography||data?.reference_geography||"US"),
-        referenceCurrency:String(row.reference_currency||data?.reference_currency||"USD"),
+        usd:explicitlyUnavailable||invalidRange?NaN:usd,
+        usdMin:explicitlyUnavailable||invalidRange?NaN:low,
+        usdMax:explicitlyUnavailable||invalidRange?NaN:high,
+        minInclusive:row.usd_min_inclusive!==false,
+        maxInclusive:row.usd_max_inclusive!==false,
+        estimated:row.estimated===true,
+        source:String(row.source||row.provider||provider.name||data?.source||"local reference feed"),
+        sourceUrl:safeSourceUrl(row.source_url||provider.url),
+        updatedAt:row.updated_at||null,
+        observationPeriod:row.observation_period||null,
+        publishedAt:row.published_at||provider.published_at||null,
+        checkedAt:row.checked_at||data?.as_of||null,
+        referenceGeography:String(row.reference_geography||data?.reference_geography||"unspecified"),
+        referenceCurrency:"USD",
+        basis:String(row.reference_basis||""),
+        kind:String(row.price_kind||"reference"),
+        unavailableReason:invalidRange?"Invalid published price range":String(row.unavailable_reason||"No verified matching price available"),
         derived:row.derived===true,
         derivedFrom:row.derived_from||null,
-        derivedFactor:Number(row.derived_factor)||null
+        derivedFactor:positive(row.derived_factor)
       });
     }
-
     return out;
   }
 
@@ -170,7 +176,7 @@
       ? n.toLocaleString(undefined,{
           style:"currency",
           currency:"USD",
-          maximumFractionDigits:2
+          maximumFractionDigits:Math.abs(n)<1?6:Math.abs(n)<10?4:2
         })
       : "—";
   }
@@ -179,52 +185,63 @@
     const card=D.createElement("article");
     card.className="bitcoin-ticker__comparative";
     card.dataset.comparative=item.id;
-
-    if(item.restricted_reference===true){
-      card.dataset.referencePolicy="informational-only";
-    }
-
+    if(item.restricted_reference===true)card.dataset.referencePolicy="informational-only";
     const name=D.createElement("span");
     name.className="bitcoin-ticker__comparative-name";
     name.textContent=item.name;
-
     const qty=D.createElement("strong");
     const detail=D.createElement("small");
-
-    if(ref&&positive(ref.usd)>0&&positive(btcUsd)>0){
-      const perBtc=btcUsd/ref.usd;
-      const unitBtc=ref.usd/btcUsd;
-      const best=W.ZZXBitcoinTickerUnits.bestBtcUnit(unitBtc);
-
-      qty.textContent=
-        `${fmt(
-          perBtc,
-          perBtc>=1000?0:perBtc>=10?2:4
-        )} ${item.unit}`;
-
-      detail.textContent=
-        `1 ${item.unit} = ${fmtUsd(ref.usd)} = `+
-        `${fmt(best?.value,4)} ${best?.label||"BTC"}`+
-        `${ref.derived?" · unit derivation":""}`;
-
-      const basis=item.reference_basis?` · ${item.reference_basis}`:"";
-      card.title=
-        `${item.name} · ${ref.referenceGeography||"US"} ${ref.referenceCurrency||"USD"} reference · ${ref.source}`+
-        `${ref.derived&&ref.derivedFrom?` · derived from ${ref.derivedFrom}`:""}`+
-        basis+
-        (ref.updatedAt?` · ${ref.updatedAt}`:"");
+    const metadata=D.createElement("small");
+    const available=hasPrice(ref);
+    const quote=positive(btcUsd);
+    const amount=v=>fmt(v,v>=1000?0:v>=10?2:4);
+    const boundAmount=(v,side)=>{
+      const digits=v>=1000?0:v>=10?2:4;
+      const scale=10**digits;
+      return amount((side==="low"?Math.floor(v*scale):Math.ceil(v*scale))/scale);
+    };
+    const low=positive(ref?.usdMin),high=positive(ref?.usdMax);
+    const point=positive(ref?.usd);
+    card.dataset.priceStatus=available?(ref.estimated?"estimated":"reference"):"unavailable";
+    if(available){
+      const dollars=point>0?fmtUsd(point):low>0&&high>0
+        ?`${fmtUsd(low)}–${fmtUsd(high)}`
+        :high>0?`${ref.maxInclusive?"≤":"<"} ${fmtUsd(high)}`
+        :`${ref.minInclusive?"≥":">"} ${fmtUsd(low)}`;
+      if(quote>0){
+        if(point>0){
+          qty.textContent=`${ref.estimated?"≈ ":""}${amount(quote/point)} ${item.unit} / BTC`;
+          const best=W.ZZXBitcoinTickerUnits.bestBtcUnit(point/quote);
+          detail.textContent=`1 ${item.unit} = ${ref.estimated?"≈ ":""}${dollars} = ${fmt(best?.value,4)} ${best?.label||"BTC"}`;
+        }else{
+          // Price and quantity have inverse bounds; never invent a midpoint.
+          const quantity=low>0&&high>0?`${boundAmount(quote/high,"low")}–${boundAmount(quote/low,"high")}`
+            :high>0?`${ref.maxInclusive?"≥":">"} ${boundAmount(quote/high,"low")}`
+            :`${ref.minInclusive?"≤":"<"} ${boundAmount(quote/low,"high")}`;
+          qty.textContent=`${ref.estimated?"≈ ":""}${quantity} ${item.unit} / BTC`;
+          detail.textContent=`1 ${item.unit}: ${dollars}${ref.estimated?" · reported estimate":""}`;
+        }
+      }else{
+        qty.textContent="BTC quote unavailable";
+        detail.textContent=`1 ${item.unit}: ${dollars}${ref.estimated?" · estimate":""}`;
+      }
+      metadata.dataset.referenceMetadata="";
+      metadata.textContent=[ref.referenceGeography,ref.observationPeriod||ref.updatedAt||"observation date unavailable",ref.basis||item.reference_basis||ref.kind,ref.derived?"calculated equivalent":""].filter(Boolean).join(" · ");
+      card.title=[item.name,ref.source,ref.publishedAt?`published ${ref.publishedAt}`:"",ref.checkedAt?`checked ${ref.checkedAt}`:"",metadata.textContent].filter(Boolean).join(" · ");
     }else{
       qty.textContent="—";
-
-      detail.textContent=
-        `${item.unit} · U.S. USD equivalent · reference unavailable`;
-
-      if(item.reference_basis){
-        card.title=`${item.name} · ${item.reference_basis}`;
-      }
+      detail.textContent=`${item.unit} · ${ref?.unavailableReason||"No verified matching price available"}`;
+      metadata.textContent=item.use_evidence||item.reference_basis||"";
+      card.title=[item.name,detail.textContent,item.identity_as_of?`identity evidence ${item.identity_as_of}`:"",metadata.textContent].filter(Boolean).join(" · ");
     }
-
-    card.append(name,qty,detail);
+    card.append(name,qty,detail,metadata);
+    if(available&&ref.sourceUrl){
+      const link=D.createElement("a");
+      link.className="bitcoin-ticker__reference-source";
+      link.href=ref.sourceUrl;link.target="_blank";link.rel="noopener noreferrer";
+      link.textContent=ref.source;link.setAttribute("aria-label",`${item.name}: source, opens in a new tab`);
+      card.appendChild(link);
+    }
     return card;
   }
 
@@ -391,11 +408,11 @@
     }
 
     const pricedOnPage=pageItems.filter(
-      item=>data.prices.has(item.id)
+      item=>hasPrice(data.prices.get(item.id))
     ).length;
 
     const totalPriced=data.catalog.filter(
-      item=>data.prices.has(item.id)
+      item=>hasPrice(data.prices.get(item.id))
     ).length;
 
     set(root,"[data-reference-title]",page.label);
@@ -407,12 +424,12 @@
     set(
       root,
       "[data-reference-page-status]",
-      `${page.label} · ${filtered.length}/${pageItems.length} items · U.S. USD equivalent`
+      `${page.label} · ${filtered.length}/${pageItems.length} items · USD references; geography per item`
     );
     set(
       root,
       "[data-comparatives-state]",
-      `${pricedOnPage}/${pageItems.length} priced on page · `+
+      `${pricedOnPage}/${pageItems.length} with price references on page · `+
       `${totalPriced}/${data.catalog.length} total`
     );
 
@@ -420,15 +437,15 @@
       root,
       "[data-commodity-source]",
       pricedOnPage
-        ? `${pricedOnPage} priced U.S. references on this page · missing values are not guessed`
-        : "U.S. reference prices unavailable for this page"
+        ? `${pricedOnPage} dated references on this page · averages, bounds and estimates are labeled`
+        : "Verified price references unavailable for this page"
     );
 
     set(
       root,
       "[data-commodity-updated]",
-      data.updatedAt
-        ? `updated ${new Date(data.updatedAt).toLocaleString()}`
+      data.updatedAt&&Number.isFinite(Date.parse(data.updatedAt))
+        ? `snapshot assembled ${new Date(data.updatedAt).toISOString().slice(0,10)} · observation periods shown per item`
         : "reference timestamp unavailable"
     );
 
@@ -464,7 +481,7 @@
   }
 
   const api=Object.freeze({
-    __version:3,
+    __version:4,
     load,render,populatePages,setPage,navigation,mount,update
   });
   W.ZZXBitcoinTickerPurchasingPower=api;
