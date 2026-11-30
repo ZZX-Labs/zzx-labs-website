@@ -1,29 +1,15 @@
 (function(){
-  "use strict";
-  const W=window;
-  if(W.ZZXBitcoinTickerFetch?.__version>=5)return;
-
-  function url(path){return W.ZZXAPI?.url?W.ZZXAPI.url(path):path}
-
-  async function json(path,{optional=false,timeoutMs=10000}={}){
-    const target=url(path);
-    try{
-      if(W.ZZXAPI?.jsonStrict){
-        return await W.ZZXAPI.jsonStrict(target,{cacheBust:true,timeoutMs,retries:1,retryDelayMs:350});
-      }
-
-      const ctl=new AbortController();
-      const timer=W.setTimeout(()=>ctl.abort(),timeoutMs);
-      try{
-        const r=await fetch(target,{cache:"no-store",credentials:"same-origin",signal:ctl.signal});
-        if(!r.ok)throw new Error(`HTTP ${r.status} ${target}`);
-        return await r.json();
-      }finally{W.clearTimeout(timer)}
-    }catch(error){
-      if(optional)return null;
-      throw error;
-    }
-  }
-
-  W.ZZXBitcoinTickerFetch=Object.freeze({__version:5,json});
+ "use strict";const W=window,D=document;if(W.ZZXBitcoinTickerFetch?.__version>=6)return;
+ const cache=new Map(),pending=new Map(),failures=new Map(),queue=[];let active=0;
+ function url(path){const u=new URL(W.ZZXAPI?.url?W.ZZXAPI.url(path):path,D.baseURI);if(u.username||u.password||u.hash||!(u.protocol==='https:'||u.protocol==='http:'&&u.origin===new URL(D.baseURI).origin))throw Error('Unsupported ticker data URL');return u.href;}
+ const ttl=u=>u.includes('/latest.json')?5000:u.includes('reference_prices')?300000:u.includes('national_')||u.includes('sovereign-')?21600000:60000;
+ const abort=()=>new DOMException('Aborted','AbortError');
+ function waiter(task,signal){if(!signal)return task;if(signal.aborted)return Promise.reject(abort());return new Promise((resolve,reject)=>{const stop=()=>{signal.removeEventListener('abort',stop);reject(abort());};signal.addEventListener('abort',stop,{once:true});task.then(v=>{signal.removeEventListener('abort',stop);resolve(v);},e=>{signal.removeEventListener('abort',stop);reject(e);});});}
+ async function run(job){const f=failures.get(job.url);if(f?.retryAt>Date.now())throw f.error;const ctl=new AbortController(),timer=W.setTimeout(()=>ctl.abort(),job.timeout);
+  try{const r=await W.fetch(job.url,{cache:'no-cache',credentials:new URL(job.url).origin===new URL(D.baseURI).origin?'same-origin':'omit',referrerPolicy:'no-referrer',signal:ctl.signal,headers:{accept:'application/json'}});if(!r.ok){const e=Error('Ticker data HTTP '+r.status);e.status=r.status;const v=r.headers?.get?.('Retry-After'),n=v!=null&&String(v).trim()?Number(v):NaN,at=Number.isFinite(n)?Date.now()+Math.max(0,n)*1000:Date.parse(v||'');e.retryAt=Math.max(Date.now()+(r.status===403?900000:[429,503].includes(r.status)?60000:15000),Number.isFinite(at)?at:0);throw e;}if(Number(r.headers?.get?.('content-length'))>8388608)throw Error('Ticker response exceeds eight MiB');const data=await r.json();if(data==null||typeof data!=='object')throw Error('Ticker JSON is not an object or array');cache.set(job.url,{value:data,at:Date.now(),ttl:job.ttl});if(cache.size>128)cache.delete(cache.keys().next().value);failures.delete(job.url);return data;
+  }catch(e){if(e.name==='AbortError')e=Error('Ticker data request timed out');failures.set(job.url,{error:e,retryAt:e.retryAt||Date.now()+15000});throw e;}finally{W.clearTimeout(timer);}}
+ function drain(){while(active<4&&queue.length){const job=queue.shift();active++;run(job).then(job.resolve,job.reject).finally(()=>{active--;pending.delete(job.url);drain();});}}
+ async function json(path,{optional=false,timeoutMs=10000,ttlMs,force=false,signal}={}){try{if(signal?.aborted)throw abort();const target=url(path),lifetime=Math.max(force?1000:ttl(target),Number.isFinite(ttlMs)?ttlMs:0),saved=cache.get(target);if(saved&&Date.now()-saved.at<lifetime)return saved.value;let task=pending.get(target);if(!task){task=new Promise((resolve,reject)=>queue.push({url:target,ttl:lifetime,timeout:Math.max(1000,Math.min(30000,timeoutMs)),resolve,reject}));pending.set(target,task);drain();}return await waiter(task,signal);}catch(e){if(optional&&e.name!=='AbortError')return null;throw e;}}
+ function info(path){try{const target=url(path),c=cache.get(target),f=failures.get(target);return {fetchedAt:c?.at||0,stale:!!f||!!c&&Date.now()-c.at>c.ttl,retryAt:f?.retryAt||0,error:f?.error?.message||''};}catch(e){return {fetchedAt:0,stale:true,error:e.message};}}
+ W.ZZXBitcoinTickerFetch=Object.freeze({__version:6,json,info});
 })();
