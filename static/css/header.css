@@ -1,46 +1,130 @@
-/* ========== HEADER ========== */
+/* static/css/header.css — ZZX-Labs R&D shared header.
+ * Loaded in layer(components) via static/styles.css, or through the
+ * legacy header-nav.css wrapper. navbar.css owns navigation interactions.
+ */
 
-/* -------------------------------------------------
-   HEADER RAIL ALIGNMENT (no markup change)
-   Makes header content align to the same centered rail
-   as the footer/nav containers.
--------------------------------------------------- */
-
-:root{
-  /* Use the same rail everywhere (footer + header) */
-  --header-rail: 1100px;
+/* Preserve the public rail defaults for existing page and widget consumers.
+ * The runtime theme engine can override --header-rail on documentElement.
+ */
+:root {
+  --header-rail: var(--zzx-theme-header-rail, 1100px);
   --rail-pad: 1rem;
 }
 
-/* Replace the fixed 0.5rem side padding with rail padding */
-.header{
-  box-sizing: border-box;
-
-  /* Keep your vertical padding from earlier; only override left/right */
-  padding-left:  max(var(--rail-pad), calc((100vw - var(--header-rail)) / 2));
-  padding-right: max(var(--rail-pad), calc((100vw - var(--header-rail)) / 2));
-}
-
-/* Header Base */
 .header {
-    background-color: #333;
-    padding: 1rem 0.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    position: relative;
-    width: 100%;
-    z-index: 1000;
+  --header-width: var(--zzx-theme-header-rail, var(--header-rail, 1100px));
+  --header-pad: var(--zzx-theme-padding, var(--rail-pad, 1rem));
+  --header-bg: var(--zzx-theme-panel, var(--zzx-header-background, var(--panel, #333)));
+  --header-fg: var(--zzx-theme-text, var(--text, #d1d1d1));
+  --header-accent: var(--zzx-theme-ochre, var(--brand-amber, #e6a42b));
+  --header-gap: var(--zzx-theme-gap, .75rem);
+  --header-logo-limit: var(--zzx-header-logo-max-height, 160px);
+  --header-icon-limit: var(--zzx-header-icon-max-height, 50px);
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: var(--zzx-header-z-index, 1000);
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-block: 1rem;
+  padding-inline: 0;
+  background-color: var(--header-bg);
+  color: var(--header-fg);
+  overflow: visible;
 }
 
-/* Logo Container */
-.logo-container {
-    display: flex;
-    align-items: center;
+/* Use exactly the same rail sizing as footer.css. Apply the gutter once,
+ * inside the container, rather than adding viewport padding to both levels.
+ * A theme padding value may be a shorthand; keep only its inline sides.
+ */
+.header > .container {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--header-gap);
+  inline-size: min(90%, var(--header-width));
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-inline: auto;
+  padding: var(--header-pad);
+  padding-block: 0;
+  overflow: visible;
+  text-align: center;
 }
 
-.logo-container img {
-    max-height: 50px;
-    width: auto;
-    height: auto;
+/* Both original logos are retained. Keep their natural aspect ratios and
+ * confine sizing to header branding, not icons inside the navigation.
+ */
+.header > .container > img.logo,
+.header > img.logo {
+  display: block;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: var(--header-logo-limit);
+  object-fit: contain;
+  margin-inline: auto;
+  flex: 0 1 auto;
+}
+.header .logo-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-inline: auto;
+}
+.header .logo-container > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  border-radius: var(--zzx-theme-radius, 8px);
+  text-decoration: none;
+}
+.header .logo-container img {
+  display: block;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: var(--header-icon-limit);
+  object-fit: contain;
+}
+.header .logo-container > a:focus-visible {
+  outline: 2px solid var(--header-accent);
+  outline-offset: 3px;
+}
+
+/* The fragment's legacy structural <br> is replaced by flex gap. No
+ * changes to actual text line breaks or any navbar descendants. */
+.header > .container > br { display: none; }
+
+/* The frame loader injects .navbar into this mount. Keep it full width
+ * without clipping, moving or restyling its disclosure controls. */
+.header #zzx-navbar {
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: visible;
+}
+
+@media (max-width: 768px) {
+  .header > .container { inline-size: min(94%, var(--header-width)); }
+  .header { --header-logo-limit: var(--zzx-header-logo-max-height, 120px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header .logo-container > a { transition: none; animation: none; }
+}
+@media (forced-colors: active) {
+  .header .logo-container > a:focus-visible { outline-color: Highlight; }
 }
