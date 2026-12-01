@@ -1,258 +1,272 @@
-/* static/css/design-extras.css
-   Design showcase helpers, alerts, media previews, logo grids, and misc utilities
-   Loaded in utilities layer
-*/
+/* static/css/design-extras.css — ZZX-Labs R&D design showcase utilities.
+ * Loaded in layer(utilities). Color/font registries remain authoritative.
+ * Do not restyle nested player, widget, logo or icon implementations here.
+ */
 
-/* ====== COLOR SWATCHES ====== */
-
+/* Color swatches */
 .color-swatch-container {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--zzx-design-swatch-gap, var(--zzx-theme-gap, .75rem));
+  margin-block-start: 1rem;
+  min-inline-size: 0;
 }
-
 .color-swatch {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    min-height: 2.5rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem var(--zzx-design-swatch-label-gap, 1rem);
+  min-block-size: 2.5rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
-
+.color-swatch > * { min-inline-size: 0; max-inline-size: 100%; }
 .swatch {
-    inline-size: 30px;
-    block-size: 30px;
-    flex: 0 0 auto;
-    border-radius: 6px;
-    display: inline-block;
-    box-shadow:
-        0 0 0 1px var(--line, rgba(209, 209, 209, 0.22)) inset,
-        0 1px 4px rgba(0, 0, 0, 0.3);
+  box-sizing: border-box;
+  display: inline-block;
+  inline-size: var(--zzx-design-swatch-size, 30px);
+  block-size: var(--zzx-design-swatch-size, 30px);
+  flex: 0 0 auto;
+  border: 1px solid var(--line, #3e3e3e);
+  border-radius: var(--zzx-design-swatch-radius, var(--zzx-theme-radius, 6px));
+  background-color: var(--zzx-design-swatch-color, var(--surface-2, #333));
+  box-shadow: 0 1px 4px var(--elev-1, rgba(0,0,0,.3));
 }
+.swatch-amber { background-color: var(--brand-amber, #e6a42b); }
+.swatch-green { background-color: var(--brand-green, #c0d674); }
+.swatch-info { background-color: var(--info, #4ba3ff); }
+.swatch-warn, .swatch-warning { background-color: var(--warning, #ffb020); }
+.swatch-danger { background-color: var(--danger, #e63946); }
+.swatch-success { background-color: var(--success, #1db954); }
 
-.swatch-amber {
-    background: var(--brand-amber, #e6a42b);
-}
-
-.swatch-green {
-    background: var(--brand-green, #c0d674);
-}
-
-.swatch-info {
-    background: var(--info, #8ab4f8);
-}
-
-.swatch-warn {
-    background: var(--warning, #e6d36f);
-}
-
-.swatch-danger {
-    background: var(--danger, #e06c6c);
-}
-
-/* ====== LOGO SHOWCASE ====== */
-
+/* Logo showcase — artwork retains original colors and transparency. */
 .design-logo-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 1rem;
-    margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--zzx-design-logo-min, 140px)), 1fr));
+  gap: var(--zzx-design-gap, var(--zzx-theme-gap, 1rem));
+  margin-block-start: 1rem;
+  min-inline-size: 0;
 }
-
+.design-logo-grid > * { min-inline-size: 0; }
 .design-logo-card {
-    display: grid;
-    place-items: center;
-    gap: 0.75rem;
-    padding: 1rem;
-    border: 1px solid var(--line-soft, rgba(209, 209, 209, 0.16));
-    border-radius: 12px;
-    background: var(--surface, rgba(0, 0, 0, 0.18));
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: .75rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: var(--zzx-design-padding, var(--zzx-theme-padding, 1rem));
+  border: 1px solid var(--line-soft, #3e3e3e);
+  border-radius: var(--zzx-design-radius, var(--zzx-theme-radius, 12px));
+  background: var(--surface, #1f1f1f);
+  overflow-wrap: anywhere;
 }
-
-.design-logo-card img {
-    max-inline-size: 100%;
-    max-block-size: 150px;
-    object-fit: contain;
-    border-radius: 8px;
+.design-logo-card > :where(img, svg),
+.design-logo-card > :where(picture, a) > :where(img, svg) {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: var(--zzx-design-logo-height, 150px);
+  inline-size: auto;
+  block-size: auto;
+  object-fit: contain;
 }
-
+.design-logo-card > :where(a, picture) { min-inline-size: 0; max-inline-size: 100%; }
 .design-logo-card figcaption {
-    color: var(--text-muted, rgba(209, 209, 209, 0.76));
-    font-size: 0.85rem;
-    text-align: center;
+  color: var(--text-mute, var(--text-muted, #9a9a9a));
+  font-size: .85rem;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
-/* ====== FONTS ====== */
-
+/* Font samples — local fonts only; retain per-sample family overrides. */
 .font-preview-container {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--zzx-design-gap, var(--zzx-theme-gap, 1rem));
+  margin-block-start: 1rem;
+  min-inline-size: 0;
 }
-
 .font-preview {
-    padding: 0.75rem 1rem;
-    background-color: var(--surface, rgba(0, 0, 0, 0.18));
-    border-radius: 8px;
-    color: var(--brand-amber, #e6a42b);
-    font-size: 1.05rem;
-    line-height: 1.5;
-    border-left: 4px solid var(--brand-green, #c0d674);
-    box-shadow: 0 1px 0 rgba(0, 0, 0, var(--op-12, 0.12)) inset;
-    overflow-wrap: anywhere;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: var(--zzx-design-font-padding, .75rem 1rem);
+  background-color: var(--surface, #1f1f1f);
+  border-radius: var(--zzx-design-radius, var(--zzx-theme-radius, 8px));
+  color: var(--brand-amber, #e6a42b);
+  font-size: var(--zzx-design-font-size, 1.05rem);
+  line-height: 1.5;
+  border-inline-start: 4px solid var(--brand-green, #c0d674);
+  box-shadow: 0 1px 0 rgba(0,0,0,var(--op-12,.12)) inset;
+  overflow-wrap: anywhere;
+}
+.font-preview strong { color: var(--text, #d1d1d1); }
+
+/* Media previews — spacing only for direct native media children.
+ * Dedicated audio/video/image/brand styles own surfaces and controls.
+ * Keep the historical framed-image treatment in the design showcase,
+ * or opt into it on an individual image using .design-media-preview.
+ */
+.feature > :where(audio[controls], video):not([hidden]) {
+  margin-block-start: 1rem;
+  max-inline-size: 100%;
+}
+:where(.zzx-page-design) .feature > img:not(:where(.logo,.brand-logo,.partner-logo,.icon,.image-transparent,.img-cover,.object-cover)),
+img.design-media-preview {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin: .35rem auto;
+  padding: .35rem;
+  background-color: var(--surface-3, #111);
+  border: 1px solid var(--line-soft, #3e3e3e);
+  border-radius: var(--zzx-design-radius, var(--zzx-theme-radius, 8px));
 }
 
-.font-preview strong {
-    color: var(--text, #d1d1d1);
-}
-
-/* ====== MEDIA ====== */
-
-.feature audio,
-.feature video {
-    inline-size: 100%;
-    margin-top: 1rem;
-    border-radius: 8px;
-    background: var(--surface-3, #222);
-    border: 1px solid var(--line-soft, rgba(209, 209, 209, 0.16));
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
-}
-
-.feature img {
-    margin: 0.35rem;
-    background: rgba(0, 0, 0, 0.18);
-    border: 1px solid var(--line-soft, rgba(209, 209, 209, 0.16));
-    padding: 0.35rem;
-}
-
-/* ====== ALERTS ====== */
-
+/* Alerts — plain text and structured message variants remain supported. */
 .alert {
-    padding: 1rem 1.125rem;
-    margin: 1.25rem 0;
-    border-radius: 8px;
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 0.975rem;
-    line-height: 1.5;
-    border: 1px solid var(--line, rgba(209, 209, 209, 0.22));
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 0.75rem;
-    align-items: start;
+  --zzx-alert-state: var(--line, #3e3e3e);
+  --zzx-alert-tint: 16%;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: var(--zzx-alert-padding, 1rem 1.125rem);
+  margin-block: 1.25rem;
+  border-radius: var(--zzx-alert-radius, var(--zzx-theme-radius, 8px));
+  font-family: var(--font-body, var(--zzx-font-mono, IBMPlexMono, monospace));
+  font-size: .975rem;
+  line-height: 1.5;
+  background-color: var(--surface, #1f1f1f);
+  color: var(--text, #d1d1d1);
+  border: 1px solid var(--zzx-alert-state);
+  overflow-wrap: anywhere;
 }
-
-.alert i,
-.alert .icon {
-    inline-size: 1.1rem;
-    block-size: 1.1rem;
-    margin-top: 0.2rem;
-    font-weight: 700;
+.alert-success { --zzx-alert-state: var(--success, #1db954); }
+.alert-warning { --zzx-alert-state: var(--warning, #ffb020); --zzx-alert-tint: 18%; }
+.alert-error, .alert-danger { --zzx-alert-state: var(--danger, #e63946); }
+.alert-info { --zzx-alert-state: var(--info, #4ba3ff); }
+:is(.alert-success,.alert-warning,.alert-error,.alert-danger,.alert-info) {
+  border-inline-start-width: 4px;
+  background-color: var(--surface, #1f1f1f);
+  background-color: color-mix(in oklab, var(--zzx-alert-state) var(--zzx-alert-tint), var(--bg, #282828));
 }
-
-.alert-success {
-    background-color: color-mix(in oklab, var(--success, #8fd18f) 16%, var(--bg, #282828));
-    border-color: color-mix(in oklab, var(--success, #8fd18f) 40%, var(--line, #444));
-    color: var(--text, #d1d1d1);
+.alert > * { min-inline-size: 0; max-inline-size: 100%; }
+.alert > :where(i,.icon,.alert-icon) {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  margin-block-start: .2rem;
+  font-weight: 700;
+  color: var(--zzx-alert-state);
+  vertical-align: middle;
 }
-
-.alert-warning {
-    background-color: color-mix(in oklab, var(--warning, #e6d36f) 18%, var(--bg, #282828));
-    border-color: color-mix(in oklab, var(--warning, #e6d36f) 45%, var(--line, #444));
-    color: var(--text, #d1d1d1);
-}
-
-.alert-error {
-    background-color: color-mix(in oklab, var(--danger, #e06c6c) 16%, var(--bg, #282828));
-    border-color: color-mix(in oklab, var(--danger, #e06c6c) 45%, var(--line, #444));
-    color: var(--text, #d1d1d1);
-}
-
-.alert a {
-    color: currentColor;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-}
-
+.alert-body { min-inline-size: 0; overflow-wrap: anywhere; }
+.alert :where(p) { color: inherit; }
+.alert a { color: currentColor; text-decoration: underline; text-underline-offset: 2px; }
+.alert a:focus-visible { outline: 2px solid var(--focus, var(--accent, #e6a42b)); outline-offset: 2px; }
 .alert .alert-close {
-    justify-self: end;
-    appearance: none;
-    background: transparent;
-    border: 1px solid var(--line-soft, rgba(209, 209, 209, 0.16));
-    color: inherit;
-    font: 600 0.85rem "IBM Plex Mono", monospace;
-    border-radius: 6px;
-    padding: 0.2rem 0.5rem;
-    cursor: pointer;
-    transition:
-        background-color 0.2s ease,
-        border-color 0.2s ease;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  max-inline-size: 100%;
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--line, #505050);
+  color: inherit;
+  font: 600 .85rem var(--font-mono, var(--zzx-font-mono, IBMPlexMono, monospace));
+  border-radius: var(--zzx-theme-radius, 6px);
+  padding: .25rem .5rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color .2s ease, border-color .2s ease;
 }
-
-.alert .alert-close:hover {
-    background: var(--surface-2, rgba(255, 255, 255, 0.06));
-    border-color: var(--line, rgba(209, 209, 209, 0.22));
+@media (hover: hover) and (pointer: fine) {
+  .alert .alert-close:not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--surface-2, #333);
+    border-color: var(--zzx-alert-state);
+  }
 }
-
-.alert .alert-close:focus-visible {
-    outline: 2px solid var(--accent, #c0d674);
-    outline-offset: 2px;
+.alert .alert-close:focus-visible { outline: 2px solid var(--focus, var(--accent, #e6a42b)); outline-offset: 2px; }
+.alert .alert-close:is(:disabled,[aria-disabled="true"]) { opacity: .55; cursor: not-allowed; }
+/* Structured alerts opt into flex layout. For legacy direct icon/text/close
+ * markup, :has enables wrapping without requiring a dummy icon column.
+ * Very narrow panels can wrap the close control below the message.
+ */
+.alert:where(.alert-row), .alert:where(:has(> .alert-body), :has(> .alert-close), :has(> .alert-icon), :has(> .icon), :has(> i)) {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--zzx-alert-gap, .75rem);
 }
+.alert > :where(.alert-body) { flex: 1 1 8rem; }
+.alert > :where(i,.icon,.alert-icon) { flex: 0 0 auto; }
+.alert > .alert-close { margin-inline-start: auto; flex: 0 0 auto; }
 
-/* ====== UTILITIES ====== */
-
+/* Utility badges and keyboard tokens. */
 .u-pill {
-    display: inline-block;
-    padding: 0.2rem 0.6rem;
-    border-radius: 999px;
-    background: var(--surface-2, rgba(255, 255, 255, 0.06));
-    color: var(--text, #d1d1d1);
-    border: 1px solid var(--line-soft, rgba(209, 209, 209, 0.16));
-    font: 600 0.75rem "IBM Plex Mono", monospace;
+  box-sizing: border-box;
+  display: inline-block;
+  max-inline-size: 100%;
+  padding: .2rem .6rem;
+  border-radius: 999px;
+  background: var(--surface-2, #333);
+  color: var(--text, #d1d1d1);
+  border: 1px solid var(--line-soft, #3e3e3e);
+  font: 600 .75rem/1.4 var(--font-mono, var(--zzx-font-mono, IBMPlexMono, monospace));
+  overflow-wrap: anywhere;
+  vertical-align: middle;
 }
-
 .u-kbd {
-    font: 600 0.8rem "IBM Plex Mono", monospace;
-    padding: 0.1rem 0.4rem;
-    border-radius: 6px;
-    border: 1px solid var(--line, rgba(209, 209, 209, 0.22));
-    background: var(--surface, rgba(0, 0, 0, 0.18));
-    box-shadow: 0 1px 0 rgba(0, 0, 0, var(--op-12, 0.12)) inset;
+  box-sizing: border-box;
+  display: inline-block;
+  max-inline-size: 100%;
+  font: 600 .8rem/1.4 var(--font-mono, var(--zzx-font-mono, IBMPlexMono, monospace));
+  color: var(--text, #d1d1d1);
+  padding: .1rem .4rem;
+  border-radius: var(--zzx-theme-radius, 6px);
+  border: 1px solid var(--line, #505050);
+  background: var(--surface, #1f1f1f);
+  box-shadow: 0 1px 0 rgba(0,0,0,var(--op-12,.12)) inset;
+  overflow-wrap: anywhere;
 }
 
-/* ====== PRISM / CODE COMPAT ====== */
-
-.zzx-page-design pre,
-.zzx-page-design code {
-    max-inline-size: 100%;
-}
-
+/* Prism/code — preserve line structure and token spans in preformatted
+ * examples; long inline code may wrap instead of widening the page. */
+.zzx-page-design :where(pre, code) { box-sizing: border-box; max-inline-size: 100%; min-inline-size: 0; }
 .zzx-page-design pre {
-    overflow-x: auto;
-    border-radius: 10px;
-    border: 1px solid var(--line-soft, rgba(209, 209, 209, 0.16));
+  overflow-x: auto;
+  border-radius: var(--zzx-design-radius, var(--zzx-theme-radius, 10px));
+  border: 1px solid var(--line-soft, #3e3e3e);
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+  tab-size: 4;
 }
-
-.zzx-page-design code {
-    overflow-wrap: anywhere;
-}
-
-/* ====== RESPONSIVENESS & MOTION ====== */
+.zzx-page-design code { overflow-wrap: anywhere; }
+.zzx-page-design pre code { white-space: inherit; overflow-wrap: inherit; word-break: inherit; }
+.zzx-page-design pre:focus-visible { outline: 2px solid var(--focus, var(--accent, #e6a42b)); outline-offset: 2px; }
 
 @media (max-width: 768px) {
-    .font-preview {
-        font-size: 1rem;
-    }
-
-    .color-swatch {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 0.4rem;
-    }
+  .font-preview { font-size: var(--zzx-design-font-size, 1rem); }
+  .color-swatch { gap: .4rem .75rem; }
 }
-
 @media (prefers-reduced-motion: reduce) {
-    .alert .alert-close {
-        transition: none;
-    }
+  .alert .alert-close { transition: none; }
 }
+@media (forced-colors: active) {
+  :is(.swatch,.design-logo-card,.font-preview,.alert,.u-pill,.u-kbd) { border-color: CanvasText; box-shadow: none; }
+  .alert .alert-close { border-color: ButtonText; }
+  .alert :where(a,.alert-close):focus-visible { outline-color: Highlight; }
+}
+@media print {
+  :is(.design-logo-card,.font-preview,.alert,.u-pill,.u-kbd) { color: #000; background: transparent; box-shadow: none; border-color: #777; }
+  .font-preview strong { color: inherit; }
+  .alert .alert-close { display: none; }
+  .zzx-page-design pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+}
+/* Keep native hidden semantics despite utility-layer display declarations. */
+:is(.color-swatch-container,.color-swatch,.swatch,.design-logo-grid,.design-logo-card,.font-preview-container,.font-preview,.alert,.alert-close,.u-pill,.u-kbd)[hidden] { display: none; }
