@@ -1,13 +1,22 @@
-<!-- __partials/bitcoin-ticker-widget.html -->
-<!-- ZZX-Labs Bitcoin HUD wrapper. Manifest IDs map 1:1 to data-widget slots. -->
-<!-- Additive contract: existing slots are never silently renamed or removed. -->
+<!-- __partials/bitcoin-ticker-widget.html
+     ZZX-Labs Bitcoin HUD: 92 mount slots (ticker + 91 modules).
+     Preserve exact data-widget IDs, source order and span hints.
+     Slots must remain empty, direct children of the HUD root; the
+     widget runtime owns hydration, ordering, visibility and lifecycle.
+     Source order is the default order, not a persisted user preference.
+     The controller owns HUD state and restore-handle visibility.
+     Do not set aria-hidden on a focusable restore control's ancestor
+     unless that control is also hidden or otherwise unfocusable.
+     No scripts, styles or additional mount wrappers belong here.
+-->
 
-<div class="zzx-hud-handle" data-hud-handle aria-hidden="true">
+<div class="zzx-hud-handle" data-hud-handle>
   <button
     type="button"
     class="zzx-hud-show"
     data-hud-show
     aria-label="Show Bitcoin HUD"
+    aria-controls="btc-rail"
   >HUD</button>
 </div>
 
