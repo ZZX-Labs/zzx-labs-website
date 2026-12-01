@@ -1,590 +1,220 @@
-// /static/js/ticker-widget.js
-// ZZX Bitcoin Ticker Widget Loader
-// UNIFIED + DEPTH-SAFE + HUD-SAFE + MANIFEST-CORE-SAFE
-//
-// PURPOSE:
-// - Preserve the historical /bitcoin/ticker/ ticker loader as a compatibility path.
-// - Work from any site depth using window.ZZX.PREFIX.
-// - Mount ONLY into the bitcoin-ticker slot.
-// - Support BOTH current and legacy widget-slot conventions.
-// - NEVER overwrite the canonical manifest/widget-core mounted bitcoin-ticker.
-// - Recover if a slot is replaced.
-// - Recover from transient ticker.html / ticker.js load failures.
-// - Avoid duplicate ticker-core scripts.
-//
-// CANONICAL HUD:
-//   /__partials/widgets/manifest.json
-//     -> /__partials/widgets/_core/widget-core.js
-//     -> /__partials/widgets/bitcoin-ticker/
-//
-// LEGACY FALLBACK:
-//   /bitcoin/ticker/ticker.html
-//   /bitcoin/ticker/ticker.js
-//
-// The canonical manifest-driven widget always wins.
-
-(function () {
-  "use strict";
-
-  const W = window;
-  const D = document;
-
-  if (W.__ZZX_LEGACY_TICKER_WIDGET_BOOTED) return;
-  W.__ZZX_LEGACY_TICKER_WIDGET_BOOTED = true;
-
-  const ID = "bitcoin-ticker";
-
-  const LEGACY_HTML = "/bitcoin/ticker/ticker.html";
-  const LEGACY_JS   = "/bitcoin/ticker/ticker.js";
-
-  const CORE_WAIT_MS = 1800;
-  const RETRY_DELAY_MS = 1500;
-
-  let observer = null;
-  let coreWaitTimer = null;
-  let retryTimer = null;
-
-  // ---------------------------------------------------------------------------
-  // Asset version
-  // ---------------------------------------------------------------------------
-
-  function assetVersion() {
-    const el = D.querySelector('meta[name="asset-version"]');
-    return el ? String(el.getAttribute("content") || "").trim() : "";
+/* /static/js/ticker-widget.js — standalone legacy ticker compatibility v3.
+ * The canonical manifest HUD always owns its ticker, even while loading or
+ * recovering. This file never mounts a canonical widget or loads its core.
+ */
+(() => {
+  'use strict';
+  const W = window, D = document;
+  const ID = 'bitcoin-ticker';
+  const HTML = '/bitcoin/ticker/ticker.html', JS = '/bitcoin/ticker/ticker.js';
+  const TIMEOUT = 12000, RETRIES = [1500, 3000, 6000, 12000];
+  const SLOT = '.btc-slot[data-widget="bitcoin-ticker"], [data-widget-slot="bitcoin-ticker"], [data-widget-id="bitcoin-ticker"], [data-w="bitcoin-ticker"]';
+  const ROOT = '[data-widget-root], .zzx-widget';
+  const HUD = '[data-hud-root], .btc-rail';
+  const warn = (...args) => console.warn('[Ticker legacy]', ...args);
+  if (typeof W.ZZXLegacyTickerWidget?.start === 'function') {
+    W.ZZXLegacyTickerWidget.start().catch(warn); return;
   }
-
-  function withV(path) {
-    const v = assetVersion();
-    if (!v) return path;
-
-    try {
-      const u = new URL(path, location.href);
-
-      if (!u.searchParams.has("v")) {
-        u.searchParams.set("v", v);
-      }
-
-      return u.href;
-    } catch (_) {
-      return path;
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Prefix
-  // ---------------------------------------------------------------------------
-
+  const owner = D.currentScript, source = owner?.src;
+  const nonce = owner?.nonce || D.querySelector('script[nonce]')?.nonce;
+  const clean = value => typeof value === 'string' ? value.trim() : '';
   function prefix() {
-    let p = "";
-
-    if (W.ZZX && typeof W.ZZX.PREFIX === "string") {
-      p = W.ZZX.PREFIX.trim();
+    for (const value of [W.ZZX?.PREFIX, D.documentElement?.getAttribute('data-zzx-prefix')]) {
+      const p = clean(value);
+      if (!p || ['.', './', '/'].includes(p)) continue;
+      if (/^\/\//.test(p) || /[:?#\\%]/.test(p) || p.split('/').some(x => x === '.' || x === '..') || !/^\/?[\w./~-]+\/?$/.test(p)) throw Error('Invalid ticker site prefix');
+      return '/' + p.replace(/^\/+|\/+$/g, '');
     }
-
-    if (!p) {
-      const hp = D.documentElement
-        ? D.documentElement.getAttribute("data-zzx-prefix")
-        : "";
-
-      if (typeof hp === "string") {
-        p = hp.trim();
-      }
+    if (source) {
+      const u = new URL(source, W.location.href), suffix = '/static/js/ticker-widget.js';
+      if (u.origin === W.location.origin && u.pathname.endsWith(suffix)) return u.pathname.slice(0, -suffix.length);
     }
-
-    // Never allow relative pseudo-prefixes.
-    if (
-      p === "." ||
-      p === "./" ||
-      p === "/"
-    ) {
-      p = "";
-    }
-
-    p = String(p || "").replace(/\/+$/g, "");
-
-    W.ZZX = Object.assign({}, W.ZZX || {}, {
-      PREFIX: p
-    });
-
-    return p;
+    return '';
   }
-
-  function url(path) {
-    if (!path) return path;
-
-    const s = String(path);
-
-    if (/^https?:\/\//i.test(s)) {
-      return s;
-    }
-
-    if (!s.startsWith("/")) {
-      return s;
-    }
-
-    const p = prefix();
-
-    return p ? p + s : s;
+  function target(path) {
+    const p = prefix(); W.ZZX ||= {}; W.ZZX.PREFIX = p;
+    const u = new URL(p + path, W.location.href);
+    const v = clean(D.querySelector('meta[name="asset-version"]')?.content);
+    if (v && !u.searchParams.has('v')) u.searchParams.set('v', v);
+    return u.href;
   }
-
-  // ---------------------------------------------------------------------------
-  // Slot discovery
-  // ---------------------------------------------------------------------------
-
+  function identity(value) {
+    try { const u = new URL(value, W.location.href); u.hash = ''; u.searchParams.delete('v'); u.searchParams.sort(); return u.href; }
+    catch (_) { return ''; }
+  }
   function findSlot() {
-    return (
-      // Current canonical wrapper convention
-      D.querySelector('.btc-slot[data-widget="bitcoin-ticker"]') ||
-
-      // Alternate/current core convention
-      D.querySelector('[data-widget-slot="bitcoin-ticker"]') ||
-
-      // Older compatibility conventions
-      D.querySelector('[data-widget-id="bitcoin-ticker"]') ||
-      D.querySelector('[data-w="bitcoin-ticker"]') ||
-
-      null
-    );
+    // Never mistake a canonical wrapper or a nested widget for a mount slot.
+    const slots = [...D.querySelectorAll(SLOT)].filter(el => !el.matches(ROOT) && !el.parentElement?.closest(ROOT + ', ' + SLOT));
+    return slots.find(el => el.closest(HUD)) || slots.find(el => el.matches('.btc-slot[data-widget]')) || slots.find(el => el.hasAttribute('data-widget-slot')) || slots[0] || null;
   }
-
-  // ---------------------------------------------------------------------------
-  // Canonical widget-core detection
-  // ---------------------------------------------------------------------------
-
-  function canonicalRoot(slot) {
-    if (!slot) return null;
-
-    return (
-      slot.querySelector(
-        '[data-widget-root="bitcoin-ticker"]'
-      ) ||
-
-      slot.querySelector(
-        '.zzx-widget[data-widget-id="bitcoin-ticker"]'
-      ) ||
-
-      null
-    );
+  const getMount = slot => slot?.querySelector('[data-ticker-mount]') || slot;
+  function canonicalExpected(slot) {
+    return !!(slot?.closest(HUD) || slot?.querySelector('[data-widget-root="bitcoin-ticker"], .zzx-widget[data-widget-id="bitcoin-ticker"]') ||
+      W.ZZXWidgetsCore || W.ZZXTickerLoader || W.ZZXTickerShim || W.__ZZX_TICKER_LOADER_BOOTED ||
+      D.querySelector('script[data-zzx-ticker-loader], script[src*="/static/js/modules/ticker-loader.js"], script[src*="/widgets/_core/widget-core.js"], script[src*="/widgets/core/widget-core.js"], script[src*="/__partials/bitcoin-ticker-widget.js"]'));
   }
-
-  function canonicalMounted(slot) {
-    const root = canonicalRoot(slot);
-
-    if (!root) return false;
-
-    // widget-core creates the root before loading HTML.
-    // Its presence is enough to establish ownership.
-    return true;
+  function eligible(slot) {
+    return !!(slot?.isConnected && !slot.hidden && slot.dataset.widgetEnabled !== '0' && slot.dataset.tickerVisible !== 'false');
   }
-
-  function canonicalCoreExpected() {
-    return Boolean(
-      W.ZZXWidgetsCore ||
-      W.__ZZX_TICKER_LOADER_BOOTED ||
-      D.querySelector('script[data-zzx-ticker-loader="1"]') ||
-      D.querySelector(
-        'script[src*="/static/js/modules/ticker-loader.js"]'
-      )
-    );
+  // A timeout does not prove a download failed. Keep its listeners alive so
+  // late execution can be adopted rather than executing a second copy.
+  const scriptJobs = new WeakMap();
+  function watchScript(node) {
+    if (scriptJobs.has(node)) return scriptJobs.get(node);
+    const job = new Promise((resolve, reject) => {
+      function finish(ok) {
+        node.removeEventListener('load', loaded); node.removeEventListener('error', failed);
+        node.dataset.tickerCoreLoaded = ok ? '1' : '0'; node.dataset.tickerCoreFailed = ok ? '0' : '1';
+        if (ok) resolve(node); else reject(Error('ticker.js failed to load'));
+      }
+      const loaded = () => finish(true), failed = () => finish(false);
+      node.addEventListener('load', loaded, {once:true}); node.addEventListener('error', failed, {once:true});
+      if (node.dataset.tickerCoreLoaded === '1' || node.dataset.zzxLoaded === '1') loaded();
+    });
+    scriptJobs.set(node, job); job.catch(() => {}); return job;
   }
-
-  // ---------------------------------------------------------------------------
-  // Mount selection
-  // ---------------------------------------------------------------------------
-
-  function getMount(slot) {
-    if (!slot) return null;
-
-    // Explicit legacy mount container wins if a page supplies one.
-    return (
-      slot.querySelector("[data-ticker-mount]") ||
-      slot
-    );
+  function deadline(job) {
+    return new Promise((resolve,reject) => {
+      const timer = W.setTimeout(() => reject(Error('ticker.js still pending')), TIMEOUT);
+      job.then(value => {W.clearTimeout(timer); resolve(value);}, error => {W.clearTimeout(timer); reject(error);});
+    });
   }
-
-  // ---------------------------------------------------------------------------
-  // Error rendering
-  // ---------------------------------------------------------------------------
-
-  function renderFail(slot, msg) {
-    if (!slot) return;
-
-    // Never overwrite canonical widget-core UI with a legacy error.
-    if (canonicalMounted(slot)) return;
-
-    try {
-      const mount = getMount(slot);
-      if (!mount) return;
-
-      mount.textContent = "";
-
-      const card = D.createElement("div");
-      card.className = "btc-card";
-
-      const title = D.createElement("div");
-      title.className = "btc-card__title";
-      title.textContent = "[BTC]";
-
-      const value = D.createElement("div");
-      value.className = "btc-card__value";
-      value.textContent = "$—";
-
-      const sub = D.createElement("div");
-      sub.className = "btc-card__sub";
-      sub.textContent = String(
-        msg || "ticker load failed"
-      );
-
-      card.appendChild(title);
-      card.appendChild(value);
-      card.appendChild(sub);
-
-      mount.appendChild(card);
-    } catch (_) {}
-  }
-
-  // ---------------------------------------------------------------------------
-  // Legacy ticker core
-  // ---------------------------------------------------------------------------
-
-  function findTickerCoreScript() {
-    return (
-      D.querySelector('script[data-ticker-core="1"]') ||
-      D.querySelector(
-        'script[src*="/bitcoin/ticker/ticker.js"]'
-      ) ||
-      null
-    );
-  }
-
   function ensureTickerCore() {
-    return new Promise((resolve, reject) => {
-      const existing = findTickerCoreScript();
-
-      if (existing) {
-        if (existing.dataset.tickerCoreLoaded === "1") {
-          resolve(existing);
-          return;
-        }
-
-        if (existing.dataset.tickerCoreFailed === "1") {
-          try {
-            existing.remove();
-          } catch (_) {}
-        } else {
-          const loaded = () => {
-            existing.dataset.tickerCoreLoaded = "1";
-            resolve(existing);
-          };
-
-          const failed = () => {
-            existing.dataset.tickerCoreFailed = "1";
-            reject(
-              new Error("ticker.js failed to load")
-            );
-          };
-
-          existing.addEventListener(
-            "load",
-            loaded,
-            { once: true }
-          );
-
-          existing.addEventListener(
-            "error",
-            failed,
-            { once: true }
-          );
-
-          // Script may already have executed before this listener attached.
-          setTimeout(() => {
-            if (
-              existing.dataset.tickerCoreFailed !== "1"
-            ) {
-              existing.dataset.tickerCoreLoaded = "1";
-              resolve(existing);
-            }
-          }, 750);
-
-          return;
-        }
-      }
-
-      const s = D.createElement("script");
-
-      s.src = withV(url(LEGACY_JS));
-      s.defer = true;
-
-      s.dataset.tickerCore = "1";
-
-      s.addEventListener(
-        "load",
-        () => {
-          s.dataset.tickerCoreLoaded = "1";
-          s.dataset.tickerCoreFailed = "0";
-          resolve(s);
-        },
-        { once: true }
-      );
-
-      s.addEventListener(
-        "error",
-        () => {
-          s.dataset.tickerCoreFailed = "1";
-
-          console.warn(
-            "[Ticker] ticker.js failed to load:",
-            s.src
-          );
-
-          reject(
-            new Error("ticker.js failed to load")
-          );
-        },
-        { once: true }
-      );
-
-      (
-        D.body ||
-        D.head ||
-        D.documentElement
-      ).appendChild(s);
-    });
+    const src = target(JS);
+    const matches = [...D.querySelectorAll('script[src]')].filter(el => identity(el.src) === identity(src));
+    const failed = node => node.dataset.tickerCoreFailed === '1' || node.dataset.zzxFailed === '1';
+    let node = matches.find(n => !failed(n) && (n.dataset.tickerCoreLoaded === '1' || n.dataset.zzxLoaded === '1')) || matches.find(n => !failed(n));
+    if (node) return deadline(watchScript(node));
+    matches.filter(failed).forEach(n => n.remove());
+    node = D.createElement('script'); node.src = src; node.async = false; node.dataset.tickerCore = '1';
+    if (nonce) node.nonce = nonce;
+    const job = watchScript(node);
+    (D.head || D.documentElement).appendChild(node);
+    return deadline(job);
   }
-
-  // ---------------------------------------------------------------------------
-  // Retry
-  // ---------------------------------------------------------------------------
-
-  function scheduleRetry() {
-    if (retryTimer !== null) return;
-
-    retryTimer = W.setTimeout(() => {
-      retryTimer = null;
-
-      const slot = findSlot();
-
-      if (!slot) return;
-      if (canonicalMounted(slot)) return;
-
-      if (
-        slot.dataset.tickerLoaded !== "1" &&
-        slot.dataset.tickerLoading !== "1"
-      ) {
-        mountTickerInto(slot);
-      }
-    }, RETRY_DELAY_MS);
-  }
-
-  // ---------------------------------------------------------------------------
-  // Legacy fragment loader
-  // ---------------------------------------------------------------------------
-
-  async function mountTickerInto(slot) {
-    if (!slot) return;
-
-    // Manifest-driven widget-core owns this slot.
-    if (canonicalMounted(slot)) {
-      slot.dataset.tickerLegacySuppressed = "1";
-      return;
-    }
-
-    if (slot.dataset.tickerLoaded === "1") {
-      return;
-    }
-
-    if (slot.dataset.tickerLoading === "1") {
-      return;
-    }
-
-    slot.dataset.tickerLoading = "1";
-    slot.dataset.tickerLoadFailed = "0";
-
-    const htmlURL = withV(url(LEGACY_HTML));
-
+  async function fetchFragment(state) {
+    const src = target(HTML), abort = new AbortController(); state.abort = abort;
+    const timer = W.setTimeout(() => abort.abort(), TIMEOUT);
     try {
-      const r = await fetch(
-        htmlURL,
-        {
-          cache: "no-store"
+      const response = await W.fetch(src,{cache:'default',credentials:'same-origin',signal:abort.signal});
+      if (!response.ok) throw Error('ticker.html HTTP ' + response.status);
+      if (response.url && new URL(response.url).origin !== W.location.origin) throw Error('Unexpected ticker.html origin');
+      const text = await response.text();
+      if (/<!doctype\s+html|<(?:html|head|body)(?:\s|>)/i.test(text)) throw Error('Expected ticker fragment, not a full HTML page');
+      const tpl = D.createElement('template'); tpl.innerHTML = text;
+      if (!tpl.content.querySelector('*') || tpl.content.querySelector('html, body, [data-hud-root]')) throw Error('Invalid legacy ticker fragment');
+      // Legacy controller is loaded separately; do not duplicate embedded scripts.
+      tpl.content.querySelectorAll('script').forEach(n => n.remove());
+      if (!tpl.content.querySelector('*')) throw Error('Empty legacy ticker fragment');
+      return tpl.content;
+    } finally { W.clearTimeout(timer); if (state.abort === abort) state.abort = null; }
+  }
+  let current = null, observer = null, queued = false;
+  function clearRetry(s) { if (s.timer !== null) W.clearTimeout(s.timer); s.timer = null; }
+  function relinquish(s) {
+    if (!s) return;
+    clearRetry(s); s.abort?.abort();
+    s.slot.dataset.tickerLoading = '0';
+    // Only discard nodes created by this loader, never canonical/host markup.
+    if (s.owned?.parentElement === s.mount && !s.owned.closest(ROOT)) s.owned.remove();
+    if (current === s) current = null;
+  }
+  function valid(s) { return current === s && s.slot === findSlot() && getMount(s.slot) === s.mount && eligible(s.slot) && !canonicalExpected(s.slot); }
+  function ensureOwned(s) {
+    if (!s.owned) {
+      s.owned = D.createElement('div'); s.owned.dataset.tickerLegacyRoot = '1';
+      s.owned.style.width = '100%'; s.owned.style.minWidth = '0';
+      s.mount.appendChild(s.owned);
+    }
+    return s.owned;
+  }
+  function showFailure(s, error) {
+    if (!valid(s) || (s.owned && s.fragmentReady)) return;
+    if (!s.owned && s.mount.childElementCount) return;
+    ensureOwned(s);
+    const card = D.createElement('div'); card.className = 'btc-card';
+    for (const [cls, value] of [['btc-card__title','[BTC]'],['btc-card__value','$—'],['btc-card__sub btc-card__error',String(error.message || error)]]) {
+      const el = D.createElement('div'); el.className = cls; el.textContent = value; card.appendChild(el);
+    }
+    s.owned.replaceChildren(card);
+  }
+  function retry(s) {
+    if (!valid(s) || s.timer !== null || s.attempts >= RETRIES.length) return;
+    s.timer = W.setTimeout(() => { s.timer = null; if (valid(s)) mount(s).catch(warn); }, RETRIES[s.attempts++]);
+  }
+  function mount(s) {
+    if (s.pending) return s.pending;
+    if (!valid(s) || s.ready) return Promise.resolve(s.ready);
+    clearRetry(s);
+    const work = (async () => {
+      s.slot.dataset.tickerLoading = '1'; s.slot.dataset.tickerLoadFailed = '0';
+      try {
+        if (!s.fragmentReady) {
+          const fragment = await fetchFragment(s);
+          if (!valid(s)) return false;
+          // Preserve pre-existing host content, including markup inserted during fetch.
+          if (!s.owned && (s.mount.childElementCount || s.mount.textContent.trim())) return false;
+          ensureOwned(s);
+          s.owned.replaceChildren(fragment); s.fragmentReady = true;
         }
-      );
-
-      if (!r.ok) {
-        throw new Error(
-          `ticker.html HTTP ${r.status}`
-        );
-      }
-
-      const html = await r.text();
-
-      // widget-core may have mounted while the request was in flight.
-      if (canonicalMounted(slot)) {
-        slot.dataset.tickerLegacySuppressed = "1";
-        return;
-      }
-
-      const mount = getMount(slot);
-
-      if (!mount) {
-        throw new Error(
-          "ticker mount unavailable"
-        );
-      }
-
-      mount.innerHTML = html;
-
-      await ensureTickerCore();
-
-      slot.dataset.tickerLoaded = "1";
-      slot.dataset.tickerLoadFailed = "0";
-    } catch (err) {
-      slot.dataset.tickerLoaded = "0";
-      slot.dataset.tickerLoadFailed = "1";
-
-      console.error(
-        "[Ticker] legacy widget load failed:",
-        err
-      );
-
-      renderFail(
-        slot,
-        err && err.message
-          ? err.message
-          : "ticker load failed"
-      );
-
-      scheduleRetry();
-    } finally {
-      slot.dataset.tickerLoading = "0";
-    }
+        if (!valid(s)) return false;
+        await ensureTickerCore();
+        if (!valid(s)) return false;
+        s.ready = true; s.attempts = 0; s.slot.dataset.tickerLoaded = '1'; s.slot.dataset.tickerLoadFailed = '0';
+        // Asset readiness, not proof of legacy controller initialization. A
+        // remount-aware ticker.js may subscribe to this event to bind its UI.
+        W.dispatchEvent(new CustomEvent('zzx:legacy-ticker:ready',{detail:{id:ID,slot:s.slot,root:s.owned}}));
+        return true;
+      } catch (error) {
+        if (!valid(s)) return false;
+        s.slot.dataset.tickerLoaded = '0'; s.slot.dataset.tickerLoadFailed = '1';
+        warn(error); showFailure(s,error); retry(s); return false;
+      } finally { if (current === s) s.slot.dataset.tickerLoading = '0'; }
+    })();
+    s.pending = work; work.then(()=>{if(s.pending===work)s.pending=null;},()=>{if(s.pending===work)s.pending=null;}); return work;
   }
-
-  // ---------------------------------------------------------------------------
-  // Slot handling
-  // ---------------------------------------------------------------------------
-
-  function considerSlot(slot) {
-    if (!slot) return;
-
-    // Canonical manifest/core widget always wins.
-    if (canonicalMounted(slot)) {
-      slot.dataset.tickerLegacySuppressed = "1";
-      return;
+  function reconcile(manual = false) {
+    const slot = findSlot(), host = getMount(slot);
+    if (current && (current.slot !== slot || current.mount !== host || canonicalExpected(slot))) relinquish(current);
+    if (!slot) return Promise.resolve(false);
+    if (canonicalExpected(slot)) { slot.dataset.tickerLegacySuppressed = '1'; return Promise.resolve(false); }
+    delete slot.dataset.tickerLegacySuppressed;
+    if (!eligible(slot) || !host) {
+      if (current) { clearRetry(current); current.suspended = true; }
+      return Promise.resolve(false);
     }
-
-    // If the unified ticker loader is present, give widget-core a short
-    // opportunity to claim the slot before invoking the old fallback.
-    if (canonicalCoreExpected()) {
-      if (coreWaitTimer !== null) return;
-
-      coreWaitTimer = W.setTimeout(() => {
-        coreWaitTimer = null;
-
-        const current = findSlot();
-
-        if (!current) return;
-
-        if (canonicalMounted(current)) {
-          current.dataset.tickerLegacySuppressed = "1";
-          return;
-        }
-
-        mountTickerInto(current);
-      }, CORE_WAIT_MS);
-
-      return;
+    if (current?.owned && current.owned.parentElement !== host) { relinquish(current); }
+    if (!current) {
+      if (host.childElementCount || host.textContent.trim()) return Promise.resolve(false);
+      current = {slot,mount:host,owned:null,fragmentReady:false,ready:false,pending:null,timer:null,attempts:0,abort:null};
+      slot.dataset.tickerLoaded = '0';
+      return mount(current);
     }
-
-    mountTickerInto(slot);
+    if (current.suspended) {
+      current.suspended = false;
+      if (!current.ready) {
+        if (current.pending) { const s = current; return s.pending.then(ok => ok || (valid(s) ? mount(s) : false)); }
+        return mount(current);
+      }
+    }
+    if (current.ready || current.pending) return current.pending || Promise.resolve(true);
+    if (manual) { current.attempts = 0; return mount(current); }
+    return Promise.resolve(false); // observer activity cannot bypass backoff
   }
-
-  // ---------------------------------------------------------------------------
-  // Observer
-  // ---------------------------------------------------------------------------
-
-  function installObserver() {
-    if (observer) return;
-
-    observer = new MutationObserver(() => {
-      const slot = findSlot();
-
-      if (!slot) return;
-
-      if (canonicalMounted(slot)) {
-        slot.dataset.tickerLegacySuppressed = "1";
-        return;
-      }
-
-      if (
-        slot.dataset.tickerLoaded !== "1" &&
-        slot.dataset.tickerLoading !== "1"
-      ) {
-        considerSlot(slot);
-      }
-    });
-
-    observer.observe(
-      D.documentElement,
-      {
-        childList: true,
-        subtree: true
-      }
-    );
+  function queue() {
+    if (queued) return; queued = true;
+    W.setTimeout(()=>{queued=false;reconcile().catch(warn);},0);
   }
-
-  // ---------------------------------------------------------------------------
-  // Start
-  // ---------------------------------------------------------------------------
-
-  let started = false;
-
   function start() {
-    if (started) return;
-    started = true;
-
-    prefix();
-
-    installObserver();
-
-    const slot = findSlot();
-
-    if (slot) {
-      considerSlot(slot);
+    if (!observer && typeof MutationObserver === 'function' && D.documentElement) {
+      observer = new MutationObserver(queue);
+      observer.observe(D.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','data-widget-enabled','data-ticker-visible','data-widget-root','data-widget','data-widget-id','data-widget-slot','data-w','src']});
     }
+    return reconcile(true);
   }
-
-  // Both partial-ready spellings exist historically in this repo.
-  W.addEventListener(
-    "zzx:partials-ready",
-    start,
-    { once: true }
-  );
-
-  W.addEventListener(
-    "zzx:partials:ready",
-    start,
-    { once: true }
-  );
-
-  // DOM fallback.
-  if (D.readyState === "loading") {
-    D.addEventListener(
-      "DOMContentLoaded",
-      () => {
-        W.setTimeout(start, 0);
-      },
-      { once: true }
-    );
-  } else {
-    W.setTimeout(start, 0);
-  }
-
-  // Normalize an already-known prefix immediately.
-  if (
-    W.ZZX &&
-    typeof W.ZZX.PREFIX === "string"
-  ) {
-    prefix();
-  }
+  W.ZZXLegacyTickerWidget = Object.freeze({__version:3,start,reconcile:()=>reconcile()});
+  W.__ZZX_LEGACY_TICKER_WIDGET_BOOTED = true;
+  const run = () => start().catch(warn);
+  for (const event of ['zzx:partials-ready','zzx:partials:ready','zzx:ticker:ready','zzx:widgets:ready']) W.addEventListener(event,queue);
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded',run,{once:true}); else run();
 })();
