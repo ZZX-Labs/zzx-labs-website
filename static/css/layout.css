@@ -1,13 +1,35 @@
-/* static/css/layout.css
-   Layout primitives, containers, grids, spacing, helpers
-   Loaded in layout layer
-*/
+/* static/css/layout.css — shared layout primitives.
+ * Imported into layer(layout) by static/styles.css.
+ * Retains all public helper classes and existing responsive breakpoints.
+ * No global overflow restrictions, fixed positioning or stacking overrides.
+ */
 
-/* ========== CONTAINER ========== */
-.container {
-    inline-size: min(90%, 1200px);
+:root {
+    --zzx-layout-container-max: 1200px;
+    --zzx-layout-wide-max: 1440px;
+    --zzx-layout-gutter: var(--zzx-theme-padding, 1rem);
+    --zzx-layout-gap: var(--zzx-theme-gap, 2rem);
+    --zzx-layout-gap-compact: var(--zzx-theme-gap, 1.25rem);
+    --zzx-layout-grid-min: 200px;
+    --zzx-layout-rule: var(--zzx-theme-line, var(--line, #3e3e3e));
+}
+
+/* Containers: wide remains an opt-in modifier or standalone helper. */
+.container,
+.container-wide {
+    box-sizing: border-box;
+    inline-size: min(90%, var(--zzx-layout-container-max));
+    min-inline-size: 0;
+    max-inline-size: 100%;
     margin-inline: auto;
-    padding-inline: 1rem;
+    /* Theme padding can be a shorthand. Read the inline values from the
+       shorthand while retaining the original zero block-axis padding. */
+    padding: var(--zzx-layout-gutter);
+    padding-block: 0;
+}
+.container-wide,
+.container.container-wide {
+    inline-size: min(94%, var(--zzx-layout-wide-max));
 }
 .container.centered {
     display: flex;
@@ -17,55 +39,60 @@
     text-align: center;
 }
 
-/* Wide container (opt-in) */
-.container-wide { inline-size: min(94%, 1440px); }
-
-/* ========== FLEX HELPERS ========== */
-.flex-row {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 2rem;
-}
+/* Flex helpers. Do not impose overflow rules on their descendants. */
+.flex-row,
 .flex-column {
     display: flex;
-    flex-direction: column;
-    justify-content: center;
+    min-inline-size: 0;
     align-items: center;
+    justify-content: center;
 }
-.flex-1 { flex: 1 1 auto; }
+.flex-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--zzx-layout-gap);
+}
+.flex-column { flex-direction: column; }
+.flex-1 { flex: 1 1 auto; min-inline-size: 0; }
 .flex-none { flex: 0 0 auto; }
+:where(.flex-row, .flex-column) > * { min-inline-size: 0; }
 
-/* ========== GRID HELPERS ========== */
-.grid {
+/* Grid presets also work standalone, or combined with .grid. The min()
+   prevents a 200px track from overflowing a narrower parent container. */
+.grid,
+.grid-auto-fit,
+.grid-auto-fill,
+.grid-2,
+.grid-3,
+.grid-4 {
     display: grid;
-    gap: 2rem;
+    min-inline-size: 0;
+    gap: var(--zzx-layout-gap);
+}
+:where(.grid, .grid-auto-fit, .grid-auto-fill, .grid-2, .grid-3, .grid-4) > * {
+    min-inline-size: 0;
 }
 .grid-auto-fit {
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--zzx-layout-grid-min)), 1fr));
 }
 .grid-auto-fill {
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--zzx-layout-grid-min)), 1fr));
 }
-
-/* Common 2/3/4 column presets (collapse nicely) */
 .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
-/* ========== WIDTH & SCROLL HELPERS ========== */
-.full-width { inline-size: 100%; }
-.no-scroll  { overflow: hidden; }
+/* Explicit width and scrolling helpers; no document-wide clipping. */
+.full-width { inline-size: 100%; max-inline-size: 100%; min-inline-size: 0; }
+.no-scroll { overflow: hidden; }
 
-/* ========== TEXT ALIGNMENT ========== */
+/* Preserve physical alignment semantics for existing pages. */
 .text-center { text-align: center; }
 .text-left   { text-align: left; }
 .text-right  { text-align: right; }
 
-/* ========== SPACING SCALE ========== */
-/* Base rhythm uses rems; extend as needed */
+/* Existing rem-based utility scale; explicit utility values do not change
+   when the theme gap changes. Add symmetric third-level padding helpers. */
 .mt-0 { margin-top: 0; }
 .mt-1 { margin-top: 1rem; }
 .mt-2 { margin-top: 2rem; }
@@ -76,43 +103,44 @@
 .mb-3 { margin-bottom: 3rem; }
 .pt-0 { padding-top: 0; }
 .pt-1 { padding-top: 1rem; }
-pt-2 { padding-top: 2rem; }  /* keep original naming; see below fix */
+.pt-2 { padding-top: 2rem; }
+.pt-3 { padding-top: 3rem; }
 .pb-0 { padding-bottom: 0; }
 .pb-1 { padding-bottom: 1rem; }
 .pb-2 { padding-bottom: 2rem; }
+.pb-3 { padding-bottom: 3rem; }
 
-/* Fixed: the original had `.pt-2` correct—retain both for safety */
-.pt-2 { padding-top: 2rem; }
-
-/* ========== RESPONSIVE BREAKPOINTS ========== */
+/* Existing responsive breakpoints. Keep .container-wide wider than the
+   normal container at tablet widths, including combined class usage. */
 @media (max-width: 1024px) {
     .grid-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 768px) {
-    .flex-row { flex-direction: column; gap: 1.25rem; }
-    .grid, .grid-2, .grid-3, .grid-4 { gap: 1.25rem; }
-    .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .container { inline-size: min(94%, 1200px); }
+    .flex-row { flex-direction: column; gap: var(--zzx-layout-gap-compact); }
+    .grid, .grid-auto-fit, .grid-auto-fill, .grid-2, .grid-3, .grid-4 {
+        gap: var(--zzx-layout-gap-compact);
+    }
+    .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .container { inline-size: min(94%, var(--zzx-layout-container-max)); }
+    .container-wide, .container.container-wide {
+        inline-size: min(94%, var(--zzx-layout-wide-max));
+    }
 }
 @media (max-width: 480px) {
-    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ========== COLOR-INFORMED BORDERS (optional) ========== */
+/* Theme-aware separators and opt-in elevation. Preserve legacy variables. */
 .hr,
 .rule {
     inline-size: 100%;
-    border: none;
-    border-top: 1px solid var(--line, #3e3e3e);
+    border: 0;
+    border-block-start: 1px solid var(--zzx-layout-rule);
     margin-block: 1.5rem;
 }
+.elev-1 { box-shadow: 0 4px 8px var(--elev-1, rgba(0, 0, 0, .2)); }
+.elev-2 { box-shadow: 0 6px 16px var(--elev-2, rgba(0, 0, 0, .35)); }
 
-/* ========== ELEVATION HELPERS ========== */
-.elev-1 { box-shadow: 0 4px 8px var(--elev-1, rgba(0,0,0,0.2)); }
-.elev-2 { box-shadow: 0 6px 16px var(--elev-2, rgba(0,0,0,0.35)); }
-
-/* ========== REDUCED MOTION ========== */
 @media (prefers-reduced-motion: reduce) {
     .elev-1, .elev-2 { box-shadow: none; }
 }
