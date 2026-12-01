@@ -32,6 +32,8 @@
 /* 03 — Shared header, section and component styles.
  * General component rules precede the dedicated interactive controllers.
  */
+/* Opt-in shared primitives precede specialized component rules. */
+@import url('./css/components.css') layer(components);
 @import url('./css/header-nav.css') layer(components);
 @import url('./css/hero.css') layer(components);
 @import url('./css/cta.css') layer(components);
@@ -72,6 +74,8 @@
 /* 06 — Existing utilities and design extras. */
 @import url('./css/animations.css') layer(utilities);
 @import url('./css/design-extras.css') layer(utilities);
+/* Explicit, namespaced utilities follow existing utility modules. */
+@import url('./css/utilities.css') layer(utilities);
 
 /* No additional global selectors: preserve existing header/HUD overflow,
  * positioning, focus handling, font registry, and local page overrides.
