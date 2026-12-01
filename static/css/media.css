@@ -1,248 +1,292 @@
-/* static/css/media.css
-   Unified media styling: audio, video, streams, embeds
-   Loaded in layout layer (shared primitives) or media layer (if you prefer)
-   - Plays nicely with audio.css / video.css / images.css
-*/
+/* static/css/media.css — shared media layout and presentation.
+ * Imported in layer(layout) by static/styles.css. Specialized audio.css,
+ * video.css and images.css retain ownership of their player-specific rules.
+ * All legacy public class names are retained; playback and seeking are JS/native
+ * responsibilities. No external resources or duplicate font registrations.
+ */
 
-/* ========== ROOT MEDIA WRAPPERS ========== */
-.media {
-  background: var(--surface, #262626);
-  color: var(--text, #d1d1d1);
-  border: 1px solid var(--line-soft, #3a3a3a);
-  border-radius: 12px;
-  overflow: hidden;
+:root {
+  --zzx-media-surface: var(--zzx-theme-panel, var(--surface, var(--panel, #262626)));
+  --zzx-media-raised: var(--zzx-theme-bg1, var(--surface-2, #3e3e3e));
+  --zzx-media-stage: var(--zzx-theme-bg0, var(--surface-3, #111));
+  --zzx-media-line: var(--zzx-theme-line, var(--line-soft, var(--line, #3a3a3a)));
+  --zzx-media-text: var(--zzx-theme-text, var(--text, #d1d1d1));
+  --zzx-media-muted: var(--zzx-theme-muted, var(--text-mute, var(--muted, #9a9a9a)));
+  --zzx-media-primary: var(--zzx-theme-green, var(--accent-2, var(--brand-green, #c0d674)));
+  --zzx-media-secondary: var(--zzx-theme-ochre, var(--accent, var(--brand-amber, #e6a42b)));
+  --zzx-media-on-secondary: var(--zzx-theme-on-secondary, #000);
+  --zzx-media-on-primary: var(--zzx-theme-on-primary, #000);
+  --zzx-media-focus: var(--zzx-theme-focus, var(--zzx-media-secondary));
+  --zzx-media-font: var(--zzx-theme-font-body, var(--font-body, var(--zzx-font-mono, IBMPlexMono, "IBM Plex Mono", monospace)));
+  --zzx-media-display: var(--zzx-theme-font-display, var(--font-display, var(--zzx-font-display, AdultSwimFont, "Adult Swim Font", var(--zzx-media-font))));
+  --zzx-media-radius: var(--zzx-theme-radius, 12px);
+  --zzx-media-control-radius: var(--zzx-theme-radius, 8px);
+  --zzx-media-gap: var(--zzx-theme-gap, .75rem);
+  --zzx-media-padding: var(--zzx-theme-padding, .75rem 1rem);
+  --zzx-media-list-height: 360px;
+  --zzx-media-rail-height: 8px;
+  --zzx-media-live: #9b2226;
+  --zzx-media-live-dot: #ff4d4f;
 }
 
-.media-card {
-  background: var(--surface, #262626);
-  border: 1px solid var(--line-soft, #3a3a3a);
-  border-radius: 12px;
-  box-shadow: 0 6px 16px var(--elev-1, rgba(0,0,0,0.2));
-  overflow: clip;
+/* === Media surfaces and structural regions ========================== */
+.media, .media-card, .media-playlist {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  background: var(--zzx-media-surface);
+  color: var(--zzx-media-text);
+  border: 1px solid var(--zzx-media-line);
+  border-radius: var(--zzx-media-radius);
+  font-family: var(--zzx-media-font);
+  /* Do not clip focused controls or player-owned menus. */
 }
-
-.media-header,
-.media-footer {
-  padding: 0.75rem 1rem;
-  border-block-end: 1px solid var(--line-soft, #3a3a3a);
-  display: flex; align-items: center; gap: 0.75rem;
+.media-card { box-shadow: 0 6px 16px var(--elev-1, rgba(0,0,0,.2)); }
+.media-header, .media-footer, .media-playlist-header, .media-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-inline-size: 0;
+  gap: var(--zzx-media-gap);
+  padding: var(--zzx-media-padding);
+  overflow-wrap: anywhere;
 }
-.media-footer { border-block-start: 1px solid var(--line-soft, #3a3a3a); border-block-end: 0; }
+.media-header, .media-playlist-header { border-block-end: 1px solid var(--zzx-media-line); }
+.media-footer { border-block-start: 1px solid var(--zzx-media-line); border-block-end: 0; }
+.media-playlist-header {
+  justify-content: space-between;
+  background: var(--zzx-media-stage);
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+  font: 600 .95rem/1.4 var(--zzx-media-font);
+  color: var(--zzx-media-secondary);
+}
+:where(.media-header, .media-footer, .media-playlist-header, .media-controls) > * { min-inline-size: 0; }
 
-/* ========== NATIVE ELEMENT BASELINES ========== */
-audio,
-video {
+/* === Native audio/video baselines =================================== */
+/* Low specificity allows specialized player styles to override geometry. */
+:where(audio, video) {
   display: block;
   inline-size: 100%;
-  background: var(--surface-3, #111);
-  outline: none;
+  max-inline-size: 100%;
+  background: var(--zzx-media-stage);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--zzx-media-control-radius);
 }
-
-audio:focus-visible,
-video:focus-visible {
-  outline: 2px solid var(--accent, #e6a42b);
+:where(video) { block-size: auto; object-fit: contain; }
+:where(audio, video):focus-visible,
+:where(.embed, .media-embed) > iframe:focus-visible {
+  outline: 2px solid var(--zzx-media-focus);
   outline-offset: 2px;
 }
 
-/* ========== RESPONSIVE EMBEDS (YouTube/Twitch/etc.) ========== */
-.embed,
-.media-embed {
+/* === Responsive embeds ============================================= */
+/* Default ratio prevents zero-height absolute iframe containers. */
+.embed, .media-embed {
   position: relative;
   inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  aspect-ratio: var(--zzx-media-aspect, 16 / 9);
   overflow: hidden;
-  background: var(--surface-3, #111);
-  border: 1px solid var(--line-soft, #3a3a3a);
-  border-radius: 12px;
+  background: var(--zzx-media-stage);
+  border: 1px solid var(--zzx-media-line);
+  border-radius: var(--zzx-media-radius);
 }
-.embed > iframe,
-.media-embed > iframe,
-.media-embed > video {
-  position: absolute; inset: 0;
-  inline-size: 100%; block-size: 100%;
-  border: 0;
+.embed > iframe, .media-embed > iframe, .media-embed > video, .embed > video {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
   display: block;
+  border: 0;
+  border-radius: 0;
   background: transparent;
 }
+:is(.embed, .media-embed) > iframe:focus-visible { outline-offset: -3px; }
+.embed-16x9 { aspect-ratio: 16 / 9; }
+.embed-4x3 { aspect-ratio: 4 / 3; }
+.embed-1x1 { aspect-ratio: 1 / 1; }
+.embed-21x9 { aspect-ratio: 21 / 9; }
+.embed-gold { aspect-ratio: 1.618 / 1; }
+.embed-auto { aspect-ratio: auto; }
+.embed-auto > :is(iframe, video) { position: static; block-size: auto; }
+.embed-auto > iframe { min-block-size: var(--zzx-media-embed-min-height, 12rem); }
+:is(.media, .media-card, .embed, .media-embed):fullscreen {
+  inline-size: 100%; block-size: 100%; max-inline-size: none; max-block-size: none;
+  margin: 0; border: 0; border-radius: 0; background: var(--zzx-media-stage);
+}
+:is(.media, .media-card, .embed, .media-embed):fullscreen video { object-fit: contain; }
 
-/* Aspect presets */
-.embed-16x9  { aspect-ratio: 16 / 9; }
-.embed-4x3   { aspect-ratio: 4 / 3; }
-.embed-1x1   { aspect-ratio: 1 / 1; }
-.embed-21x9  { aspect-ratio: 21 / 9; }
-.embed-gold  { aspect-ratio: 1.618 / 1; }
-
-/* ========== STREAM STATES & BADGES ========== */
-.badge,
-.media-badge {
-  display: inline-flex; align-items: center; gap: 0.45rem;
-  padding: 0.2rem 0.55rem;
+/* === Stream states ================================================== */
+/* Keep the historical .badge selector at low specificity; other component
+ * modules can define their own badge styling without escalation. */
+:where(.badge), .media-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  max-inline-size: 100%;
+  padding: .2rem .55rem;
   border-radius: 999px;
-  font: 700 0.75rem var(--font-body, 'IBM Plex Mono', monospace);
-  letter-spacing: 0.04em; text-transform: uppercase;
-  background: var(--surface-2, #3e3e3e); color: var(--text, #d1d1d1);
-  border: 1px solid var(--line-soft, #3a3a3a);
+  font: 700 .75rem/1.4 var(--zzx-media-font);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  background: var(--zzx-media-raised);
+  color: var(--zzx-media-text);
+  border: 1px solid var(--zzx-media-line);
 }
-.badge-live {
-  background: #9b2226; color: #fff; border-color: #9b2226;
-}
+.badge-live { background: var(--zzx-media-live); color: #fff; border-color: var(--zzx-media-live); }
 .badge-live .dot {
-  inline-size: 8px; block-size: 8px; border-radius: 50%;
-  background: #ff4d4f; box-shadow: 0 0 0 0 rgba(255,77,79,0.8);
-  animation: livePulse 1.4s ease-out infinite;
+  flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%;
+  background: var(--zzx-media-live-dot);
+  animation: zzx-media-live-pulse 1.4s ease-out infinite;
 }
-@keyframes livePulse {
-  0% { box-shadow: 0 0 0 0 rgba(255,77,79,0.8); }
-  70%{ box-shadow: 0 0 0 8px rgba(255,77,79,0); }
-  100%{ box-shadow: 0 0 0 0 rgba(255,77,79,0); }
+@keyframes zzx-media-live-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255,77,79,0); }
+  20% { box-shadow: 0 0 0 0 rgba(255,77,79,.8); }
+  70% { box-shadow: 0 0 0 8px rgba(255,77,79,0); }
 }
+.badge-offline { background: var(--zzx-media-raised); color: var(--zzx-media-muted); }
+.badge-upcoming { background: var(--zzx-media-secondary); color: var(--zzx-media-on-secondary); border-color: var(--zzx-media-secondary); }
 
-/* Scheduled / offline variants */
-.badge-offline  { background: var(--surface-2); color: var(--text-mute, #9a9a9a); }
-.badge-upcoming { background: var(--brand-amber, #e6a42b); color: #000; }
-
-/* ========== TIMELINE / RAILS (shared look for audio/video) ========== */
-.media-rail {
+/* === Playback and volume readouts =================================== */
+/* Existing scripts may continue setting inline widths. Optional custom
+ * properties support future players without requiring a new CSS rule. */
+.media-rail, .media-volume {
   position: relative;
-  inline-size: 100%;
-  block-size: 8px;
-  background: #0f0f0f;
-  border: 1px solid var(--line-soft, #3a3a3a);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  background: var(--zzx-media-stage);
+  border: 1px solid var(--zzx-media-line);
   border-radius: 999px;
   overflow: hidden;
 }
-.media-rail .media-buffered {
+.media-rail { inline-size: 100%; block-size: var(--zzx-media-rail-height); }
+.media-volume { inline-size: 100px; block-size: 6px; }
+.media-rail :is(.media-buffered, .media-played), .media-volume .level {
   position: absolute; inset-block: 0; inset-inline-start: 0;
-  inline-size: 0%;
-  background: linear-gradient(90deg, #2a2a2a, #3a3a3a);
+  max-inline-size: 100%; min-inline-size: 0; pointer-events: none;
 }
-.media-rail .media-played {
-  position: absolute; inset-block: 0; inset-inline-start: 0;
-  inline-size: 0%;
-  background: var(--accent, #e6a42b);
+.media-rail .media-buffered { inline-size: var(--zzx-media-buffered, 0%); background: var(--zzx-media-raised); }
+.media-rail .media-played { inline-size: var(--zzx-media-played, 0%); background: var(--zzx-media-secondary); }
+.media-volume .level { inline-size: var(--zzx-media-volume, 50%); background: var(--zzx-media-primary); }
+/* Opt-in native range controls retain keyboard and pointer behavior. */
+.media-range {
+  display: block; inline-size: 100%; min-inline-size: 0; max-inline-size: 100%;
+  min-block-size: 24px; accent-color: var(--zzx-media-secondary);
+}
+.media-range:focus-visible, .media-rail:focus-visible, .media-volume:focus-visible {
+  outline: 2px solid var(--zzx-media-focus); outline-offset: 3px;
 }
 
-/* Volume rail (thin) */
-.media-volume {
-  inline-size: 100px; block-size: 6px;
-  background: #0f0f0f;
-  border: 1px solid var(--line-soft, #3a3a3a);
-  border-radius: 999px;
-  position: relative; overflow: hidden;
-}
-.media-volume .level {
-  position: absolute; inset-block: 0; inset-inline-start: 0;
-  inline-size: 50%;
-  background: var(--accent-2, #c0d674);
-}
-
-/* ========== MEDIA LAYOUT HELPERS ========== */
-.media-row {
+/* === Layout and metadata =========================================== */
+.media-row, .media-row--with-sidebar {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--zzx-theme-gap, 1rem);
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
-@media (min-width: 768px) {
-  .media-row--with-sidebar {
-    grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
-    gap: 1.25rem;
-  }
+:is(.media-row, .media-row--with-sidebar) > * { min-inline-size: 0; max-inline-size: 100%; }
+@media (min-width: 769px) {
+  .media-row--with-sidebar { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--zzx-theme-gap, 1.25rem); }
 }
-
-/* Title/subtitle/metrics block */
-.media-meta {
-  display: grid; gap: 0.25rem;
+/* Optional containment for narrow desktop widget panels; no forced
+ * containment on all media, since that would affect existing players. */
+.media-layout-container { container: zzx-media-layout / inline-size; min-inline-size: 0; }
+@container zzx-media-layout (max-width: 640px) {
+  .media-row--with-sidebar { grid-template-columns: minmax(0, 1fr); }
 }
+.media-meta { display: grid; min-inline-size: 0; gap: .25rem; overflow-wrap: anywhere; }
 .media-title {
-  font-family: var(--font-display, 'Adult Swim Font', 'IBM Plex Mono', monospace);
-  font-size: clamp(1.1rem, 2.6vw, 1.6rem);
-  color: var(--accent-2, #c0d674);
-  line-height: 1.25;
+  margin: 0; color: var(--zzx-media-primary);
+  font-family: var(--zzx-media-display);
+  font-size: clamp(1.1rem, 2.6vw, 1.6rem); line-height: 1.25;
+  overflow-wrap: anywhere;
 }
-.media-subtitle,
-.media-metrics {
-  font: 500 0.9rem var(--font-body, 'IBM Plex Mono', monospace);
-  color: var(--text-mute, #9a9a9a);
+.media-subtitle, .media-metrics {
+  margin: 0; font: 500 .9rem/1.5 var(--zzx-media-font);
+  color: var(--zzx-media-muted); overflow-wrap: anywhere;
 }
+.media-metrics { font-variant-numeric: tabular-nums; }
 
-/* ========== PLAYLISTS & QUEUES (generic) ========== */
-.media-playlist {
-  background: var(--surface, #262626);
-  border: 1px solid var(--line-soft, #3a3a3a);
-  border-radius: 12px;
-  overflow: clip;
-}
-.media-playlist-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0.75rem 1rem;
-  background: var(--surface-3, #111);
-  border-bottom: 1px solid var(--line-soft, #3a3a3a);
-  font: 600 0.95rem var(--font-body, 'IBM Plex Mono', monospace);
-  color: var(--accent, #e6a42b);
-}
+/* === Playlists: continuous scroll, no pagination ==================== */
 .media-list {
-  list-style: none; margin: 0; padding: 0.5rem 0;
-  max-block-size: 360px; overflow-y: auto;
+  list-style: none; margin: 0; padding: .5rem 0;
+  min-inline-size: 0; max-inline-size: 100%;
+  max-block-size: var(--zzx-media-list-height);
+  overflow: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: var(--zzx-media-line) var(--zzx-media-stage);
 }
 .media-track {
   display: grid;
-  grid-template-columns: 2ch 1fr auto;
-  align-items: center; gap: 0.75rem;
-  padding: 0.55rem 1rem;
-  color: var(--text, #d1d1d1);
-  border-bottom: 1px dotted var(--line-soft, #3a3a3a);
+  grid-template-columns: minmax(3ch, max-content) minmax(0, 1fr) auto;
+  align-items: center; gap: var(--zzx-media-gap);
+  min-inline-size: 0; padding: .55rem 1rem;
+  color: var(--zzx-media-text);
+  border-block-end: 1px dotted var(--zzx-media-line);
 }
-.media-track:last-child { border-bottom: 0; }
-.media-track:hover { background: #202020; }
-.media-track.is-active { background: #111; color: var(--accent-2, #c0d674); }
-.media-track-index { text-align: right; color: var(--text-mute, #9a9a9a); font-weight: 600; }
-.media-track-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.media-track-duration { color: var(--text-mute, #9a9a9a); font-size: 0.85rem; }
+.media-track > * { min-inline-size: 0; }
+.media-track:last-child { border-block-end: 0; }
+.media-track:is(:hover, :focus-within) { background: var(--zzx-media-raised); }
+.media-track:is(.is-active, [aria-current="true"]) {
+  background: var(--zzx-media-stage); color: var(--zzx-media-primary);
+  box-shadow: inset 2px 0 var(--zzx-media-primary);
+}
+.media-track:focus-visible { outline: 2px solid var(--zzx-media-focus); outline-offset: -3px; }
+.media-track-index { text-align: end; color: var(--zzx-media-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.media-track-title { min-inline-size: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.media-track-duration { color: var(--zzx-media-muted); font-size: .85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* ========== CONTROLS (neutral buttons for media UIs) ========== */
+/* === Controls and credits =========================================== */
 .media-btn {
-  appearance: none; background: transparent; color: var(--text, #d1d1d1);
-  border: 1px solid var(--line-soft, #3a3a3a); border-radius: 8px;
-  padding: 0.4rem 0.6rem; font: 600 0.95rem var(--font-body, 'IBM Plex Mono', monospace);
-  cursor: pointer; transition: background-color 0.2s ease, color 0.2s, border-color 0.2s, transform 0.1s ease;
+  appearance: none; display: inline-flex; align-items: center; justify-content: center;
+  gap: .35rem; min-inline-size: 0; max-inline-size: 100%; min-block-size: 36px;
+  background: transparent; color: var(--zzx-media-text);
+  border: 1px solid var(--zzx-media-line); border-radius: var(--zzx-media-control-radius);
+  padding: .4rem .6rem; font: 600 .95rem/1.35 var(--zzx-media-font);
+  text-align: center; text-decoration: none; overflow-wrap: anywhere;
+  cursor: pointer; touch-action: manipulation;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease, transform .1s ease;
 }
-.media-btn:hover { background: var(--surface-2, #3e3e3e); color: var(--accent, #e6a42b); }
-.media-btn:active { transform: translateY(1px); }
-.media-btn:focus-visible { outline: 2px solid var(--accent, #e6a42b); outline-offset: 2px; }
-.media-btn.primary { background: var(--accent, #e6a42b); color: #000; border-color: var(--accent, #e6a42b); }
-.media-btn.primary:hover { background: var(--accent-2, #c0d674); border-color: var(--accent-2, #c0d674); }
-
-/* ========== CAPTIONS / CREDIT ========== */
+.media-btn:not(:disabled, [aria-disabled="true"]):hover { background: var(--zzx-media-raised); color: var(--zzx-media-secondary); text-decoration: none; }
+.media-btn:not(:disabled, [aria-disabled="true"]):active { transform: translateY(1px); }
+.media-btn:focus-visible { outline: 2px solid var(--zzx-media-focus); outline-offset: 2px; }
+.media-btn.primary { background: var(--zzx-media-secondary); color: var(--zzx-media-on-secondary); border-color: var(--zzx-media-secondary); }
+.media-btn.primary:not(:disabled, [aria-disabled="true"]):hover { background: var(--zzx-media-primary); color: var(--zzx-media-on-primary); border-color: var(--zzx-media-primary); }
+.media-btn:is(:disabled, [aria-disabled="true"]) { opacity: .55; cursor: not-allowed; }
+.media-btn[aria-pressed="true"] { border-color: var(--zzx-media-primary); box-shadow: inset 0 0 0 1px var(--zzx-media-primary); }
 .media-caption {
-  font: 500 0.9rem var(--font-body, 'IBM Plex Mono', monospace);
-  color: var(--text-mute, #9a9a9a);
-  text-align: center; margin-top: 0.6rem;
+  font: 500 .9rem/1.5 var(--zzx-media-font); color: var(--zzx-media-muted);
+  text-align: center; margin: .6rem 0 0; overflow-wrap: anywhere;
 }
 .media-caption a { color: inherit; text-decoration: underline; }
 
-/* ========== SKELETON / BUFFERING ========== */
-.media-buffering {
-  position: relative; overflow: hidden;
-}
+/* === Buffering and motion =========================================== */
+.media-buffering { position: relative; overflow: hidden; }
 .media-buffering::after {
-  content: "";
-  position: absolute; inset: 0;
-  background: linear-gradient(110deg, #0000 0%, rgba(255,255,255,0.06) 20%, #0000 40%);
-  transform: translateX(-100%);
-  animation: shimmer 1.2s linear infinite;
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 0%, rgba(255,255,255,.06) 20%, transparent 40%);
+  transform: translateX(-100%); animation: zzx-media-shimmer 1.2s linear infinite;
 }
-@keyframes shimmer { 100% { transform: translateX(100%); } }
-
-/* ========== RESPONSIVE TWEAKS ========== */
+@keyframes zzx-media-shimmer { to { transform: translateX(100%); } }
 @media (max-width: 768px) {
-  .media-header, .media-footer { padding: 0.6rem 0.75rem; }
-  .media-playlist-header { padding: 0.6rem 0.75rem; }
-  .media-row--with-sidebar { grid-template-columns: 1fr; }
+  .media-header, .media-footer, .media-playlist-header, .media-controls { padding: var(--zzx-theme-padding, .6rem .75rem); }
+  .media-btn { min-block-size: 44px; }
 }
-
-/* ========== REDUCED MOTION ========== */
+@media (pointer: coarse) { .media-btn { min-block-size: 44px; } .media-range { min-block-size: 44px; } }
+@media (max-width: 480px) { .media-track { padding-inline: .65rem; gap: var(--zzx-theme-gap, .5rem); } }
 @media (prefers-reduced-motion: reduce) {
-  .badge-live .dot { animation: none !important; }
-  .media-buffering::after { animation: none; }
+  .badge-live .dot, .media-buffering::after { animation: none; }
+  .media-buffering::after { transform: none; background: transparent; }
+  .media-btn { transition: none; }
+  .media-btn:active { transform: none; }
+}
+@media (forced-colors: active) {
+  .media-btn, .media-badge, .badge-live, .badge-offline, .badge-upcoming { border: 1px solid ButtonText; }
+  .media-btn[aria-pressed="true"], .media-track.is-active { outline: 2px solid Highlight; outline-offset: -2px; }
+  .media-rail .media-played, .media-volume .level { background: Highlight; }
+  .media-rail .media-buffered { background: GrayText; }
+  .badge-live .dot { background: Highlight; }
 }
