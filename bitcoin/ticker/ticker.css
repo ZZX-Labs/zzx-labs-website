@@ -1,60 +1,57 @@
-@font-face {
-  font-family: 'AdultSwimFont';
-  src: url('/static/fonts/Adult-Swim-Font.ttf') format('truetype');
-  font-display: swap;
-}
-@font-face {
-  font-family: 'IBMPlexMono';
-  src: url('/static/fonts/IBMPlexMono-Regular.ttf') format('truetype');
-  font-display: swap;
-}
-
-/* EMBED SAFE: no html/body rules here */
-
-/* Outer “amber border shell” you previously had inline */
-.ticker-shell{
-  background-color: #000;
-  border: 4px solid #e6a42b;
-  border-radius: 10px;
+/* /bitcoin/ticker/ticker.css — legacy standalone/embed skin. No global resets.
+ * Local fonts are supplied by static/fonts/fonts.css, not duplicate font faces.
+ * Keep legacy IDs, scope every selector to this fragment. */
+.ticker-shell {
+  --ticker-green: var(--brand-green, var(--zzx-theme-green, #c0d674));
+  --ticker-amber: var(--brand-amber, var(--zzx-theme-ochre, #e6a42b));
+  --ticker-bg: var(--surface-3, #000);
+  --ticker-panel: var(--surface-2, #333);
+  --ticker-muted: var(--text-muted, #b7bf9a);
+  --ticker-mono: var(--font-mono, var(--zzx-font-mono, "IBMPlexMono", ui-monospace, monospace));
+  --ticker-display: var(--font-display, "AdultSwimFont", "IBMPlexMono", monospace);
+  display: inline-block;
+  vertical-align: top;
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  min-inline-size: 0;
   padding: 4px;
-  display: inline-block; /* shrink-to-fit so container centering works */
+  border: 4px solid var(--ticker-amber);
+  border-radius: var(--zzx-theme-radius, 10px);
+  background: var(--ticker-bg);
+  color: var(--ticker-green);
+  font-family: var(--ticker-mono);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  container-type: inline-size;
 }
-
-/* Inner content block (your old #ticker inline styles) */
-#ticker{
-  text-align: left; /* matches your old look */
-  color: #c0d674;
-  font-family: 'IBMPlexMono', ui-monospace, monospace;
+/* The intrinsic width must not depend on an inline-size containment box. */
+.ticker-shell { inline-size: min(100%, 32rem); }
+.ticker-shell *, .ticker-shell *::before, .ticker-shell *::after { box-sizing: border-box; }
+.ticker-shell [hidden] { display: none !important; }
+.ticker-shell #ticker { min-inline-size: 0; text-align: left; color: var(--ticker-green); }
+.ticker-shell #btc { font-family: var(--ticker-display); font-size: clamp(1.1rem, 4vw, 2rem); line-height: 1.15; margin: 0 0 10px; }
+.ticker-shell #btc, .ticker-shell .unit { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15em .35em; min-inline-size: 0; overflow-wrap: anywhere; }
+.ticker-shell .ticker-quote { min-inline-size: 0; font-family: var(--ticker-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ticker-shell .ticker-currency { font-family: var(--ticker-mono); font-size: .7em; color: var(--ticker-muted); }
+.ticker-shell #subunits { padding: clamp(4px, 2vw, 10px); background: var(--ticker-panel); border-radius: 8px; }
+.ticker-shell .unit { font-family: var(--ticker-mono); font-size: clamp(.85rem, 2.6vw, 1.2rem); margin: 5px 0; color: var(--ticker-green); }
+.ticker-shell .ticker-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .35rem 0 0; font-size: .75rem; color: var(--ticker-muted); overflow-wrap: anywhere; }
+.ticker-shell .ticker-status { flex: 1 1 8rem; }
+.ticker-shell .ticker-status[data-status="ready"] { color: var(--ticker-green); }
+.ticker-shell .ticker-status:is([data-status="loading"], [data-status="stale"]) { color: var(--ticker-amber); }
+.ticker-shell .ticker-status[data-status="error"] { color: var(--danger, #e05858); }
+.ticker-shell .ticker-received { font-variant-numeric: tabular-nums; }
+.ticker-shell .ticker-refresh { min-block-size: 44px; min-inline-size: 44px; max-inline-size: 100%; padding: .25rem .55rem; border: 1px solid var(--line, #505050); border-radius: 6px; background: var(--ticker-bg); color: var(--ticker-green); font: inherit; cursor: pointer; }
+.ticker-shell .ticker-refresh:hover { color: var(--ticker-amber); border-color: currentColor; }
+.ticker-shell .ticker-refresh:focus-visible { outline: 2px solid var(--focus, var(--ticker-amber)); outline-offset: 2px; }
+.ticker-shell .credit { font-family: var(--ticker-display); font-size: .8rem; color: var(--ticker-green); text-align: right; margin: 2px 0; overflow-wrap: anywhere; }
+@container (max-width: 300px) {
+  .ticker-shell #btc { font-size: 1.15rem; }
+  .ticker-shell .unit { font-size: .85rem; }
 }
-
-/* BTC line */
-#btc{
-  font-family: 'AdultSwimFont', 'IBMPlexMono', monospace;
-  color: #c0d674;
-  font-size: 2rem;
-  margin-bottom: 10px;
-  white-space: nowrap;
+@media (forced-colors: active) {
+  .ticker-shell, .ticker-shell #subunits { border: 1px solid CanvasText; }
+  .ticker-shell .ticker-refresh { border-color: ButtonText; }
 }
-
-/* Subunits box */
-#subunits{
-  background-color: #333;
-  padding: 10px;
-  border-radius: 8px;
-}
-
-.unit{
-  font-family: 'IBMPlexMono', ui-monospace, monospace;
-  color: #c0d674;
-  font-size: 1.2rem;
-  margin: 5px 0;
-  white-space: nowrap;
-}
-
-.credit{
-  font-family: 'AdultSwimFont', 'IBMPlexMono', monospace;
-  color: #c0d674;
-  font-size: 0.8rem;
-  margin: 2px 0;
-  text-align: right;
-}
+@media print { .ticker-shell .ticker-refresh { display: none; } }
