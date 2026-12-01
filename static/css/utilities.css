@@ -1,1 +1,213 @@
-init
+/* static/css/utilities.css — explicit, namespaced utility classes.
+ * Imported last in layer(utilities). No !important overrides, global resets,
+ * new font registrations or widget-specific rules. Existing layout helpers
+ * remain in layout.css, with their original names and meanings.
+ */
+:root {
+  --zzx-u-space-0: 0;
+  --zzx-u-space-1: .25rem;
+  --zzx-u-space-2: .5rem;
+  --zzx-u-space-3: .75rem;
+  --zzx-u-space-4: 1rem;
+  --zzx-u-space-5: 1.5rem;
+  --zzx-u-space-6: 2rem;
+  --zzx-u-space-7: 3rem;
+  --zzx-u-gap: var(--zzx-theme-gap, 1rem);
+}
+
+/* Display and alignment. Do not apply display utilities to [hidden] nodes. */
+.zzx-u-block:where(:not([hidden])) { display: block; }
+.zzx-u-inline:where(:not([hidden])) { display: inline; }
+.zzx-u-inline-block:where(:not([hidden])) { display: inline-block; }
+.zzx-u-flex:where(:not([hidden])) { display: flex; }
+.zzx-u-inline-flex:where(:not([hidden])) { display: inline-flex; }
+.zzx-u-grid:where(:not([hidden])) { display: grid; }
+.zzx-u-none { display: none; }
+.zzx-u-row { flex-direction: row; }
+.zzx-u-column { flex-direction: column; }
+.zzx-u-wrap { flex-wrap: wrap; }
+.zzx-u-nowrap { flex-wrap: nowrap; }
+.zzx-u-grow { flex: 1 1 auto; min-inline-size: 0; }
+.zzx-u-no-shrink { flex-shrink: 0; }
+.zzx-u-align-start { align-items: flex-start; }
+.zzx-u-align-center { align-items: center; }
+.zzx-u-align-end { align-items: flex-end; }
+.zzx-u-align-stretch { align-items: stretch; }
+.zzx-u-justify-start { justify-content: flex-start; }
+.zzx-u-justify-center { justify-content: center; }
+.zzx-u-justify-end { justify-content: flex-end; }
+.zzx-u-justify-between { justify-content: space-between; }
+.zzx-u-place-center { place-items: center; }
+.zzx-u-gap-theme { gap: var(--zzx-u-gap); }
+.zzx-u-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.zzx-u-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.zzx-u-grid-auto { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--zzx-layout-grid-min, 200px)), 1fr)); }
+
+/* Dimensions and explicit overflow helpers. */
+.zzx-u-w-full { inline-size: 100%; max-inline-size: 100%; }
+.zzx-u-w-auto { inline-size: auto; }
+.zzx-u-min-w-0 { min-inline-size: 0; }
+.zzx-u-max-w-full { max-inline-size: 100%; }
+.zzx-u-h-full { block-size: 100%; }
+.zzx-u-min-h-0 { min-block-size: 0; }
+.zzx-u-scroll { overflow: auto; }
+.zzx-u-scroll-x { overflow-x: auto; }
+.zzx-u-scroll-y { overflow-y: auto; }
+.zzx-u-overflow-hidden { overflow: hidden; }
+.zzx-u-relative { position: relative; }
+.zzx-u-object-contain { object-fit: contain; }
+.zzx-u-object-cover { object-fit: cover; }
+.zzx-u-responsive-media { max-inline-size: 100%; block-size: auto; }
+.zzx-u-mx-auto { margin-inline: auto; }
+.zzx-u-p-theme { padding: var(--zzx-theme-padding, 1rem); }
+
+/* Typography and semantic colors. */
+.zzx-u-text-start { text-align: start; }
+.zzx-u-text-center { text-align: center; }
+.zzx-u-text-end { text-align: end; }
+.zzx-u-text-xs { font-size: .75rem; }
+.zzx-u-text-sm { font-size: .875rem; }
+.zzx-u-text-base { font-size: 1rem; }
+.zzx-u-text-lg { font-size: 1.125rem; }
+.zzx-u-bold { font-weight: 700; }
+.zzx-u-normal { font-weight: 400; }
+.zzx-u-mono { font-family: var(--zzx-ui-mono, var(--zzx-font-mono, IBMPlexMono, monospace)); }
+.zzx-u-display { font-family: var(--zzx-ui-display, var(--zzx-font-display, AdultSwimFont, monospace)); }
+.zzx-u-numeric { font-variant-numeric: tabular-nums; }
+.zzx-u-wrap-text { white-space: normal; overflow-wrap: anywhere; }
+.zzx-u-no-wrap-text { white-space: nowrap; }
+.zzx-u-truncate { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zzx-u-text-primary { color: var(--zzx-ui-primary, #c0d674); }
+.zzx-u-text-secondary { color: var(--zzx-ui-secondary, #e6a42b); }
+.zzx-u-text-muted { color: var(--zzx-ui-muted, #b7bf9a); }
+.zzx-u-text-danger { color: var(--zzx-ui-danger, #ff9292); }
+.zzx-u-bg-panel { background-color: var(--zzx-ui-panel, #161616); }
+.zzx-u-border { border: 1px solid var(--zzx-ui-line, #303030); }
+.zzx-u-rounded { border-radius: var(--zzx-ui-radius, 8px); }
+.zzx-u-list-none { list-style: none; padding: 0; }
+
+/* Accessibility: visually hidden text remains available to assistive tech.
+ * For focusable skip links use zzx-u-sr-only-focusable instead. */
+.zzx-u-sr-only, .zzx-u-sr-only-focusable:not(:focus):not(:focus-within) {
+  position: absolute; inline-size: 1px; block-size: 1px;
+  padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; border: 0;
+}
+.zzx-u-focus-ring:focus-visible { outline: 2px solid var(--zzx-ui-focus, #e6a42b); outline-offset: 3px; }
+.zzx-u-select-all { user-select: all; }
+
+/* Responsive helpers align with the established 480/768/1024 breakpoints. */
+@media (max-width: 1024px) { .zzx-u-hide-tablet-down { display: none; } }
+@media (max-width: 768px) {
+  .zzx-u-hide-mobile { display: none; }
+  .zzx-u-mobile-column { flex-direction: column; }
+  .zzx-u-mobile-w-full { inline-size: 100%; }
+  .zzx-u-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 769px) { .zzx-u-hide-desktop { display: none; } }
+@media (max-width: 480px) { .zzx-u-grid-2, .zzx-u-grid-3 { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .zzx-u-motion-safe { animation: none; transition: none; scroll-behavior: auto; } }
+@media (forced-colors: active) { .zzx-u-focus-ring:focus-visible { outline-color: Highlight; } }
+@media print { .zzx-u-no-print { display: none; } .zzx-u-print-break { break-before: page; } .zzx-u-print-keep { break-inside: avoid; } }
+
+/* Numbered spacing utilities use their own quarter-rem scale, not the
+ * legacy .mt-1/.pt-1 helpers (which continue to mean one whole rem). */
+
+.zzx-u-m-0 { margin: var(--zzx-u-space-0); }
+.zzx-u-m-1 { margin: var(--zzx-u-space-1); }
+.zzx-u-m-2 { margin: var(--zzx-u-space-2); }
+.zzx-u-m-3 { margin: var(--zzx-u-space-3); }
+.zzx-u-m-4 { margin: var(--zzx-u-space-4); }
+.zzx-u-m-5 { margin: var(--zzx-u-space-5); }
+.zzx-u-m-6 { margin: var(--zzx-u-space-6); }
+.zzx-u-m-7 { margin: var(--zzx-u-space-7); }
+
+.zzx-u-mx-0 { margin-inline: var(--zzx-u-space-0); }
+.zzx-u-mx-1 { margin-inline: var(--zzx-u-space-1); }
+.zzx-u-mx-2 { margin-inline: var(--zzx-u-space-2); }
+.zzx-u-mx-3 { margin-inline: var(--zzx-u-space-3); }
+.zzx-u-mx-4 { margin-inline: var(--zzx-u-space-4); }
+.zzx-u-mx-5 { margin-inline: var(--zzx-u-space-5); }
+.zzx-u-mx-6 { margin-inline: var(--zzx-u-space-6); }
+.zzx-u-mx-7 { margin-inline: var(--zzx-u-space-7); }
+
+.zzx-u-my-0 { margin-block: var(--zzx-u-space-0); }
+.zzx-u-my-1 { margin-block: var(--zzx-u-space-1); }
+.zzx-u-my-2 { margin-block: var(--zzx-u-space-2); }
+.zzx-u-my-3 { margin-block: var(--zzx-u-space-3); }
+.zzx-u-my-4 { margin-block: var(--zzx-u-space-4); }
+.zzx-u-my-5 { margin-block: var(--zzx-u-space-5); }
+.zzx-u-my-6 { margin-block: var(--zzx-u-space-6); }
+.zzx-u-my-7 { margin-block: var(--zzx-u-space-7); }
+
+.zzx-u-mt-0 { margin-block-start: var(--zzx-u-space-0); }
+.zzx-u-mt-1 { margin-block-start: var(--zzx-u-space-1); }
+.zzx-u-mt-2 { margin-block-start: var(--zzx-u-space-2); }
+.zzx-u-mt-3 { margin-block-start: var(--zzx-u-space-3); }
+.zzx-u-mt-4 { margin-block-start: var(--zzx-u-space-4); }
+.zzx-u-mt-5 { margin-block-start: var(--zzx-u-space-5); }
+.zzx-u-mt-6 { margin-block-start: var(--zzx-u-space-6); }
+.zzx-u-mt-7 { margin-block-start: var(--zzx-u-space-7); }
+
+.zzx-u-mb-0 { margin-block-end: var(--zzx-u-space-0); }
+.zzx-u-mb-1 { margin-block-end: var(--zzx-u-space-1); }
+.zzx-u-mb-2 { margin-block-end: var(--zzx-u-space-2); }
+.zzx-u-mb-3 { margin-block-end: var(--zzx-u-space-3); }
+.zzx-u-mb-4 { margin-block-end: var(--zzx-u-space-4); }
+.zzx-u-mb-5 { margin-block-end: var(--zzx-u-space-5); }
+.zzx-u-mb-6 { margin-block-end: var(--zzx-u-space-6); }
+.zzx-u-mb-7 { margin-block-end: var(--zzx-u-space-7); }
+
+.zzx-u-p-0 { padding: var(--zzx-u-space-0); }
+.zzx-u-p-1 { padding: var(--zzx-u-space-1); }
+.zzx-u-p-2 { padding: var(--zzx-u-space-2); }
+.zzx-u-p-3 { padding: var(--zzx-u-space-3); }
+.zzx-u-p-4 { padding: var(--zzx-u-space-4); }
+.zzx-u-p-5 { padding: var(--zzx-u-space-5); }
+.zzx-u-p-6 { padding: var(--zzx-u-space-6); }
+.zzx-u-p-7 { padding: var(--zzx-u-space-7); }
+
+.zzx-u-px-0 { padding-inline: var(--zzx-u-space-0); }
+.zzx-u-px-1 { padding-inline: var(--zzx-u-space-1); }
+.zzx-u-px-2 { padding-inline: var(--zzx-u-space-2); }
+.zzx-u-px-3 { padding-inline: var(--zzx-u-space-3); }
+.zzx-u-px-4 { padding-inline: var(--zzx-u-space-4); }
+.zzx-u-px-5 { padding-inline: var(--zzx-u-space-5); }
+.zzx-u-px-6 { padding-inline: var(--zzx-u-space-6); }
+.zzx-u-px-7 { padding-inline: var(--zzx-u-space-7); }
+
+.zzx-u-py-0 { padding-block: var(--zzx-u-space-0); }
+.zzx-u-py-1 { padding-block: var(--zzx-u-space-1); }
+.zzx-u-py-2 { padding-block: var(--zzx-u-space-2); }
+.zzx-u-py-3 { padding-block: var(--zzx-u-space-3); }
+.zzx-u-py-4 { padding-block: var(--zzx-u-space-4); }
+.zzx-u-py-5 { padding-block: var(--zzx-u-space-5); }
+.zzx-u-py-6 { padding-block: var(--zzx-u-space-6); }
+.zzx-u-py-7 { padding-block: var(--zzx-u-space-7); }
+
+.zzx-u-pt-0 { padding-block-start: var(--zzx-u-space-0); }
+.zzx-u-pt-1 { padding-block-start: var(--zzx-u-space-1); }
+.zzx-u-pt-2 { padding-block-start: var(--zzx-u-space-2); }
+.zzx-u-pt-3 { padding-block-start: var(--zzx-u-space-3); }
+.zzx-u-pt-4 { padding-block-start: var(--zzx-u-space-4); }
+.zzx-u-pt-5 { padding-block-start: var(--zzx-u-space-5); }
+.zzx-u-pt-6 { padding-block-start: var(--zzx-u-space-6); }
+.zzx-u-pt-7 { padding-block-start: var(--zzx-u-space-7); }
+
+.zzx-u-pb-0 { padding-block-end: var(--zzx-u-space-0); }
+.zzx-u-pb-1 { padding-block-end: var(--zzx-u-space-1); }
+.zzx-u-pb-2 { padding-block-end: var(--zzx-u-space-2); }
+.zzx-u-pb-3 { padding-block-end: var(--zzx-u-space-3); }
+.zzx-u-pb-4 { padding-block-end: var(--zzx-u-space-4); }
+.zzx-u-pb-5 { padding-block-end: var(--zzx-u-space-5); }
+.zzx-u-pb-6 { padding-block-end: var(--zzx-u-space-6); }
+.zzx-u-pb-7 { padding-block-end: var(--zzx-u-space-7); }
+
+.zzx-u-gap-0 { gap: var(--zzx-u-space-0); }
+.zzx-u-gap-1 { gap: var(--zzx-u-space-1); }
+.zzx-u-gap-2 { gap: var(--zzx-u-space-2); }
+.zzx-u-gap-3 { gap: var(--zzx-u-space-3); }
+.zzx-u-gap-4 { gap: var(--zzx-u-space-4); }
+.zzx-u-gap-5 { gap: var(--zzx-u-space-5); }
+.zzx-u-gap-6 { gap: var(--zzx-u-space-6); }
+.zzx-u-gap-7 { gap: var(--zzx-u-space-7); }
