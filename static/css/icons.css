@@ -1,105 +1,169 @@
-/* static/css/icons.css
-   Icon system for ZZX-Labs
-   Works with SVG <svg>, <i>, or <span class="icon"> wrappers
-   Loaded in media layer
-*/
+/* static/css/icons.css — ZZX-Labs icon presentation (media layer).
+ * Retains legacy classes; no icon fonts, external assets or JS dependencies.
+ * Icons inherit control foregrounds. Explicit color modifiers use semantic
+ * tokens so nested light, dark and high-contrast scopes remain effective.
+ */
 
-/* ====== BASE ICON ====== */
+/* === Base and size variants ======================================= */
 .icon {
-    inline-size: 1.25rem; /* ~20px */
-    block-size: 1.25rem;
+    box-sizing: border-box;
     display: inline-block;
+    inline-size: var(--zzx-icon-size, 1.25rem);
+    block-size: var(--zzx-icon-size, 1.25rem);
+    flex: none;
     line-height: 1;
     vertical-align: middle;
-    fill: currentColor; /* SVGs inherit text color */
-    color: var(--text, #d1d1d1);
-    transition: color 0.25s ease, transform 0.2s ease;
+    text-align: center;
+    color: var(--zzx-icon-color, inherit);
+    transition: color var(--zzx-icon-transition, .2s) ease;
 }
+.icon-sm { --zzx-icon-size: 1rem; inline-size: var(--zzx-icon-size); block-size: var(--zzx-icon-size); }
+.icon-md { --zzx-icon-size: 1.5rem; inline-size: var(--zzx-icon-size); block-size: var(--zzx-icon-size); }
+.icon-lg { --zzx-icon-size: 2rem; inline-size: var(--zzx-icon-size); block-size: var(--zzx-icon-size); }
+.icon-xl { --zzx-icon-size: 3rem; inline-size: var(--zzx-icon-size); block-size: var(--zzx-icon-size); }
+.icon-xs { --zzx-icon-size: .75rem; inline-size: var(--zzx-icon-size); block-size: var(--zzx-icon-size); }
 
-/* Hover bump */
-.icon:hover { transform: translateY(-2px); }
+/* SVG presentation attributes remain authoritative. Do not paint over
+ * fill="none", stroke colors, gradients, or multicolor brand artwork.
+ * A plain SVG with no paint attributes keeps the legacy filled default.
+ */
+:where(svg.icon:not([fill]):not([stroke]), .icon > svg:not([fill]):not([stroke])) {
+    fill: currentColor;
+}
+:where(svg.icon[stroke]:not([fill]), .icon > svg[stroke]:not([fill])) { fill: none; }
+:where(.icon > svg, .icon > img) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: 100%;
+    max-block-size: 100%;
+}
+:where(img.icon, .icon > img) { object-fit: contain; }
+/* Explicit opt-in for unstyled monochrome artwork. */
+:is(svg.icon-fill, .icon-fill > svg) { fill: currentColor; }
+:is(svg.icon-stroke, .icon-stroke > svg) { fill: none; stroke: currentColor; }
 
-/* ====== SIZE VARIANTS ====== */
-.icon-sm { inline-size: 1rem; block-size: 1rem; }     /* ~16px */
-.icon-md { inline-size: 1.5rem; block-size: 1.5rem; } /* ~24px */
-.icon-lg { inline-size: 2rem; block-size: 2rem; }     /* ~32px */
-.icon-xl { inline-size: 3rem; block-size: 3rem; }     /* ~48px */
-
-/* ====== COLOR VARIANTS ====== */
+/* === Color variants =============================================== */
 .icon-accent   { color: var(--accent, #e6a42b); }
 .icon-accent-2 { color: var(--accent-2, #c0d674); }
 .icon-info     { color: var(--info, #4ba3ff); }
 .icon-success  { color: var(--success, #1db954); }
 .icon-warning  { color: var(--warning, #ffb020); }
 .icon-danger   { color: var(--danger, #e63946); }
-.icon-muted    { color: var(--text-mute, #999); }
-
-/* Inverse for dark bg */
+.icon-muted    { color: var(--text-mute, #9a9a9a); }
 .icon-inverse  { color: var(--text-inv, #000); }
+.icon-inherit  { color: inherit; }
 
-/* ====== ICON CONTAINERS ====== */
+/* === Containers =================================================== */
 .icon-circle {
-    inline-size: 2.25rem;
-    block-size: 2.25rem;
+    box-sizing: border-box;
+    inline-size: var(--zzx-icon-circle-size, 2.25rem);
+    block-size: var(--zzx-icon-circle-size, 2.25rem);
     display: inline-flex;
+    flex: none;
     align-items: center;
     justify-content: center;
+    vertical-align: middle;
     border-radius: 50%;
-    background-color: var(--surface-2, #3e3e3e);
-    color: var(--accent, #e6a42b);
+    background-color: var(--zzx-icon-surface, var(--surface-2, #3e3e3e));
+    color: var(--zzx-icon-circle-color, var(--accent, #e6a42b));
 }
-
 .icon-pill {
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.25rem 0.6rem;
+    vertical-align: middle;
+    gap: var(--zzx-icon-pill-gap, .4rem);
+    padding: var(--zzx-icon-pill-padding, .25rem .6rem);
+    min-inline-size: 0;
+    max-inline-size: 100%;
     border-radius: 999px;
-    background-color: var(--surface-2, #3e3e3e);
-    color: var(--text, #d1d1d1);
-    font-size: 0.85rem;
+    background-color: var(--zzx-icon-surface, var(--surface-2, #3e3e3e));
+    color: var(--zzx-icon-pill-color, var(--text, #d1d1d1));
+    font-size: .85rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
 }
+:where(.icon-circle) > :where(svg, img) {
+    inline-size: var(--zzx-icon-size, 1.25rem);
+    block-size: var(--zzx-icon-size, 1.25rem);
+    max-inline-size: 100%;
+    max-block-size: 100%;
+    object-fit: contain;
+}
+/* Preserve explicit modifiers even on circle/pill containers. */
+:is(.icon-circle, .icon-pill).icon-accent { color: var(--accent, #e6a42b); }
+:is(.icon-circle, .icon-pill).icon-accent-2 { color: var(--accent-2, #c0d674); }
+:is(.icon-circle, .icon-pill).icon-info { color: var(--info, #4ba3ff); }
+:is(.icon-circle, .icon-pill).icon-success { color: var(--success, #1db954); }
+:is(.icon-circle, .icon-pill).icon-warning { color: var(--warning, #ffb020); }
+:is(.icon-circle, .icon-pill).icon-danger { color: var(--danger, #e63946); }
+:is(.icon-circle, .icon-pill).icon-muted { color: var(--text-mute, #9a9a9a); }
+:is(.icon-circle, .icon-pill).icon-inverse { color: var(--text-inv, #000); }
+:is(.icon-circle, .icon-pill).icon-inherit { color: inherit; }
 
-/* ====== BADGE STYLE ====== */
+/* === Notification count ========================================== */
 .icon-badge {
     position: relative;
     display: inline-block;
+    vertical-align: middle;
 }
-.icon-badge::after {
+.icon-badge[data-badge]:not([data-badge=""])::after {
     content: attr(data-badge);
     position: absolute;
-    top: -0.4rem;
-    right: -0.4rem;
+    inset-block-start: -.4rem;
+    inset-inline-end: -.4rem;
+    box-sizing: border-box;
     min-inline-size: 1rem;
-    padding: 0 0.25rem;
-    height: 1rem;
+    min-block-size: 1rem;
+    padding-inline: .25rem;
     border-radius: 999px;
-    background-color: var(--danger, #e63946);
-    color: #fff;
-    font-size: 0.65rem;
-    font-weight: 700;
+    background-color: var(--zzx-icon-badge-bg, var(--danger, #e63946));
+    color: var(--zzx-icon-badge-fg, var(--zzx-theme-on-danger, #fff));
+    font: 700 .65rem/1rem var(--font-mono, IBMPlexMono, monospace);
+    font-variant-numeric: tabular-nums;
     text-align: center;
-    line-height: 1rem;
+    white-space: nowrap;
+    pointer-events: none;
 }
+/* Badge text is visual only; supply a meaningful accessible label on
+ * the host control. Use a wrapper rather than a pseudo-element on SVG/img.
+ */
 
-/* ====== ANIMATION HELPERS ====== */
-.icon-spin { animation: icon-spin 1.2s linear infinite; }
-.icon-pulse { animation: icon-pulse 1.2s ease-in-out infinite; }
-
-@keyframes icon-spin {
-    to { transform: rotate(360deg); }
+/* === Opt-in motion ================================================ */
+/* Independent transform properties preserve host transform declarations. */
+.icon-spin { animation: icon-spin var(--zzx-icon-spin-duration, 1.2s) linear infinite; }
+.icon-pulse { animation: icon-pulse var(--zzx-icon-pulse-duration, 1.2s) ease-in-out infinite; }
+.icon-spin.icon-pulse {
+    animation: icon-spin var(--zzx-icon-spin-duration, 1.2s) linear infinite,
+               icon-pulse var(--zzx-icon-pulse-duration, 1.2s) ease-in-out infinite;
 }
-@keyframes icon-pulse {
-    0%,100% { transform: scale(1); }
-    50%     { transform: scale(1.15); }
+@keyframes icon-spin { from { rotate: 0deg; } to { rotate: 360deg; } }
+@keyframes icon-pulse { 0%, 100% { scale: 1; } 50% { scale: 1.15; } }
+@media (hover: hover) and (pointer: fine) {
+    .icon-hover-lift { transition: color var(--zzx-icon-transition, .2s) ease, translate .2s ease; }
+    .icon-hover-lift:hover { translate: 0 -2px; }
 }
-
-/* ====== REDUCED MOTION ====== */
+/* Only focus actual interactive hosts, not decorative glyphs. */
+:where(button, a[href], [tabindex]):is(.icon, .icon-circle, .icon-pill, .icon-badge):focus-visible {
+    outline: 2px solid var(--focus, var(--accent, #e6a42b));
+    outline-offset: 2px;
+}
 @media (prefers-reduced-motion: reduce) {
-    .icon, .icon:hover,
-    .icon-spin, .icon-pulse {
-        transition: none;
-        animation: none !important;
-        transform: none !important;
+    .icon, .icon-hover-lift { transition: none; }
+    .icon-hover-lift:hover { translate: none; }
+    .icon-spin, .icon-pulse { animation: none !important; }
+}
+@media (forced-colors: active) {
+    .icon-circle, .icon-pill { border: 1px solid CanvasText; }
+    .icon-badge[data-badge]:not([data-badge=""])::after {
+        background-color: Canvas;
+        color: CanvasText;
+        border: 1px solid CanvasText;
     }
+}
+@media print {
+    .icon, .icon-hover-lift { transition: none; }
+    .icon-spin, .icon-pulse { animation: none !important; }
+    .icon-hover-lift:hover { translate: none; }
 }
