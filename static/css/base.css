@@ -1,96 +1,119 @@
-/* static/css/base.css
-   Global Reset + HTML/BODY defaults + core typography
-   Loaded early (base layer) via styles.css
-*/
+/* static/css/base.css — ZZX-Labs R&D shared foundation.
+ * Imported into layer(base) by static/styles.css.
+ * Physical fonts: static/fonts/fonts.css. Typography policy: css/fonts.css.
+ * Runtime theme tokens: static/js/theme.js. No duplicate font registration.
+ * Header, navbar, HUD, page layout and component geometry belong to their
+ * respective stylesheets; this file deliberately does not clip the viewport.
+ */
 
-/* ========== GLOBAL RESET ========== */
-*,
-*::before,
-*::after {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+/* === Reset ============================================================ */
+/* Keep the existing zero-spacing baseline at minimal specificity. */
+:where(*, *::before, *::after) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
-/* ========== HTML & BODY SETUP ========== */
-html, body {
-    width: 100%;
-    height: 100%;
-    font-family: 'IBM Plex Mono', monospace;
-    background-color: #282828;
-    color: #d1d1d1;
-    line-height: 1.6;
-    scroll-behavior: smooth;
-    -webkit-font-smoothing: antialiased; /* improve font rendering */
-    -moz-osx-font-smoothing: grayscale;
+/* === Theme-aware document foundation ================================= */
+:root {
+  --zzx-base-bg: var(--zzx-theme-bg1, var(--bg1, #282828));
+  --zzx-base-text: var(--zzx-theme-text, var(--text, #d1d1d1));
+  --zzx-base-green: var(--zzx-theme-green, var(--brand-green, #c0d674));
+  --zzx-base-ochre: var(--zzx-theme-ochre, var(--brand-amber, #e6a42b));
+  --zzx-base-mono: var(--zzx-theme-font-mono, var(--zzx-font-mono, IBMPlexMono, "IBM Plex Mono", ui-monospace, monospace));
+  --zzx-base-display: var(--zzx-theme-font-display, var(--zzx-font-display, AdultSwimFont, "Adult Swim Font", var(--zzx-base-mono)));
+  --zzx-base-body: var(--zzx-theme-font-body, var(--zzx-base-mono));
+  --zzx-base-leading: var(--zzx-theme-line-height, 1.6);
+  --zzx-base-heading-color: var(--zzx-theme-heading, var(--zzx-base-green));
+  --zzx-base-paragraph-color: var(--zzx-theme-paragraph, var(--zzx-base-green));
+  --zzx-base-link-color: var(--zzx-theme-link, var(--zzx-base-text));
+  --zzx-base-link-hover: var(--zzx-theme-link-hover, var(--zzx-base-ochre));
+  --zzx-base-focus: var(--zzx-theme-focus, var(--zzx-base-ochre));
 }
 
-/* Prevent horizontal scroll */
+html {
+  min-block-size: 100%;
+  font-family: var(--zzx-base-body);
+  /* Relative default retains the user's browser font-size preference.
+     Explicit theme sizes override it without enforcing a fixed pixel size. */
+  font-size: var(--zzx-theme-font-size, 100%);
+  line-height: var(--zzx-base-leading);
+  color: var(--zzx-base-text);
+  background-color: var(--zzx-base-bg);
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
-    overflow-x: hidden;
-    overflow-y: auto;
+  inline-size: 100%;
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+  margin: 0;
+  font-family: var(--zzx-base-body);
+  line-height: var(--zzx-base-leading);
+  color: var(--zzx-base-text);
+  background-color: var(--zzx-base-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* No overflow-x:hidden or overflow-y:auto here: the document scrolls
+     normally and the navbar controller owns temporary body scroll locks. */
 }
 
-/* ========== FONT IMPORTS ========== */
-@font-face {
-    font-family: 'Adult Swim Font';
-    src: url('../fonts/Adult-Swim-Font.ttf') format('truetype');
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap; /* improve performance */
+/* === Typography ====================================================== */
+:where(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--zzx-base-display);
+  color: var(--zzx-base-heading-color);
+  margin-block: 0 .75rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
-/* ========== TYPOGRAPHY ========== */
+h1 { font-size: clamp(2rem, 1.45rem + 2.2vw, 3rem); font-weight: 600; }
+h2 { font-size: clamp(1.65rem, 1.3rem + 1.4vw, 2.25rem); font-weight: 600; }
+h3 { font-size: clamp(1.35rem, 1.1rem + 1vw, 1.75rem); font-weight: 500; }
+h4 { font-size: clamp(1.2rem, 1.05rem + .65vw, 1.5rem); font-weight: 400; }
+h5 { font-size: 1.25rem; font-weight: 300; }
+h6 { font-size: 1rem; font-weight: 400; }
 
-/* Headings */
-h1, h2, h3, h4, h5, h6 {
-    font-family: 'Adult Swim Font', 'IBM Plex Mono', monospace;
-    color: #c0d674;
-    margin-bottom: 0.75rem;
-    line-height: 1.2;
-}
-
-h1 {
-    font-size: 3rem;
-    font-weight: 600;
-}
-
-h2 {
-    font-size: 2.25rem;
-    font-weight: 600;
-}
-
-h3 {
-    font-size: 1.75rem;
-    font-weight: 500;
-}
-
-h4 {
-    font-size: 1.5rem;
-    font-weight: 400;
-}
-
-h5 {
-    font-size: 1.25rem;
-    font-weight: 300;
-}
-
-/* Paragraphs */
 p {
-    font-family: 'IBM Plex Mono', monospace;
-    color: #c0d674;
-    font-size: 1rem;
-    margin-bottom: 1rem;
+  font-family: var(--zzx-base-body);
+  color: var(--zzx-base-paragraph-color);
+  font-size: 1rem;
+  margin-block: 0 1rem;
+  overflow-wrap: break-word;
 }
 
-/* ========== LINKS ========== */
+:where(code, kbd, samp, pre) { font-family: var(--zzx-base-mono); }
+:where(button, input, select, textarea) { font-family: inherit; }
+
+/* === Links and keyboard access ====================================== */
 a {
-    color: #d1d1d1;
-    text-decoration: none;
-    transition: color 0.3s ease, text-decoration 0.3s ease;
+  color: var(--zzx-base-link-color);
+  text-decoration: none;
+  text-underline-offset: .18em;
+  transition: color .2s ease;
+  overflow-wrap: break-word;
 }
 
-a:hover {
-    color: #e6a42b;
-    text-decoration: underline;
+a:hover { color: var(--zzx-base-link-hover); text-decoration: underline; }
+
+/* Keep browser/individual component focus styling unless overridden by a
+   component's own more specific focus indicator. Never remove outlines. */
+:where(a[href], button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--zzx-base-focus);
+  outline-offset: 3px;
+}
+
+/* === Accessibility preferences ====================================== */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  a { transition: none; }
+  /* Component animation controllers retain ownership of their own motion. */
+}
+
+@media (forced-colors: active) {
+  :where(a[href], button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline-color: Highlight;
+  }
 }
