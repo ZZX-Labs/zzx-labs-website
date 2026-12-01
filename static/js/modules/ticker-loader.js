@@ -1,937 +1,217 @@
-// /static/js/modules/ticker-loader.js
-// ZZX-Labs Bitcoin HUD / Widget Loader
-// DROP-IN REPLACEMENT
-//
-// SINGLE ORCHESTRATOR:
-//   fonts
-//     -> wrapper/core CSS
-//     -> wrapper HTML
-//     -> HUD state
-//     -> widget-core
-//
-// IMPORTANT:
-// - No runtime.js direct load.
-// - No individual widget IDs are hard-coded here.
-// - manifest.json + widget-core remain authoritative.
-// - Existing widgets are never removed/replaced by this loader.
-// - Prefix-safe for root hosting, GitHub Pages, and deep paths.
-// - Survives ticker-container replacement/reinjection.
-// - Failed CSS/JS assets may be retried.
-// - Existing wrapper HTML does NOT prevent core/HUD recovery.
-
-(function () {
-  "use strict";
-
-  const W = window;
-  const D = document;
-
-  // Install controller once.
-  // Remounting/recovery is handled internally.
-  if (W.__ZZX_TICKER_LOADER_BOOTED) return;
-  W.__ZZX_TICKER_LOADER_BOOTED = true;
-
-
-  // ===========================================================================
-  // PREFIX
-  // ===========================================================================
-
-  function getPrefix() {
-    let p = "";
-
-    if (
-      W.ZZX &&
-      typeof W.ZZX.PREFIX === "string"
-    ) {
-      p = W.ZZX.PREFIX.trim();
+/* /static/js/modules/ticker-loader.js — canonical HUD orchestrator v3.
+ * Font registry -> shell/core CSS -> additive shell -> HUD state -> lifecycle
+ * runtime -> manifest core. Widget IDs and mounting belong to widget-core.
+ * The standalone runtime.js is a lifecycle service, NOT a runtime widget.
+ */
+(() => {
+  'use strict';
+  const W = window, D = document;
+  const VERSION = 3, TIMEOUT = 12000;
+  const warn = (...args) => console.warn('[ticker-loader]', ...args);
+  if (typeof W.ZZXTickerLoader?.boot === 'function') {
+    Promise.resolve().then(() => W.ZZXTickerLoader.boot()).catch(warn);
+    return;
+  }
+  const owner = D.currentScript, source = owner?.src, nonce = owner?.nonce || D.querySelector('script[nonce]')?.nonce;
+  const clean = v => typeof v === 'string' ? v.trim() : '';
+  const PATH = Object.freeze({
+    master: '/static/styles.css', fonts: '/static/fonts/fonts.css',
+    html: '/__partials/bitcoin-ticker-widget.html', shell: '/__partials/bitcoin-ticker-widget.css',
+    css: '/__partials/widgets/_core/widget-core.css', hud: '/__partials/widgets/hud-state.js',
+    runtime: '/__partials/widgets/runtime.js', core: '/__partials/widgets/_core/widget-core.js',
+    manifest: '/__partials/widgets/manifest.json'
+  });
+  function prefix() {
+    for (const value of [W.ZZX?.PREFIX, D.documentElement?.getAttribute('data-zzx-prefix')]) {
+      const p = clean(value);
+      if (!p || ['.','./','/'].includes(p)) continue;
+      if (/^\/\//.test(p) || /[:?#\\%]/.test(p) || p.split('/').some(part => part === '.' || part === '..') || !/^\/?[\w./~-]+\/?$/.test(p)) throw Error('Invalid HUD site prefix');
+      return '/' + p.replace(/^\/+|\/+$/g, '');
     }
-
-    if (!p && D.documentElement) {
-      const hp =
-        D.documentElement.getAttribute(
-          "data-zzx-prefix"
-        );
-
-      if (typeof hp === "string") {
-        p = hp.trim();
-      }
+    if (source) {
+      const u = new URL(source, W.location.href), suffix = '/static/js/modules/ticker-loader.js';
+      if (u.origin === W.location.origin && u.pathname.endsWith(suffix)) return u.pathname.slice(0, -suffix.length);
     }
-
-    // Never permit pseudo-relative prefixes.
-    if (
-      p === "." ||
-      p === "./" ||
-      p === "/"
-    ) {
-      p = "";
-    }
-
-    p = String(p || "")
-      .replace(/\/+$/g, "");
-
-    W.ZZX = Object.assign(
-      {},
-      W.ZZX || {},
-      {
-        PREFIX: p
-      }
-    );
-
+    return '';
+  }
+  function site() {
+    const p = prefix();
+    W.ZZX ||= {}; W.ZZX.PREFIX = p;
+    W.__ZZX_WIDGETS_MANIFEST_URL = p + PATH.manifest;
     return p;
   }
-
-
-  function join(prefix, path) {
-    if (!path) return path;
-
-    const s = String(path);
-
-    // Absolute external URL.
-    if (/^https?:\/\//i.test(s)) {
-      return s;
-    }
-
-    // Relative/local strings pass through.
-    if (!s.startsWith("/")) {
-      return s;
-    }
-
-    const p = String(prefix || "")
-      .replace(/\/+$/g, "");
-
-    if (
-      !p ||
-      p === "." ||
-      p === "/"
-    ) {
-      return s;
-    }
-
-    return p + s;
+  function target(path, p) {
+    const u = new URL(p + path, W.location.href);
+    const v = clean(D.querySelector('meta[name="asset-version"]')?.content);
+    if (v && !u.searchParams.has('v')) u.searchParams.set('v', v);
+    return u.href;
   }
-
-
-  function asset(path) {
-    return join(
-      getPrefix(),
-      path
-    );
+  function identity(value) {
+    if (!value) return '';
+    try { const u = new URL(value, W.location.href); u.hash = ''; u.searchParams.delete('v'); u.searchParams.sort(); return u.href; }
+    catch (_) { return ''; }
   }
-
-
-  // Normalize immediately if possible.
-  getPrefix();
-
-
-  // ===========================================================================
-  // ASSET VERSION
-  // ===========================================================================
-
-  function assetVersion() {
-    const el =
-      D.querySelector(
-        'meta[name="asset-version"]'
-      );
-
-    return el
-      ? String(
-          el.getAttribute("content") || ""
-        ).trim()
-      : "";
+  function matching(url, css) {
+    return Array.from(D.querySelectorAll(css ? 'link[rel="stylesheet"]' : 'script[src]')).filter(node => identity(css ? node.href : node.src) === identity(url));
   }
-
-
-  function withV(url) {
-    const v = assetVersion();
-
-    if (!v) return url;
-
-    try {
-      const u = new URL(
-        url,
-        location.href
-      );
-
-      if (!u.searchParams.has("v")) {
-        u.searchParams.set("v", v);
-      }
-
-      return u.href;
-    } catch (_) {
-      return url;
-    }
-  }
-
-
-  // ===========================================================================
-  // CANONICAL ASSET URLS
-  // ===========================================================================
-
-  function wrapperHTML() {
-    return asset(
-      "/__partials/bitcoin-ticker-widget.html"
-    );
-  }
-
-  function wrapperCSS() {
-    return asset(
-      "/__partials/bitcoin-ticker-widget.css"
-    );
-  }
-
-  function hudStateJS() {
-    return asset(
-      "/__partials/widgets/hud-state.js"
-    );
-  }
-
-  function coreCSS() {
-    return asset(
-      "/__partials/widgets/_core/widget-core.css"
-    );
-  }
-
-  function coreJS() {
-    return asset(
-      "/__partials/widgets/_core/widget-core.js"
-    );
-  }
-
-  function fontsJSON() {
-    return asset(
-      "/static/fonts/fonts.json"
-    );
-  }
-
-  function manifestURL() {
-    return asset(
-      "/__partials/widgets/manifest.json"
-    );
-  }
-
-
-  function publishManifestURL() {
-    W.__ZZX_WIDGETS_MANIFEST_URL =
-      manifestURL();
-  }
-
-  publishManifestURL();
-
-
-  // ===========================================================================
-  // ASSET KEYS
-  // ===========================================================================
-
-  function keyify(value) {
-    try {
-      return btoa(
-        unescape(
-          encodeURIComponent(
-            String(value)
-          )
-        )
-      ).replace(/=+$/g, "");
-    } catch (_) {
-      return String(value)
-        .replace(
-          /[^a-z0-9_-]/gi,
-          "_"
-        );
-    }
-  }
-
-
-  // ===========================================================================
-  // CSS LOADER
-  // ===========================================================================
-
-  function stylesheetReady(link) {
-    if (!link) return false;
-
-    if (link.dataset.zzxLoaded === "1") {
-      return true;
-    }
-
-    try {
-      if (link.sheet) {
-        return true;
-      }
-    } catch (_) {
-      // Access can theoretically throw.
-      // Presence of sheet is sufficient when accessible.
-    }
-
-    return false;
-  }
-
-
-  // Wait for actual completion, share pending requests, and bound stalled loads.
-  const pendingAssets = new Map();
-  function knownScript(src) {
-    const path = new URL(src, location.href).pathname;
-    if (path.endsWith("/widget-core.js")) return typeof W.ZZXWidgetsCore?.boot === "function";
-    if (path.endsWith("/hud-state.js")) return !!W.ZZXHUD;
-    return false;
-  }
-
-  function loadAssetOnce(src, css) {
-    const url = withV(src);
-    const key = (css ? "zzxcss:" : "zzxjs:") + keyify(url);
-    if (pendingAssets.has(key)) return pendingAssets.get(key);
-    let node = D.querySelector(`${css ? "link[data-zzx-css" : "script[data-zzx-js"}="${key}"]`);
-    if (node?.dataset.zzxFailed === "1") { node.remove(); node = null; }
-    const absolute = new URL(url, location.href).href;
-    node ||= [...D.querySelectorAll(css ? 'link[rel="stylesheet"]' : 'script[src]')]
-      .find(el => (css ? el.href : el.src) === absolute && el.dataset.zzxFailed !== "1");
-    if (css ? stylesheetReady(node) : knownScript(src)) return Promise.resolve(true);
-    const promise = new Promise(resolve => {
-      node ||= D.createElement(css ? "link" : "script");
-      let timer, settled = false;
-      const finish = ok => {
-        if (settled) return;
-        settled = true; W.clearTimeout(timer);
-        node.removeEventListener("load", onload);
-        node.removeEventListener("error", onerror);
-        node.dataset.zzxLoaded = ok ? "1" : "0";
-        node.dataset.zzxFailed = ok ? "0" : "1";
-        resolve(!!ok);
+  function cssReady(node) { try { return !!node?.sheet && !node.disabled; } catch (_) { return false; } }
+  const exports = {
+    [PATH.hud]: () => typeof W.ZZXHUD?.read === 'function' && typeof W.ZZXHUD?.write === 'function' && typeof W.ZZXHUD?.apply === 'function',
+    [PATH.runtime]: () => typeof W.ZZXWidgetRuntime?.start === 'function' && typeof W.ZZXWidgetRuntime?.register === 'function',
+    [PATH.core]: () => typeof W.ZZXWidgetsCore?.boot === 'function'
+  };
+  const observations = new WeakMap();
+  function observe(node, ready, url) {
+    if (observations.has(node)) return observations.get(node);
+    const job = new Promise((resolve, reject) => {
+      const finish = (ok, message) => {
+        node.removeEventListener('load', loaded); node.removeEventListener('error', failed);
+        node.dataset.zzxLoaded = ok ? '1' : '0'; node.dataset.zzxFailed = ok ? '0' : '1';
+        if (ok) resolve(true); else reject(Error(message + ': ' + url));
       };
-      const onload = () => finish(css ? stylesheetReady(node) : knownScript(src));
-      const onerror = () => finish(false);
-      node.addEventListener("load", onload, {once:true});
-      node.addEventListener("error", onerror, {once:true});
-      timer = W.setTimeout(() => finish(css ? stylesheetReady(node) : knownScript(src)), 12000);
-      if (!node.isConnected) {
-        if (css) { node.rel = "stylesheet"; node.href = url; }
-        else { node.src = url; node.async = false; }
-        node.setAttribute(css ? "data-zzx-css" : "data-zzx-js", key);
-        (D.head || D.documentElement).appendChild(node);
-      }
+      const loaded = () => finish(ready(), 'Asset loaded without required stylesheet/export');
+      const failed = () => finish(false, 'Asset request failed');
+      node.addEventListener('load', loaded, {once:true}); node.addEventListener('error', failed, {once:true});
+      if (ready() || node.dataset.zzxLoaded === '1') loaded();
     });
-    pendingAssets.set(key,promise);
-    promise.then(() => { if(pendingAssets.get(key)===promise) pendingAssets.delete(key); });
-    return promise;
+    observations.set(node, job); job.catch(() => {});
+    return job;
   }
-  function loadCSSOnce(href) { return loadAssetOnce(href,true); }
-  function loadJSOnce(src) { return loadAssetOnce(src,false); }
-
-
-  // ===========================================================================
-  // HTML
-  // ===========================================================================
-
-  async function fetchHTML(url) {
-    const u=withV(url), controller=new AbortController();
-    const timer=W.setTimeout(()=>controller.abort(),12000);
+  function deadline(job, url) {
+    return new Promise((resolve, reject) => {
+      const timer = W.setTimeout(() => reject(Error('Asset still pending after ' + TIMEOUT + 'ms: ' + url)), TIMEOUT);
+      job.then(value => { W.clearTimeout(timer); resolve(value); }, error => { W.clearTimeout(timer); reject(error); });
+    });
+  }
+  function load(path, p, css = false) {
+    const url = target(path,p), check = exports[path];
+    if (!css && check?.()) return Promise.resolve(true);
+    const candidates = matching(url,css);
+    let node = candidates.find(n => n.dataset.zzxFailed !== '1' && css && cssReady(n)) || candidates.find(n => n.dataset.zzxFailed !== '1');
+    if (!node) {
+      candidates.filter(n => n.dataset.zzxFailed === '1').forEach(n => n.remove());
+      node = D.createElement(css ? 'link' : 'script');
+      if (css) { node.rel = 'stylesheet'; node.href = url; }
+      else { node.src = url; node.async = false; if (nonce) node.nonce = nonce; }
+      node.setAttribute(css ? 'data-zzx-css' : 'data-zzx-js', 'ticker:' + path);
+      const job = observe(node, css ? () => cssReady(node) : check, url);
+      (D.head || D.documentElement).appendChild(node);
+      return deadline(job,url);
+    }
+    return deadline(observe(node, css ? () => cssReady(node) : check, url),url);
+  }
+  async function fonts(p) {
+    // The master already imports fonts/fonts.css. Never duplicate physical faces.
+    const master = matching(target(PATH.master,p),true).find(n => n.dataset.zzxFailed !== '1' && !n.disabled);
     try {
-      const response=await fetch(u,{cache:"default",signal:controller.signal});
-      if(!response.ok)throw new Error(`HTML fetch failed ${response.status}: ${u}`);
-      return await response.text();
+      if (master) await deadline(observe(master,()=>cssReady(master),master.href),master.href);
+      else if (!D.getElementById('zzx-local-fonts')) await load(PATH.fonts,p,true);
+    } catch (error) { warn('Local font registry unavailable; CSS fallback fonts remain usable',error); }
+  }
+  async function fetchShell(p) {
+    const url = target(PATH.html,p), abort = new AbortController();
+    const timer = W.setTimeout(()=>abort.abort(),TIMEOUT);
+    try {
+      const response = await W.fetch(url,{cache:'default',credentials:'same-origin',signal:abort.signal});
+      if (!response.ok) throw Error('HUD HTML HTTP ' + response.status);
+      if (response.url && new URL(response.url).origin !== W.location.origin) throw Error('Unexpected HUD HTML origin');
+      const tpl = D.createElement('template'); tpl.innerHTML = await response.text();
+      const rails = tpl.content.querySelectorAll('[data-hud-root], .btc-rail');
+      if (rails.length !== 1 || !rails[0].querySelector('[data-widget-slot], .btc-slot[data-widget], .btc-slot[data-widget-id]')) throw Error('HUD response is missing a valid widget rail');
+      return tpl.content;
     } finally { W.clearTimeout(timer); }
   }
-
-  function injectHTML(mount,html) {
-    const tpl=D.createElement("template");
-    tpl.innerHTML=html;
-    if(!tpl.content.querySelector("[data-hud-root], .btc-rail")) {
-      throw new Error("Ticker HTML response does not contain a HUD shell");
-    }
-    mount.replaceChildren(tpl.content);
+  const getMount = () => D.getElementById('ticker-container') || D.querySelector('[data-hud-root], .btc-rail');
+  const rail = mount => mount?.matches('[data-hud-root], .btc-rail') ? mount : mount?.querySelector('[data-hud-root], .btc-rail') || null;
+  let pending = null, completed = null, observer = null, observedHost = null, observedRail = null;
+  let lastResult = null, retryTimer = null, retryHost = null, retryCount = 0, scheduled = false;
+  function mark(host,state) { if (host?.isConnected) host.dataset.tickerLoaderState = state; }
+  function clearRetry() { if (retryTimer !== null) W.clearTimeout(retryTimer); retryTimer = null; }
+  function retry(host) {
+    if (!host?.isConnected || host !== getMount()) return;
+    if (retryHost !== host) { clearRetry(); retryHost = host; retryCount = 0; }
+    if (retryTimer !== null || retryCount >= 4) return;
+    retryTimer = W.setTimeout(()=>{ retryTimer = null; if (getMount() === host) run(); },1000 * 2 ** retryCount++);
   }
-
-
-  // ===========================================================================
-  // LOCAL FONTS
-  // ===========================================================================
-
-  function ensureLocalFontsOnce() {
-    const existing =
-      D.getElementById(
-        "zzx-local-fonts"
-      );
-
-    if (existing) {
-      return Promise.resolve(true);
-    }
-
-    const style =
-      D.createElement("style");
-
-    style.id = "zzx-local-fonts";
-    style.type = "text/css";
-
-    const f = (filename) =>
-      asset(
-        "/static/fonts/" + filename
-      );
-
-    const fontCSS = `
-
-@font-face{
-  font-family:"AdultSwimFont";
-  src:url("${f("Adult-Swim-Font.ttf")}") format("truetype");
-  font-weight:400;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("${f("IBMPlexMono-Thin.ttf")}") format("truetype");
-  font-weight:100;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("${f("IBMPlexMono-ThinItalic.ttf")}") format("truetype");
-  font-weight:100;
-  font-style:italic;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("${f("IBMPlexMono-ExtraLight.ttf")}") format("truetype");
-  font-weight:200;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("${f("IBMPlexMono-ExtraLightItalic.ttf")}") format("truetype");
-  font-weight:200;
-  font-style:italic;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("${f("IBMPlexMono-Light.ttf")}") format("truetype");
-  font-weight:300;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("${f("IBMPlexMono-LightItalic.ttf")}") format("truetype");
-  font-weight:300;
-  font-style:italic;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("${f("IBMPlexMono-Regular.ttf")}") format("truetype");
-  font-weight:400;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("${f("IBMPlexMono-Italic.ttf")}") format("truetype");
-  font-weight:400;
-  font-style:italic;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("${f("IBMPlexMono-Medium.ttf")}") format("truetype");
-  font-weight:500;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("${f("IBMPlexMono-MediumItalic.ttf")}") format("truetype");
-  font-weight:500;
-  font-style:italic;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("${f("IBMPlexMono-SemiBold.ttf")}") format("truetype");
-  font-weight:600;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("${f("IBMPlexMono-Bold.ttf")}") format("truetype");
-  font-weight:700;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("${f("IBMPlexMono-BoldItalic.ttf")}") format("truetype");
-  font-weight:700;
-  font-style:italic;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("${f("IBMPlexMono-Text.ttf")}") format("truetype");
-  font-weight:450;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("${f("IBMPlexMono-TextItalic.ttf")}") format("truetype");
-  font-weight:450;
-  font-style:italic;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexSansJP";
-  src:url("${f("IBMPlexSansJP-Thin.ttf")}") format("truetype");
-  font-weight:100;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexSansJP";
-  src:url("${f("IBMPlexSansJP-ExtraLight.ttf")}") format("truetype");
-  font-weight:200;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexSansJP";
-  src:url("${f("IBMPlexSansJP-Light.ttf")}") format("truetype");
-  font-weight:300;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexSansJP";
-  src:url("${f("IBMPlexSansJP-Regular.ttf")}") format("truetype");
-  font-weight:400;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexSansJP";
-  src:url("${f("IBMPlexSansJP-Text.ttf")}") format("truetype");
-  font-weight:450;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexSansJP";
-  src:url("${f("IBMPlexSansJP-Medium.ttf")}") format("truetype");
-  font-weight:500;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexSansJP";
-  src:url("${f("IBMPlexSansJP-SemiBold.ttf")}") format("truetype");
-  font-weight:600;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexSansJP";
-  src:url("${f("IBMPlexSansJP-Bold.ttf")}") format("truetype");
-  font-weight:700;
-  font-style:normal;
-  font-display:swap;
-}
-
-@font-face{
-  font-family:"IBMPlexMath";
-  src:url("${f("IBMPlexMath-Regular.ttf")}") format("truetype");
-  font-weight:400;
-  font-style:normal;
-  font-display:swap;
-}
-
-:root{
-  --zzx-font-display:
-    "AdultSwimFont",
-    "IBMPlexMono",
-    ui-monospace,
-    monospace;
-
-  --zzx-font-mono:
-    "IBMPlexMono",
-    ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    Monaco,
-    Consolas,
-    "Liberation Mono",
-    monospace;
-
-  --zzx-font-sans:
-    "IBMPlexSansJP",
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    Arial,
-    sans-serif;
-}
-`;
-
-    style.appendChild(
-      D.createTextNode(fontCSS)
-    );
-
-    (
-      D.head ||
-      D.documentElement
-    ).appendChild(style);
-
-    // fonts.json remains the canonical font-set contract.
-    // Font loading itself does not fail merely because this
-    // optional verification request is unavailable.
-    const controller = new AbortController();
-    const timer = W.setTimeout(() => controller.abort(), 5000);
-    return fetch(
-      withV(fontsJSON()),
-      {
-        cache: "no-store",
-        signal: controller.signal
-      }
-    )
-      .then((response) => {
-        if (!response.ok) {
-          console.warn(
-            "[ticker-loader] fonts.json unavailable:",
-            response.status
-          );
-        }
-
-        return response.ok;
-      })
-      .catch(() => false)
-      .finally(() => W.clearTimeout(timer));
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    W.setTimeout(()=>{scheduled = false; run();},0);
   }
-
-
-  // ===========================================================================
-  // PARTIALS
-  // ===========================================================================
-
-  function waitForPartials(
-    timeoutMs = 3500
-  ) {
-    if (W.__zzx_partials_ready) {
-      return Promise.resolve(true);
-    }
-
-    return new Promise((resolve) => {
-      let done = false;
-
-      const finish = (ok) => {
-        if (done) return;
-
-        done = true;
-        W.removeEventListener("zzx:partials:ready",onReady);
-        W.removeEventListener("zzx:partials-ready",onReady);
-        resolve(Boolean(ok));
-      };
-
-      const onReady = () => {
-        W.__zzx_partials_ready = true;
-        finish(true);
-      };
-
-      W.addEventListener(
-        "zzx:partials:ready",
-        onReady,
-        { once: true }
-      );
-
-      W.addEventListener(
-        "zzx:partials-ready",
-        onReady,
-        { once: true }
-      );
-
-      const started =
-        performance.now();
-
-      (function poll() {
-        if (done) return;
-
-        const header =
-          D.getElementById(
-            "zzx-header"
-          );
-
-        if (
-          header &&
-          header.childNodes &&
-          header.childNodes.length
-        ) {
-          finish(true);
-          return;
-        }
-
-        if (
-          performance.now() - started >=
-          timeoutMs
-        ) {
-          finish(false);
-          return;
-        }
-
-        W.setTimeout(
-          poll,
-          60
-        );
-      })();
-    });
-  }
-
-
-  // ===========================================================================
-  // MOUNT STATE
-  // ===========================================================================
-
-  function getMount() {
-    return D.getElementById(
-      "ticker-container"
-    );
-  }
-
-
-  function hasWrapper(mount) {
-    if (!mount) return false;
-
-    return Boolean(
-      mount.querySelector(
-        "[data-hud-root]"
-      ) ||
-      mount.querySelector(
-        ".btc-rail"
-      )
-    );
-  }
-
-
-  // ===========================================================================
-  // INFRASTRUCTURE
-  // ===========================================================================
-
-  async function ensureInfrastructure() {
-    // Re-evaluate prefix AFTER partials are stable.
-    getPrefix();
-    publishManifestURL();
-
-    // Fonts remain first.
-    ensureLocalFontsOnce().catch(() => false);
-
-    // CSS before HTML.
-    const [okWrapCSS, okCoreCSS] = await Promise.all([
-      loadCSSOnce(wrapperCSS()), loadCSSOnce(coreCSS())
-    ]);
-
-    if(!okWrapCSS || !okCoreCSS) throw new Error("Required HUD stylesheet unavailable");
-    return {okWrapCSS,okCoreCSS};
-  }
-
-
-  async function ensureScripts() {
-    // HUD state must exist before core boots.
-    const okHUD =
-      await loadJSOnce(
-        hudStateJS()
-      );
-
-    if (!okHUD) {
-      console.warn(
-        "[ticker-loader] hud-state failed:",
-        hudStateJS()
-      );
-    }
-
-    const okCore =
-      await loadJSOnce(
-        coreJS()
-      );
-
-    if (!okCore) {
-      console.warn(
-        "[ticker-loader] widget-core failed:",
-        coreJS()
-      );
-    }
-
-    if(!okHUD || !okCore) throw new Error("Required HUD/core script unavailable");
-    return {okHUD,okCore};
-  }
-
-
-  // ===========================================================================
-  // BOOT
-  // ===========================================================================
-
-  let observer=null, observedMount=null, observedParent=null;
   function bindObserver() {
-    if(typeof MutationObserver!=="function")return;
-    const mount=getMount();
-    const parent=mount?.parentNode || D.body || D.documentElement;
-    if(observer && mount===observedMount && parent===observedParent)return;
-    if(!observer)observer=new MutationObserver(()=>{
-      const changed=getMount()!==observedMount;
-      bindObserver();
-      const current=getMount();
-      if(current && (changed || !hasWrapper(current) || typeof W.ZZXWidgetsCore?.boot!=="function")) {
-        bootOnceForCurrentMount();
-      }
+    if (observer || typeof MutationObserver !== 'function' || !D.documentElement) return;
+    observedHost = getMount(); observedRail = rail(observedHost);
+    observer = new MutationObserver(()=>{
+      const host = getMount(), root = rail(host);
+      if (host === observedHost && root === observedRail) return;
+      observedHost = host; observedRail = root;
+      if (!pending && host) schedule();
     });
-    observer.disconnect();
-    if(parent)observer.observe(parent,{childList:true,subtree:false});
-    if(mount)observer.observe(mount,{childList:true,subtree:false});
-    observedMount=mount;observedParent=parent;
-    D.__zzxTickerLoaderObserver=observer;
+    observer.observe(D.documentElement,{childList:true,subtree:true});
+    D.__zzxTickerLoaderObserver = observer;
   }
-
-  let bootPromise = null;
-  let bootAgain = false;
-
-
-  function bootOnceForCurrentMount() {
-    if (bootPromise) { bootAgain=true; return bootPromise; }
-    bootPromise=(async () => {
-    try {
-      await waitForPartials();
-
-      // Prefix may have changed while partials were loading.
-      getPrefix();
-      publishManifestURL();
-
-      const mount = getMount();
-
-      if (!mount) return false;
-      bindObserver();
-      mount.dataset.tickerLoaderState="loading";
-
-      // Always recover infrastructure even when wrapper already exists.
-      const infrastructure = ensureInfrastructure();
-      const wrapperPending = hasWrapper(mount) ? Promise.resolve(null) : fetchHTML(wrapperHTML());
-      const [_, html] = await Promise.all([infrastructure, wrapperPending]);
-
-      // Only replace mount HTML if wrapper is absent.
-      if (html !== null && !hasWrapper(mount)) {
-
-        // Mount itself could have been replaced while fetching.
-        const currentMount =
-          getMount();
-
-        if (!currentMount) {
-          return;
-        }
-
-        if (!hasWrapper(currentMount)) {
-          injectHTML(
-            currentMount,
-            html
-          );
-        }
-      }
-
-      // CRITICAL:
-      // Existing wrapper does NOT mean scripts are healthy.
-      // Always ensure hud-state and widget-core.
-      await ensureScripts();
-
-      // Explicit core kick remains idempotent.
-      try {
-        if (
-          W.ZZXWidgetsCore &&
-          typeof W.ZZXWidgetsCore.boot ===
-            "function"
-        ) {
-          await W.ZZXWidgetsCore.boot();
-        }
-      } catch (err) { throw err; }
-      const active=getMount();
-      if(active?.isConnected)active.dataset.tickerLoaderState="loaded";
+  async function orchestrate() {
+    // If a partial replaces the mount while assets are in flight, finish on the
+    // new mount. Never label a different, uninitialized rail as loaded.
+    for (let pass=0; pass<8; pass++) {
+      const host = getMount();
+      if (!host) return false;
+      const root = rail(host);
+      if (completed?.host === host && completed.root === root && root && exports[PATH.hud]() && exports[PATH.runtime]() && exports[PATH.core]()) return true;
+      mark(host,'loading');
+      const p = site();
+      const fontJob = fonts(p);
+      const shellJob = Promise.all([load(PATH.shell,p,true),load(PATH.css,p,true)]);
+      const htmlJob = root ? Promise.resolve(null) : fetchShell(p);
+      const [, , fragment] = await Promise.all([fontJob,shellJob,htmlJob]);
+      if (host !== getMount()) continue;
+      if (fragment && !rail(host)) host.appendChild(fragment); // retain legacy content
+      const mountedRail = rail(host);
+      if (!mountedRail) continue;
+      await load(PATH.hud,p);
+      await load(PATH.runtime,p);
+      await W.ZZXWidgetRuntime.start();
+      await load(PATH.core,p);
+      if (host !== getMount() || mountedRail !== rail(host)) continue;
+      const result = await W.ZZXWidgetsCore.boot();
+      if (host !== getMount() || mountedRail !== rail(host)) continue;
+      if (result === false || result?.ok === false) throw Error('Widget core reported initialization failure');
+      lastResult = result ?? null;
+      W.ZZXHUD.reconcile?.(); W.ZZXWidgetRuntime.reconcile?.();
+      const degraded = !!(result?.failed || result?.missing || result?.manifestFallback || Object.values(result?.providers || {}).some(v=>v===false));
+      // "loaded" preserves the existing consumer contract; degraded is separate.
+      host.dataset.tickerLoaderDegraded = degraded ? '1' : '0';
+      mark(host,'loaded'); completed = {host,root:mountedRail};
+      clearRetry(); retryHost = host; retryCount = 0;
+      W.dispatchEvent(new CustomEvent('zzx:ticker:ready',{detail:{degraded,result:lastResult}}));
       return true;
-
-    } catch (err) {
-      console.error(
-        "[ZZX ticker-loader] fatal:",
-        err
-      );
-
-      const active=getMount();
-      if(active)active.dataset.tickerLoaderState="error";
-      return false;
-    } finally {
-      // The shared promise is reset below, after this async operation settles.
-
-
-      if (bootAgain) {
-        bootAgain = false;
-
-        W.setTimeout(
-          bootOnceForCurrentMount,
-          0
-        );
-      }
     }
-    })();
-    const pending=bootPromise;
-    pending.then(()=>{if(bootPromise===pending)bootPromise=null;});
-    return pending;
+    throw Error('HUD mount changed repeatedly during initialization');
   }
-
-  W.ZZXTickerLoader=Object.freeze({__version:2,boot:bootOnceForCurrentMount});
-
-  // ===========================================================================
-  // INITIAL BOOT
-  // ===========================================================================
-
-  bootOnceForCurrentMount();
-
-
-  // ===========================================================================
-  // PARTIAL READY EVENTS
-  // ===========================================================================
-
-  // These remain useful even after the initial timeout path.
-  W.addEventListener(
-    "zzx:partials:ready",
-    () => {
-      getPrefix();
-      bootOnceForCurrentMount();
-    }
-  );
-
-  W.addEventListener(
-    "zzx:partials-ready",
-    () => {
-      getPrefix();
-      bootOnceForCurrentMount();
-    }
-  );
-
-
-  // Observer rebinding is installed below and also called by every boot.
+  function boot() {
+    if (pending) return pending;
+    bindObserver();
+    const host = getMount();
+    if (!host) return Promise.resolve(false);
+    clearRetry();
+    const work = orchestrate().catch(error=>{
+      warn('HUD initialization failed',error); completed = null;
+      const active = getMount(); mark(active,'error'); retry(active); return false;
+    });
+    pending = work;
+    work.then(()=>{
+      if (pending === work) pending = null;
+      const active = getMount();
+      if (active && completed && (completed.host !== active || completed.root !== rail(active))) schedule();
+    });
+    return work;
+  }
+  function run() { boot().catch(warn); }
+  const api = Object.freeze({__version:VERSION,boot,get lastResult(){return lastResult;}});
+  W.ZZXTickerLoader = api; W.__ZZX_TICKER_LOADER_BOOTED = true;
+  // Publish early for a separately included widget core; resolve again at boot.
+  try { site(); } catch (error) { warn(error); }
+  for (const event of ['zzx:partials:ready','zzx:partials-ready']) W.addEventListener(event,run);
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded',run,{once:true}); else run();
   bindObserver();
 })();
