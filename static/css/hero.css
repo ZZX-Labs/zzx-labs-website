@@ -1,99 +1,189 @@
-/* static/css/hero.css
-   Hero section (components layer)
-   - Uses theme tokens from colors.css
-   - Background image path corrected for css/ → images/
-*/
-
+/* static/css/hero.css — shared Hero component (components layer).
+ * Retain the local artwork and legacy markup. Content determines height;
+ * a viewport-relative minimum preserves the original short-Hero layout.
+ * Root /style.css may intentionally override the homepage presentation.
+ */
 .hero {
-    position: relative;
-    inline-size: 100%;
-    block-size: 80vh; /* 80% viewport height */
-    background: url('../images/hero.jpg') center / cover no-repeat;
-    display: grid;
-    place-items: center;
-    text-align: center;
-    color: #fff;
-    overflow: hidden;
-    isolation: isolate; /* keep overlay effects scoped */
+  --hero-green: var(--zzx-theme-green, var(--accent-2, #c0d674));
+  --hero-amber: var(--zzx-theme-ochre, var(--accent, #e6a42b));
+  --hero-text: var(--zzx-theme-text, var(--text, #d1d1d1));
+  --hero-mono: var(--zzx-theme-font-mono, var(--zzx-font-mono, var(--font-body, "IBM Plex Mono", monospace)));
+  --hero-body: var(--zzx-theme-font-body, var(--font-body, var(--hero-mono)));
+  --hero-display: var(--zzx-theme-font-display, var(--zzx-font-display, var(--font-display, "Adult Swim Font", var(--hero-mono))));
+  --hero-content-width: 900px;
+  --hero-gutter: clamp(1rem, 3vw, 2rem);
+  --hero-action-gap: .75rem;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: auto;
+  min-block-size: 80vh;
+  min-block-size: 80svh;
+  max-block-size: none;
+  padding-block: clamp(1.5rem, 5vh, 4rem);
+  padding-inline: var(--hero-gutter);
+  background-color: var(--zzx-theme-hero-bg, var(--hero-bg, #262626));
+  background-image: url('../images/hero.jpg');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  text-align: center;
+  color: var(--hero-text);
+  overflow: visible;
 }
 
-/* Overlay reads from tokens, adjustable via --hero-overlay-op */
+/* Pseudo-element is the default overlay for older markup. Explicit legacy
+ * overlays are inert by default; modern browsers select exactly one layer.
+ * Match the homepage's existing z-index: overlay 0, content 1. */
+.hero::before,
+.hero > .hero-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+}
 .hero::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: rgba(0,0,0,var(--hero-overlay-op, 0.5));
-    z-index: 1;
+  content: "";
+  background-color: var(--hero-overlay-color, #000);
+  opacity: var(--hero-overlay-op, .5);
 }
-
-.hero-overlay { /* legacy hook if used in markup */
-    position: absolute;
-    inset: 0;
-    background: rgba(0,0,0,var(--hero-overlay-op, 0.5));
-    z-index: 1;
+.hero > .hero-overlay {
+  background: none;
 }
+@supports selector(.hero:has(> .hero-overlay)) {
+  .hero:has(> .hero-overlay:not([hidden]))::before { content: none; }
+  .hero > .hero-overlay:not([hidden]) {
+    background-color: var(--hero-overlay-color, #000);
+    background-color: color-mix(in srgb, var(--hero-overlay-color, #000) calc(clamp(0, var(--hero-overlay-op, .5), 1) * 100%), transparent);
+  }
+  /* The opacity fallback is needed on engines without color-mix(). */
+  @supports not (color: color-mix(in srgb, black 50%, transparent)) {
+    .hero > .hero-overlay:not([hidden]) { opacity: var(--hero-overlay-op, .5); }
+  }
+}
+/* Pass 01's homepage always supplies a decorative overlay; Pass 02 styles
+ * it independently. Avoid doubling it even on browsers without :has(). */
+body.home > main > .hero::before { content: none; }
 
 .hero-content {
-    position: relative;
-    z-index: 2;
-    max-inline-size: 900px;
-    margin-inline: auto;
-    padding: 1rem;
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: min(100%, var(--hero-content-width));
+  min-inline-size: 0;
+  margin-inline: auto;
+  padding: 1rem;
+  font-family: var(--hero-body);
+  overflow-wrap: anywhere;
 }
-
-/* Headings */
 .hero-content h1 {
-    font-family: var(--font-display, 'Adult Swim Font', 'IBM Plex Mono', monospace);
-    font-size: clamp(2.5rem, 5vw, 5rem);
-    color: var(--accent-2, #c0d674);
-    line-height: 1.15;
-    margin-bottom: 0.8rem;
+  font-family: var(--hero-display);
+  font-size: clamp(2.5rem, 5vw, 5rem);
+  color: var(--hero-green);
+  line-height: 1.15;
+  margin-block: 0 .8rem;
 }
-
 .hero-content h2 {
-    font-family: var(--font-body, 'IBM Plex Mono', monospace);
-    font-size: clamp(1.4rem, 3vw, 2.5rem);
-    color: var(--accent, #e6a42b);
-    margin-bottom: 0.8rem;
+  font-family: var(--hero-body);
+  font-size: clamp(1.4rem, 3vw, 2.5rem);
+  color: var(--hero-amber);
+  line-height: 1.25;
+  margin-block: 0 .8rem;
 }
-
 .hero-content h4 {
-    font-family: var(--font-body, 'IBM Plex Mono', monospace);
-    font-size: clamp(1rem, 2vw, 1.5rem);
-    color: var(--accent-2, #c0d674);
-    margin-bottom: 0.8rem;
+  font-family: var(--hero-body);
+  font-size: clamp(1rem, 2vw, 1.5rem);
+  color: var(--hero-green);
+  line-height: 1.4;
+  margin-block: 0 .8rem;
 }
-
 .hero-content p {
-    font-family: var(--font-body, 'IBM Plex Mono', monospace);
-    font-size: 1rem;
-    color: var(--text, #d1d1d1);
-    margin-bottom: 1.25rem;
-    line-height: 1.65;
+  font-family: var(--hero-body);
+  font-size: 1rem;
+  color: var(--hero-text);
+  margin-block: 0 1.25rem;
+  line-height: 1.65;
 }
+.hero-content > :last-child { margin-block-end: 0; }
+.hero-content :is(img, video, svg) { max-inline-size: 100%; }
 
-/* Buttons: reuse global .btn, allow slight hero-specific tweak */
+/* Retain standalone button spacing; flex rows use a single gap, not both
+ * gap and adjacent sibling margins. Detailed button appearance stays in
+ * buttons.css and the homepage stylesheet. */
 .hero-content .btn {
-    /* inherits .btn from buttons.css */
-    margin-top: 0.25rem;
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  margin-block-start: .25rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
-.hero-content .btn + .btn {
-    margin-left: 0.75rem; /* spacing for multiple CTAs */
+.hero-content .btn + .btn { margin-inline-start: .75rem; }
+.hero-content .cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: var(--hero-action-gap);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.hero-content .cta-row > .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 0;
+  margin: 0;
+  text-align: center;
+}
+.hero-content :is(a, button):focus-visible {
+  outline: 2px solid var(--hero-amber);
+  outline-offset: 3px;
 }
 
-/* Responsive */
+/* Explicit light appearance uses a light scrim for dark text on shared
+ * image-backed heroes. Custom JSON themes may override the scrim variables.
+ * Homepage overlay remains owned by /style.css. */
+:root[data-theme="light"] .hero,
+.theme-light .hero {
+  --hero-overlay-color: var(--hero-bg, #f0f2f6);
+  --hero-overlay-op: .88;
+}
+@media (prefers-color-scheme: light) {
+  :root:is([data-theme="auto"], [data-theme="system"]):not([data-zzx-theme]) .hero {
+    --hero-overlay-color: var(--hero-bg, #f0f2f6);
+    --hero-overlay-op: .88;
+  }
+}
 @media (max-width: 768px) {
-    .hero {
-        block-size: 70vh;
-        padding: 1rem;
-    }
-    .hero-content .btn + .btn {
-        display: inline-block;
-        margin-left: 0.5rem;
-    }
+  .hero {
+    min-block-size: 70vh;
+    min-block-size: 70svh;
+    padding-block: clamp(1.25rem, 5vh, 2.5rem);
+  }
+  .hero-content { padding: .75rem 0; }
+  .hero-content .btn + .btn { margin-inline-start: .5rem; }
+  .hero-content .cta-row > .btn { margin: 0; }
 }
-
-/* Reduced motion: no parallax-y scroll tricks later */
+@media (max-width: 480px) {
+  .hero-content h1 { font-size: clamp(2rem, 8vw, 2.5rem); }
+  .hero-content .cta-row > .btn { flex: 1 1 9rem; }
+}
 @media (prefers-reduced-motion: reduce) {
-    .hero { background-attachment: initial; }
+  .hero { background-attachment: scroll; }
+}
+@media (forced-colors: active) {
+  .hero { background-image: none; background-color: Canvas; color: CanvasText; }
+  .hero::before, .hero > .hero-overlay { background: none; }
+  .hero-content :is(a, button):focus-visible { outline-color: Highlight; }
+}
+@media print {
+  .hero { min-block-size: 0; background-image: none; }
+  .hero::before, .hero > .hero-overlay { display: none; }
 }
