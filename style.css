@@ -1,130 +1,280 @@
-/* Local homepage stylesheet: imports global stack, then scoped overrides */
-/* TIP: Prefer linking /static/styles.css in HTML rather than @import for perf. */
-@import url('/static/styles.css');
-
-/* Brand tokens */
-:root {
-  --accent: #c0d674;     /* primary action (green) */
-  --accent-alt: #e6a42b; /* secondary (ochre) */
-  --muted: #8a8f98;
+/* /style.css — ZZX-Labs R&D homepage only.
+ * Global CSS is linked once by index.html, before this file.
+ * Settings, navigation, HUD and Operations Center own their component CSS.
+ */
+body.home {
+  --home-green: var(--zzx-theme-green, var(--brand-green, #c0d674));
+  --home-ochre: var(--zzx-theme-ochre, var(--brand-amber, #e6a42b));
+  --home-text: var(--zzx-theme-text, var(--text, #e8e8e8));
+  --home-muted: var(--zzx-theme-muted, var(--muted, #b7bf9a));
+  --home-bg: var(--zzx-theme-bg1, var(--bg1, #0b0b0b));
+  --home-line: var(--zzx-theme-line, var(--line, #2a2a2a));
+  --home-mono: var(--zzx-theme-font-mono, var(--zzx-font-mono, "IBM Plex Mono", ui-monospace, monospace));
+  --home-display: var(--zzx-theme-font-display, var(--zzx-font-display, "Adult Swim Font", var(--home-mono)));
+  --home-body: var(--zzx-theme-font-body, var(--home-mono));
+  --home-radius: var(--zzx-theme-radius, 8px);
+  --home-gap: var(--zzx-theme-gap, clamp(.75rem, 2vw, 1.5rem));
+  --home-gutter: clamp(.75rem, 2.5vw, 1.5rem);
+  --home-rail: var(--header-rail, 1100px);
+  --home-action-ink: #0e1116;
+  min-inline-size: 0;
 }
 
-/* Page safety */
-html, body.home { max-width: 100vw; overflow-x: hidden; }
+/* Do not set overflow on html/body: it clips navigation and can break sticky HUDs. */
+body.home > main {
+  box-sizing: border-box;
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
 
-/* =========================
-   HERO (strong override of global hero.css)
-   ========================= */
-body.home .hero {
+/* Replace legacy spacer BRs with consistent component spacing. */
+body.home > main > br { display: none; }
+body.home > main > :is(.settings, .widgets, .hero, .operations-center) {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-block: var(--home-gap);
+}
+body.home > main > .settings {
+  display: block;
   position: relative;
+  inline-size: 100%;
+  padding: 0;
+  min-block-size: 0;
+  overflow: visible;
+}
+body.home > main > .settings > #settings-container,
+body.home > main > .settings #settings,
+body.home > main > .settings #themes,
+body.home > main > .widgets > #ticker-container,
+body.home > main > .operations-center > #zzx-operations-center {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+body.home > main > .widgets {
+  display: block;
+  inline-size: 100%;
+  padding: 0;
+  overflow: visible;
+}
+body.home > main > .operations-center {
+  display: block;
+  inline-size: 100%;
+  padding: 0;
+  overflow: visible;
+}
+
+/* HERO — retain the existing global artwork/background image. */
+body.home > main > .hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  justify-items: center;
+  inline-size: 100%;
   text-align: center;
-  /* Kill any global fixed height/clipping */
   block-size: auto !important;
   min-block-size: 0 !important;
+  max-block-size: none !important;
   height: auto !important;
+  min-height: 0 !important;
   max-height: none !important;
   overflow: visible !important;
-  /* Real padding that protects top & bottom lines */
-  padding-top: max(env(safe-area-inset-top, 0px), clamp(24px, 7vh, 64px));
-  padding-bottom: max(env(safe-area-inset-bottom, 0px), clamp(28px, 8vh, 72px));
-  padding-left: 1rem;
-  padding-right: 1rem;
+  padding-block: clamp(1.75rem, 6vh, 4rem) clamp(2rem, 7vh, 4.5rem);
+  padding-inline: var(--home-gutter);
+  background-color: var(--home-bg);
+  color: var(--home-text);
 }
-
-body.home .hero-overlay {
-  position: absolute; inset: 0;
-  background: linear-gradient(180deg,
-    rgba(0,0,0,.45) 0%,
-    rgba(0,0,0,.35) 40%,
-    rgba(0,0,0,.55) 100%);
-  pointer-events: none;
+body.home > main > .hero > .hero-overlay {
+  position: absolute;
+  inset: 0;
   z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.40) 40%, rgba(0,0,0,.65));
 }
-
-body.home .hero-content {
+body.home > main > .hero > .hero-content {
   position: relative;
   z-index: 1;
-  max-width: 1000px;
-  margin-inline: auto;
-  /* Prevent last line flush-cut */
-  padding-block: .25rem 1rem;
-  padding-inline: 16px; /* side gutters */
   box-sizing: border-box;
+  display: block;
+  inline-size: 100%;
+  max-inline-size: min(100%, var(--home-rail));
+  min-inline-size: 0;
+  block-size: auto;
+  max-block-size: none;
+  margin: 0 auto;
+  padding: .25rem 0 1rem;
+  overflow: visible;
+  transform: none;
+  font-family: var(--home-body);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+body.home > main > .hero > .hero-content > br { display: none; }
+body.home > main > .hero > .hero-content > .zzx-kicker {
+  margin: 0 auto .75rem;
+  color: var(--home-ochre);
+  font: 500 clamp(.75rem, 1.5vw, .9rem)/1.5 var(--home-mono);
+  letter-spacing: .06em;
+  max-inline-size: 75ch;
+}
+body.home > main > .hero > .hero-content > h1 {
+  margin: 0 auto .5rem;
+  color: var(--home-green);
+  font-family: var(--home-display);
+  font-size: clamp(2.25rem, 6vw, 4.75rem);
+  font-weight: 400;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+body.home > main > .hero > .hero-content > h4 {
+  margin: 0 auto 1.5rem;
+  color: var(--home-text);
+  font-family: var(--home-mono);
+  font-size: clamp(.95rem, 2vw, 1.2rem);
+  font-weight: 500;
+  line-height: 1.5;
+  max-inline-size: 70ch;
 }
 
-body.home .hero-content * { line-height: 1.5; }
-
-/* =========================
-   AREAS — single column, centered, no bullets
-   ========================= */
-.home .areas {
+/* AREAS — preserve every entry and the requested centered, single-column layout. */
+body.home > main > .hero .areas {
+  display: block !important;
+  box-sizing: border-box;
+  list-style: none !important;
+  columns: auto !important;
+  column-count: 1 !important;
+  inline-size: min(100%, 780px);
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  block-size: auto !important;
+  max-block-size: none !important;
+  margin: 1.25rem auto;
+  padding: 0;
+  text-align: center;
+  overflow: visible;
+}
+body.home > main > .hero .areas > li {
   display: block !important;
   list-style: none !important;
-  margin: 18px auto;
-  padding: 0 16px;
-  width: min(780px, 100%);
-  text-align: center;
+  float: none;
   box-sizing: border-box;
-  overflow-x: hidden;
-}
-
-.home .areas li {
-  list-style: none !important;
-  display: block;
-  margin: 6px 0;
-  padding: 2px 0;
-  color: #d6d9df;
+  max-inline-size: 100%;
+  margin: .25rem 0;
+  padding: .1rem .25rem;
+  color: var(--home-text);
+  font: 400 clamp(.875rem, 1.7vw, 1rem)/1.55 var(--home-body);
+  white-space: normal;
   overflow-wrap: anywhere;
-  word-break: break-word;
+  word-break: normal;
   hyphens: auto;
 }
+body.home > main > .hero .areas > li::marker,
+body.home > main > .hero .areas > li::before { content: none !important; }
 
-.home .areas li::marker { content: none !important; }
-.home .areas li::before  { content: none !important; }
-
-/* Extra bottom breathing room on ultra-short screens */
-@media (max-height: 540px) {
-  body.home .hero { padding-bottom: 96px !important; }
+/* Hero actions only — leave every other .btn and .notice untouched. */
+body.home > main > .hero .notice {
+  max-inline-size: 75ch;
+  margin: 1.5rem auto 1rem;
+  padding: .65rem .85rem;
+  color: var(--home-muted);
+  background: rgba(0,0,0,.28);
+  border: 1px solid var(--home-line);
+  border-inline-start: 3px solid var(--home-ochre);
+  border-radius: var(--home-radius);
+  font: 400 .9rem/1.55 var(--home-mono);
+  overflow-wrap: anywhere;
 }
-
-/* Wide displays (4K/TV) — allow a little more width */
-@media (min-width: 1600px) {
-  .home .areas { width: min(900px, 100%); }
-}
-
-/* =========================
-   Buttons (brand locked)
-   ========================= */
-.home .btn {
-  display: inline-block;
-  background: var(--accent);
-  color: #0e1116;
-  border: 1px solid rgba(255,255,255,0.12);
-  padding: .5rem .9rem;
-  border-radius: 8px;
-  text-decoration: none;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.home .btn:hover { filter: brightness(1.05); }
-
-.home .btn.alt { background: var(--accent-alt); color: #0e1116; }
-
-.home .cta-row {
-  display: inline-flex;
-  gap: .6rem;
+body.home > main > .hero .cta-row {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
   flex-wrap: wrap;
-  margin-top: .4rem;
+  gap: .65rem;
+  margin: 1.25rem auto 0;
+  max-inline-size: 100%;
+}
+body.home > main > .hero .cta-row > .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: .65rem 1rem;
+  border: 1px solid var(--home-green);
+  border-radius: var(--home-radius);
+  background: var(--home-green);
+  color: var(--home-action-ink);
+  font: 700 .9rem/1.35 var(--home-mono);
+  text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  box-shadow: none;
+  transform: none;
+  transition: filter .15s ease, outline-color .15s ease;
+}
+body.home > main > .hero .cta-row > .btn.alt {
+  background: var(--home-ochre);
+  border-color: var(--home-ochre);
+  color: var(--home-action-ink);
+}
+@supports (color: contrast-color(white)) {
+  body.home > main > .hero .cta-row > .btn { color: contrast-color(var(--home-green)); }
+  body.home > main > .hero .cta-row > .btn.alt { color: contrast-color(var(--home-ochre)); }
+}
+@media (hover: hover) {
+  body.home > main > .hero .cta-row > .btn:hover { filter: brightness(1.1); }
+}
+body.home > main > .hero .cta-row > .btn:focus-visible {
+  outline: 2px solid var(--home-text);
+  outline-offset: 3px;
+}
+body.home > main > .hero .slogan {
+  margin: 1.5rem auto 0;
+  max-inline-size: 75ch;
+  color: var(--home-green);
+  font: 500 clamp(.875rem, 1.7vw, 1rem)/1.6 var(--home-mono);
+  overflow-wrap: anywhere;
 }
 
-.home .notice {
-  color: var(--muted);
-  font-style: italic;
-  margin: .25rem auto .6rem;
+@media (max-width: 480px) {
+  body.home > main > .hero .cta-row > .btn { flex: 1 1 9rem; }
+  body.home > main > .hero .notice { text-align: start; }
 }
-
-/* Motion safety */
+@media (max-width: 340px) {
+  body.home > main > .hero .cta-row > .btn { flex-basis: 100%; }
+}
+@media (max-height: 540px) {
+  body.home > main > .hero { padding-block-end: 2.5rem; }
+}
+@media (min-width: 1600px) {
+  body.home > main > .hero .areas { inline-size: min(100%, 900px); }
+}
+@supports (padding: max(1px, 2px)) {
+  body.home > main > .hero {
+    padding-inline-start: max(var(--home-gutter), env(safe-area-inset-left, 0px));
+    padding-inline-end: max(var(--home-gutter), env(safe-area-inset-right, 0px));
+    padding-block-end: max(2rem, env(safe-area-inset-bottom, 0px), clamp(2rem, 7vh, 4.5rem));
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
+  body.home > main > .hero,
+  body.home > main > .hero * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  body.home > main > .hero .cta-row > .btn { border-color: ButtonText; }
+  body.home > main > .hero > .hero-overlay { background: none; }
 }
