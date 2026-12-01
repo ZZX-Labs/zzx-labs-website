@@ -1,20 +1,28 @@
-(function(){
+// __partials/widgets/_shared/zzx-bitnodes.js
+// Shared local-first Bitcoin node telemetry. Provider v10; snapshot schema v9.
+// Source timestamps are not retrieval timestamps. Unknown values remain null.
+(function () {
   "use strict";
-
-  const W=window;
-  const D=document;
-
-  if(W.ZZXBitnodes?.__version>=9)return;
-
-  const DEFAULT_REFRESH_MS=5_000;
-  const DEFAULT_STALE_MS=24*60*60*1000;
-  const CONFIG_URL="/bitcoin/bitnodes/api/sources.json";
-  const HISTORY_URL="/bitcoin/bitnodes/api/history.json";
-  const EVENT="zzx:bitnodes:update";
-  const CACHE_KEY="zzx.bitnodes.shared.snapshot.v8";
-  const HISTORY_KEY="zzx.bitnodes.shared.history.v4";
-  const HISTORY_MAX=1440;
-  const GEOGRAPHY_CANDIDATES=[
+  const W = window;
+  if (W.ZZXBitnodes?.__version >= 10) {
+    W.ZZXBitnodesData ||= W.ZZXBitnodes;
+    return;
+  }
+  const DEFAULT_REFRESH_MS = 5000, DEFAULT_STALE_MS = 86400000;
+  const CONFIG_URL = "/bitcoin/bitnodes/api/sources.json";
+  const HISTORY_URL = "/bitcoin/bitnodes/api/history.json";
+  const EVENT = "zzx:bitnodes:update";
+  const CACHE_KEY = "zzx.bitnodes.shared.snapshot.v8";
+  const HISTORY_KEY = "zzx.bitnodes.shared.history.v4";
+  const HISTORY_MAX = 1440, GEO_TTL = 60000, CONFIG_TTL = 300000;
+  const FUTURE_TOLERANCE = 300000, CACHE_MAX_CHARS = 1500000;
+  const LOCAL = [
+    "/bitcoin/bitnodes/api/snapshots/latest.json",
+    "/bitcoin/bitnodes/api/zzxbitnodes/latest.json",
+    "/bitcoin/bitnodes/api/btcnodes/normalized/latest.json",
+    "/bitcoin/bitnodes/api/aggregate/canonical/latest.json"
+  ];
+  const GEOGRAPHY_CANDIDATES = [
     "/bitcoin/bitnodes/maps/data/nodes.geojson",
     "/bitcoin/bitnodes/live-map/data/nodes.geojson",
     "/bitcoin/bitnodes/maps/zzxbitnodes/data/nodes.geojson",
@@ -24,1252 +32,429 @@
     "/bitcoin/bitnodes/maps/data/map-nodes.json",
     "/bitcoin/bitnodes/live-map/data/map-nodes.json"
   ];
-
-  const state={
-    snapshot:null,
-    raw:null,
-    source:null,
-    transport:null,
-    stale:false,
-    updatedAt:0,
-    fetchedAt:0,
-    inflight:null,
-    config:null,
-    configInflight:null,
-    history:null,
-    geographyPayload:null,
-    geographySource:null,
-    geographyFetchedAt:0,
-    geographyInflight:null,
-    subscribers:new Set(),
-    timer:null,
-    running:false
-  };
-
-  function finite(value){
-    const n=Number(value);
-    return Number.isFinite(n)?n:NaN;
+  const state = {snapshot:null, raw:null, source:null, transport:null,
+    stale:false, updatedAt:0, fetchedAt:0, attemptedAt:0, lastError:null,
+    inflight:null, config:null, configAt:0, configInflight:null,
+    history:null, historyAt:0, historyInflight:null, geography:null,
+    geographyAt:0, geographyInflight:null, subscribers:new Set(),
+    timer:null, running:false, generation:0};
+  const text = v => String(v ?? "").trim();
+  function finite(v) {
+    if ((typeof v !== "number" && typeof v !== "string") || !text(v)) return NaN;
+    const n = Number(v); return Number.isFinite(n) ? n : NaN;
   }
-
-  function text(value){
-    return String(value??"").trim();
-  }
-
-  function normalizeCountryCode(value){
-    const iso=text(value).toUpperCase();
-    return /^[A-Z]{2}$/.test(iso)?iso:"";
-  }
-
-  function countryFlag(value){
-    const iso=normalizeCountryCode(value);
-    if(!iso)return "🏴";
-    return String.fromCodePoint(...[...iso].map(ch=>127397+ch.charCodeAt(0)));
-  }
-
-  function countryName(value,hint=""){
-    const iso=normalizeCountryCode(value);
-    const supplied=text(hint);
-    if(supplied&&!/^(unknown|n\/?a|null|none|--)$/i.test(supplied))return supplied;
-    if(!iso)return "Unlocated";
-    if(iso==="XK")return "Kosovo";
-    try{
-      if(typeof Intl?.DisplayNames==="function"){
-        const names=new Intl.DisplayNames(["en"],{type:"region"});
-        const label=names.of(iso);
-        if(label&&label!==iso)return label;
-      }
-    }catch(_){}
-    return iso;
-  }
-
-  function countryMeta(code,nameHint="",flagHint=""){
-    const iso=normalizeCountryCode(code);
-    const name=countryName(iso,nameHint);
-    const flag=iso?(text(flagHint)||countryFlag(iso)):"🏴";
-    return Object.freeze({
-      code:iso||"--",
-      name:iso?name:"Unlocated",
-      flag,
-      located:!!iso,
-      label:iso?`${flag} ${name} · ${iso}`:`${flag} Unlocated · --`
-    });
-  }
-
-  function addressKey(value){
-    return text(value).toLowerCase();
-  }
-
-  function parseTime(value){
-    if(value==null)return NaN;
-    const n=finite(value);
-    if(Number.isFinite(n)){
-      if(n>0&&n<1e11)return n*1000;
-      return n;
+  const number = v => Number.isFinite(finite(v)) ? finite(v) : null;
+  const nonnegative = v => finite(v) >= 0 ? finite(v) : null;
+  const count = v => Number.isSafeInteger(finite(v)) && finite(v) >= 0 ? finite(v) : null;
+  const bounded = (v, fallback, min, max) => Number.isFinite(finite(v)) ? Math.min(max, Math.max(min, finite(v))) : fallback;
+  const obj = v => v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  const first = (...values) => values.find(v => v !== null && v !== undefined && text(v) !== "");
+  function freeze(value) {
+    if (value && typeof value === "object" && !Object.isFrozen(value)) {
+      for (const v of Object.values(value)) freeze(v);
+      Object.freeze(value);
     }
-    const ms=Date.parse(String(value));
-    return Number.isFinite(ms)?ms:NaN;
+    return value;
   }
-
-  function localURL(path){
-    return W.ZZXAPI?.url?W.ZZXAPI.url(path):path;
+  function parseTime(v) {
+    if (v == null || !text(v)) return null;
+    const n = finite(v);
+    const ms = Number.isFinite(n) ? (n > 0 && n < 1e11 ? n * 1000 : n) : Date.parse(text(v));
+    return Number.isFinite(ms) && ms > 0 && ms <= 8.64e15 ? ms : null;
   }
-
-  function cacheRead(){
-    try{
-      const row=JSON.parse(W.localStorage.getItem(CACHE_KEY)||"null");
-      if(!row||typeof row!=="object"||!row.snapshot)return null;
-      return row;
-    }catch(_){
-      return null;
+  const addressKey = v => text(v).toLowerCase();
+  function normalizeCountryCode(v) {
+    const code = text(v).toUpperCase();
+    return /^[A-Z]{2}$/.test(code) && !["XX","ZZ","EU","AP","UN"].includes(code) ? code : "";
+  }
+  function countryFlag(v) {
+    const iso = normalizeCountryCode(v);
+    return iso ? String.fromCodePoint(...Array.from(iso, c => 127397 + c.charCodeAt(0))) : "\u{1F3F4}";
+  }
+  let displayNames;
+  try { displayNames = new Intl.DisplayNames(["en"], {type:"region", fallback:"none"}); } catch (_) {}
+  const countryNames = new Map();
+  function countryName(v, hint="") {
+    const iso = normalizeCountryCode(v), supplied = text(hint);
+    if (!iso) return "Unlocated";
+    if (supplied && !/^(unknown|n\/?a|null|none|--|unlocated)$/i.test(supplied)) return supplied;
+    if (iso === "XK") return "Kosovo";
+    if (!countryNames.has(iso)) {
+      let label; try { label = displayNames?.of(iso); } catch (_) {}
+      countryNames.set(iso, label || iso);
     }
+    return countryNames.get(iso);
   }
-
-  function cacheWrite(){
-    try{
-      W.localStorage.setItem(CACHE_KEY,JSON.stringify({
-        snapshot:state.snapshot,
-        source:state.source,
-        transport:state.transport,
-        stale:state.stale,
-        updatedAt:state.updatedAt,
-        fetchedAt:state.fetchedAt
-      }));
-    }catch(_){}
+  function countryMeta(code, nameHint="", flagHint="") {
+    const iso = normalizeCountryCode(code), name = countryName(iso,nameHint);
+    const flag = iso ? text(flagHint) || countryFlag(iso) : countryFlag("");
+    return Object.freeze({code:iso||"--",name,flag,located:!!iso,label:`${flag} ${name} · ${iso||"--"}`});
   }
-
-  function historyReadLocal(){
-    try{
-      const rows=JSON.parse(W.localStorage.getItem(HISTORY_KEY)||"[]");
-      return Array.isArray(rows)?rows:[];
-    }catch(_){
-      return [];
-    }
+  function localURL(path) {
+    if (W.ZZXAPI?.url) return W.ZZXAPI.url(path);
+    const p = text(W.ZZX?.PREFIX || document.documentElement?.getAttribute("data-zzx-prefix")).replace(/\/+$/, "");
+    return /^\/(?!\/)[^?#\\]*$/.test(p) && path.startsWith("/") && !path.startsWith(p+"/") ? p+path : path;
   }
-
-  function historyWriteLocal(rows){
-    try{
-      W.localStorage.setItem(
-        HISTORY_KEY,
-        JSON.stringify(rows.slice(-HISTORY_MAX))
-      );
-    }catch(_){}
-  }
-
-  function addHistoryPoint(snapshot){
-    const total=finite(snapshot?.reachableNodes??snapshot?.totalNodes);
-    const t=finite(snapshot?.updatedMs)||Date.now();
-    if(!(Number.isFinite(total)&&total>0))return;
-
-    const rows=historyReadLocal();
-    const last=rows.at(-1);
-
-    if(
-      !last ||
-      Math.abs(t-finite(last.t))>=30_000 ||
-      finite(last.total)!==total
-    ){
-      rows.push({t,total});
-      historyWriteLocal(rows);
-    }
-  }
-
-  async function fetchJSON(url,{local=false,timeoutMs=12_000}={}){
-    if(W.ZZXAPI?.jsonStrict){
-      return await W.ZZXAPI.jsonStrict(
-        local?localURL(url):url,
-        {
-          cacheBust:local,
-          timeoutMs,
-          retries:1
-        }
-      );
-    }
-
-    const controller=typeof AbortController==="function"
-      ? new AbortController()
-      : null;
-
-    const timer=controller
-      ? W.setTimeout(()=>controller.abort(),timeoutMs)
-      : null;
-
-    try{
-      const r=await fetch(
-        local?localURL(url):url,
-        {
-          cache:"no-store",
-          credentials:local?"same-origin":"omit",
-          signal:controller?.signal
-        }
-      );
-      if(!r.ok){
-        const error=new Error(`HTTP ${r.status} ${url}`);
-        error.status=r.status;
-        throw error;
-      }
+  async function fetchJSON(path,{local=false,timeoutMs=12000}={}) {
+    const target = local ? localURL(path) : path;
+    const options = {cacheBust:false,cache:"no-store",credentials:local?"same-origin":"omit",timeoutMs,retries:1};
+    if (W.ZZXAPI?.jsonStrict) return W.ZZXAPI.jsonStrict(target,options);
+    const controller = new AbortController();
+    const timer = W.setTimeout(()=>controller.abort(),timeoutMs);
+    try {
+      const r = await W.fetch(target,{cache:options.cache,credentials:options.credentials,signal:controller.signal});
+      if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status} ${path}`),{status:r.status});
       return await r.json();
-    }finally{
-      if(timer)W.clearTimeout(timer);
-    }
+    } finally { W.clearTimeout(timer); }
   }
-
-  function normalizeMirrorBase(value){
-    const s=text(value).replace(/\/+$/g,"");
-    if(!s)return "";
-    if(/\/api\/v1$/i.test(s))return s;
-    return `${s}/api/v1`;
+  function localPath(v) {
+    const p = text(v);
+    return /^\/bitcoin\/bitnodes\/[a-zA-Z0-9_./-]+$/.test(p) && !p.split("/").includes("..") ? p : "";
   }
-
-  async function config(force=false){
-    if(state.config&&!force)return state.config;
-    if(state.configInflight&&!force)return await state.configInflight;
-
-    state.configInflight=(async()=>{
-      let payload=null;
-      try{
-        payload=await fetchJSON(CONFIG_URL,{local:true});
-      }catch(_){}
-
-      const localCandidates=[
-        "/bitcoin/bitnodes/api/snapshots/latest.json",
-        "/bitcoin/bitnodes/api/zzxbitnodes/latest.json",
-        "/bitcoin/bitnodes/api/btcnodes/normalized/latest.json",
-        "/bitcoin/bitnodes/api/aggregate/canonical/latest.json"
-      ];
-
-      const upstreams=[
-        {
-          id:"btcnodes.io",
-          base:"https://btcnodes.io/api/v1",
-          enabled:true,
-          priority:0
-        }
-      ];
-
-      for(const row of Array.isArray(payload?.mirrors)?payload.mirrors:[]){
-        if(row?.enabled===false)continue;
+  function normalizeMirrorBase(v) {
+    try {
+      const u = new URL(text(v));
+      if (u.protocol !== "https:" || u.username || u.password || u.search || u.hash) return "";
+      const base = u.href.replace(/\/+$/, "");
+      return /\/api\/v1$/i.test(base) ? base : base+"/api/v1";
+    } catch (_) { return ""; }
+  }
+  function config(force=false) {
+    if (state.configInflight) return state.configInflight;
+    if (!force && state.config && Date.now()-state.configAt<CONFIG_TTL) return Promise.resolve(state.config);
+    const task = (async()=>{
+      let p; try { p = obj(await fetchJSON(CONFIG_URL,{local:true})); }
+      catch (_) { if (state.config) { state.configAt=Date.now(); return state.config; } p={}; }
+      const upstreams = [{id:"btcnodes.io",base:"https://btcnodes.io/api/v1",enabled:true,priority:0}];
+      for (const row of Array.isArray(p.mirrors)?p.mirrors:[]) {
+        if (row?.enabled===false) continue;
         const base=normalizeMirrorBase(row?.base||row?.url);
-        if(!base)continue;
-        upstreams.push({
-          id:text(row.id)||base,
-          base,
-          enabled:true,
-          priority:Number.isFinite(finite(row.priority))
-            ? finite(row.priority)
-            : 100
-        });
+        if (!base || upstreams.some(x=>x.base===base)) continue;
+        upstreams.push({id:text(row.id)||base,base,enabled:true,priority:bounded(row.priority,100,-10000,10000)});
       }
-
       upstreams.sort((a,b)=>a.priority-b.priority||a.id.localeCompare(b.id));
-
-      state.config=Object.freeze({
-        refreshMs:Number.isFinite(finite(payload?.refresh_ms))
-          ? Math.max(5_000,finite(payload.refresh_ms))
-          : DEFAULT_REFRESH_MS,
-        staleMs:Number.isFinite(finite(payload?.stale_ms))
-          ? Math.max(60_000,finite(payload.stale_ms))
-          : DEFAULT_STALE_MS,
-        localFreshMs:Number.isFinite(finite(payload?.local_fresh_ms))
-          ? Math.max(15_000,finite(payload.local_fresh_ms))
-          : 900_000,
-        browserDirectUpstream:
-          payload?.browser_direct_upstream===true,
-        localCandidates:Array.isArray(payload?.local_candidates)
-          ? payload.local_candidates.filter(Boolean)
-          : localCandidates,
-        upstreams
-      });
-
-      return state.config;
-    })().finally(()=>{
-      state.configInflight=null;
-    });
-
-    return await state.configInflight;
+      const localCandidates=Array.isArray(p.local_candidates)?[...new Set(p.local_candidates.map(localPath).filter(Boolean))]:LOCAL.slice();
+      state.config=freeze({refreshMs:bounded(p.refresh_ms,DEFAULT_REFRESH_MS,5000,3600000),
+        staleMs:bounded(p.stale_ms,DEFAULT_STALE_MS,60000,604800000),
+        localFreshMs:bounded(p.local_fresh_ms,900000,15000,86400000),
+        browserDirectUpstream:p.browser_direct_upstream===true,localCandidates,upstreams});
+      state.configAt=Date.now(); return state.config;
+    })();
+    state.configInflight=task; task.finally(()=>{if(state.configInflight===task)state.configInflight=null;}).catch(()=>{});
+    return task;
   }
-
-  function unwrap(payload){
-    let cur=payload;
-    for(let i=0;i<10;i++){
-      if(!cur||typeof cur!=="object")return {};
-      if(Array.isArray(cur))return cur;
-      const next=
-        cur.data ??
-        cur.result ??
-        cur.results ??
-        cur.snapshot ??
-        cur.latest;
-      if(next&&next!==cur){
-        cur=next;
-        continue;
-      }
-      return cur;
+  function unwrap(payload) {
+    let cur=payload; const meta={};
+    for(let i=0;i<10;i++) {
+      if(Array.isArray(cur)) return {...meta,nodes:cur};
+      if(!cur||typeof cur!=="object") return meta;
+      for(const key of ["generated_at","updated_at","timestamp","ts","snapshot_timestamp","created_at","total_nodes","reachable_nodes","latest_height"]) if(cur[key]!=null)meta[key]=cur[key];
+      if (["nodes","node_map","peers","entries"].some(k=>cur[k]!=null)) return {...meta,...cur};
+      const next=cur.data??cur.result??cur.results??cur.snapshot??cur.latest;
+      if(!next||next===cur||typeof next!=="object") return {...meta,...cur};
+      cur=next;
     }
-    return cur&&typeof cur==="object"?cur:{};
+    return {...meta,...obj(cur)};
   }
-
-  function networkFromAddress(address){
-    const s=text(address).toLowerCase();
-
-    if(s.includes(".onion"))return "tor";
-    if(s.includes(".i2p"))return "i2p";
-    if(s.includes(".b32.i2p"))return "i2p";
-    if(s.includes(".cjdns"))return "cjdns";
-
+  function networkFromAddress(address) {
+    const s=addressKey(address);
+    if(/\.onion(?::\d+)?$/.test(s))return "tor";
+    if(/\.i2p(?::\d+)?$/.test(s))return "i2p";
+    if(/\.cjdns(?::\d+)?$/.test(s))return "cjdns";
     const bracket=s.match(/^\[([^\]]+)\](?::\d+)?$/);
-    if(bracket)return "ipv6";
-
-    const host=s.replace(/:\d+$/,"");
-    if(/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host))return "ipv4";
-    if(host.includes(":"))return "ipv6";
+    if(bracket || (s.match(/:/g)||[]).length>1) return /^\[?fc[0-9a-f]{2}:/i.test(s)?"cjdns":"ipv6";
+    const host=s.replace(/:\d+$/, "");
+    if(/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host)&&host.split(".").every(x=>Number(x)<=255))return "ipv4";
     return "other";
   }
-
-  function valueAt(value,index){
-    return Array.isArray(value)?value[index]:undefined;
+  function syntheticGeography(p) {
+    return [p.synthetic,p.geo_synthetic,p.geoSynthetic,p.geo_contract?.synthetic,p.geo?.synthetic].includes(true) ||
+      /synthetic|deterministic-fallback|workflow-map-ready-fallback/i.test([p.coordinate_source,p.geo_source,p.geoSource,p.geoip_source,p.geo_confidence,p.geoip_confidence,p.geo?.source,p.geo_contract?.source,p.geo_contract?.confidence].map(text).join(" "));
   }
-
-  function normalizeNode(address,value){
-    const object=value&&typeof value==="object"&&!Array.isArray(value)
-      ? value
-      : {};
-
-    const userAgent=text(
-      object.user_agent ??
-      object.userAgent ??
-      object.subversion ??
-      valueAt(value,1)
-    );
-
-    const protocol=finite(
-      object.protocol_version ??
-      object.protocolVersion ??
-      object.version ??
-      valueAt(value,0)
-    );
-
-    const height=finite(
-      object.height ??
-      object.block_height ??
-      object.latest_height ??
-      valueAt(value,4)
-    );
-
-    const hostname=text(
-      object.hostname ??
-      object.host ??
-      valueAt(value,5)
-    );
-
-    const city=text(
-      object.city ??
-      object.geo?.city ??
-      valueAt(value,6)
-    );
-
-    const rawCountry=(
-      object.country ??
-      object.country_code ??
-      object.geo?.country ??
-      object.geo?.country_code ??
-      valueAt(value,7)
-    );
-
-    const rawCountryName=text(
-      object.country_name ??
-      object.geo?.country_name ??
-      object.geo_contract?.country_name
-    );
-
-    const rawCountryFlag=text(
-      object.country_flag ??
-      object.geo?.country_flag ??
-      object.geo_contract?.country_flag
-    );
-
-    const countryInfo=countryMeta(rawCountry,rawCountryName,rawCountryFlag);
-    const country=countryInfo.located?countryInfo.code:"";
-    const resolvedCountryName=countryInfo.located?countryInfo.name:"";
-    const resolvedCountryFlag=countryInfo.located?countryInfo.flag:"";
-
-    const admin1Code=text(
-      object.admin1_code ??
-      object.region_code ??
-      object.geo?.admin1_code ??
-      object.geo_contract?.admin1_code
-    ).toUpperCase();
-
-    const admin2Code=text(
-      object.admin2_code ??
-      object.county_code ??
-      object.geo?.admin2_code ??
-      object.geo_contract?.admin2_code
-    ).toUpperCase();
-
-    const ip=text(
-      object.ip ??
-      object.geo_contract?.ip
-    );
-
-    const geoSource=text(
-      object.geo_source ??
-      object.geo?.source ??
-      object.geo_contract?.source
-    );
-
-    const geoSynthetic=(
-      object.geo_contract?.synthetic===true ||
-      /synthetic|deterministic-fallback|workflow-map-ready-fallback/i.test(
-        `${object.geo_confidence??""} ${object.geo_source??""} ${object.geoip_confidence??""} ${object.geoip_source??""}`
-      )
-    );
-
-    const latitude=finite(
-      object.latitude ??
-      object.lat ??
-      object.geo?.latitude ??
-      object.geo?.lat ??
-      valueAt(value,8)
-    );
-
-    const longitude=finite(
-      object.longitude ??
-      object.lon ??
-      object.lng ??
-      object.geo?.longitude ??
-      object.geo?.lon ??
-      object.geo?.lng ??
-      valueAt(value,9)
-    );
-
-    const timezone=text(
-      object.timezone ??
-      object.geo?.timezone ??
-      valueAt(value,10)
-    );
-
-    const asn=text(
-      object.asn ??
-      object.as_number ??
-      object.geo?.asn ??
-      valueAt(value,11)
-    );
-
-    const organization=text(
-      object.organization ??
-      object.org ??
-      object.isp ??
-      object.geo?.organization ??
-      valueAt(value,12)
-    );
-
-    const county=text(
-      object.county ??
-      object.admin2 ??
-      object.geo?.county ??
-      object.geo?.admin2
-    );
-
-    const region=text(
-      object.region ??
-      object.state ??
-      object.admin1 ??
-      object.geo?.region ??
-      object.geo?.state ??
-      object.geo?.admin1
-    );
-
-    const services=
-      object.services ??
-      valueAt(value,3) ??
-      null;
-
-    const connectedSince=finite(
-      object.connected_since ??
-      object.connectedSince ??
-      valueAt(value,2)
-    );
-
-    const latencyMs=finite(
-      object.latency_ms ??
-      object.latencyMs ??
-      object.ping_ms ??
-      object.pingMs
-    );
-
-    const reachableNowRaw=
-      object.reachable_now ??
-      object.reachableNow ??
-      object.reachable;
-
-    const reachable24hRaw=
-      object.reachable_24h ??
-      object.reachable24h;
-
-    const duplicateCount=finite(
-      object.duplicate_count ??
-      object.duplicateCount
-    );
-
-    return Object.freeze({
-      address:text(address),
-      network:text(object.network)||networkFromAddress(address),
-      protocolVersion:Number.isFinite(protocol)?protocol:null,
-      userAgent:userAgent||null,
-      connectedSince:Number.isFinite(connectedSince)?connectedSince:null,
-      services,
-      height:Number.isFinite(height)?height:null,
-      hostname:hostname||null,
-      city:city||null,
-      county:county||null,
-      region:region||null,
-      country:country||null,
-      countryName:resolvedCountryName||null,
-      countryFlag:resolvedCountryFlag||null,
-      admin1Code:admin1Code||null,
-      admin2Code:admin2Code||null,
-      ip:ip||null,
-      geoSource:geoSource||null,
-      geoSynthetic,
-      latitude:!geoSynthetic&&Number.isFinite(latitude)?latitude:null,
-      longitude:!geoSynthetic&&Number.isFinite(longitude)?longitude:null,
-      timezone:timezone||null,
-      asn:asn||null,
-      organization:organization||null,
-      latencyMs:Number.isFinite(latencyMs)?latencyMs:null,
-      reachableNow:typeof reachableNowRaw==="boolean"?reachableNowRaw:null,
-      reachable24h:typeof reachable24hRaw==="boolean"?reachable24hRaw:null,
-      duplicateCount:Number.isFinite(duplicateCount)?Math.max(1,duplicateCount):1
-    });
+  function coord(v,max) {const n=finite(v);return Number.isFinite(n)&&Math.abs(n)<=max?n:null;}
+  function normalizeNode(address,value) {
+    const o=obj(value), g=obj(o.geo), c=obj(o.geo_contract), a=i=>Array.isArray(value)?value[i]:undefined;
+    const synthetic=syntheticGeography(o);
+    const meta=countryMeta(first(o.country_code,o.countryCode,o.country,g.country_code,g.country,c.country_code,a(7)),first(o.country_name,o.countryName,g.country_name,c.country_name),first(o.country_flag,o.countryFlag,g.country_flag,c.country_flag));
+    let network=text(o.network).toLowerCase(); if(network==="onion")network="tor";
+    if(!["ipv4","ipv6","tor","i2p","cjdns","other"].includes(network)) network=networkFromAddress(address);
+    const str=(...v)=>text(first(...v))||null;
+    const lat=coord(first(o.latitude,o.lat,g.latitude,g.lat,a(8)),90),lon=coord(first(o.longitude,o.lon,o.lng,g.longitude,g.lon,g.lng,a(9)),180);
+    const bool=v=>typeof v==="boolean"?v:null;
+    return freeze({address:text(address),network,protocolVersion:count(first(o.protocol_version,o.protocolVersion,o.version,a(0))),
+      userAgent:str(o.user_agent,o.userAgent,o.subversion,a(1)),connectedSince:nonnegative(first(o.connected_since,o.connectedSince,a(2))),
+      services:first(o.services,a(3))??null,height:count(first(o.height,o.block_height,o.latest_height,a(4))),hostname:str(o.hostname,o.host,a(5)),
+      city:str(o.city,g.city,a(6)),county:str(o.county,o.admin2,g.county,g.admin2),region:str(o.region,o.state,o.admin1,g.region,g.state,g.admin1),
+      country:meta.located?meta.code:null,countryName:meta.located?meta.name:null,countryFlag:meta.located?meta.flag:null,
+      admin1Code:str(o.admin1_code,o.admin1Code,o.region_code,g.admin1_code,c.admin1_code)?.toUpperCase()||null,
+      admin2Code:str(o.admin2_code,o.admin2Code,o.county_code,g.admin2_code,c.admin2_code)?.toUpperCase()||null,
+      ip:str(o.ip,c.ip),geoSource:str(o.geo_source,o.geoSource,g.source,c.source),geoSynthetic:synthetic,
+      latitude:!synthetic&&lat!==null&&lon!==null?lat:null,longitude:!synthetic&&lat!==null&&lon!==null?lon:null,
+      timezone:str(o.timezone,g.timezone,a(10)),asn:str(o.asn,o.as_number,g.asn,a(11)),organization:str(o.organization,o.org,o.isp,g.organization,a(12)),
+      latencyMs:nonnegative(first(o.latency_ms,o.latencyMs,o.ping_ms,o.pingMs)),
+      reachableNow:bool(o.reachable_now??o.reachableNow??o.reachable),reachable24h:bool(o.reachable_24h??o.reachable24h),duplicateCount:Math.max(1,count(first(o.duplicate_count,o.duplicateCount))??1)});
   }
-
-  function inc(map,key){
-    const k=text(key)||"Unknown";
-    map[k]=(map[k]||0)+1;
-  }
-
-  function normalizeNodes(raw){
-    const out=[];
-
-    if(raw&&typeof raw==="object"&&!Array.isArray(raw)){
-      for(const [address,value] of Object.entries(raw)){
-        out.push(normalizeNode(address,value));
-      }
-      return out;
+  function normalizeNodes(raw) {
+    const index=new Map();
+    function add(address,value) {
+      const key=addressKey(address);if(!key)return;
+      const node=normalizeNode(address,value),old=index.get(key);
+      if(!old)index.set(key,node);
+      else index.set(key,freeze({...old,duplicateCount:old.duplicateCount+node.duplicateCount}));
     }
-
-    if(Array.isArray(raw)){
-      for(const row of raw){
-        if(Array.isArray(row)){
-          const address=text(row[0]);
-          if(address)out.push(normalizeNode(address,row.slice(1)));
-        }else if(row&&typeof row==="object"){
-          const address=text(
-            row.address ??
-            row.addr ??
-            row.endpoint ??
-            row.host ??
-            row.node
-          );
-          if(address)out.push(normalizeNode(address,row));
-        }
-      }
-    }
-
-    return out;
+    if(Array.isArray(raw))for(const row of raw){
+      if(Array.isArray(row))add(row[0],row.length===2&&typeof row[1]==="object"?row[1]:row.slice(1));
+      else if(row&&typeof row==="object")add(first(row.address,row.addr,row.endpoint,row.host,row.node),row);
+    } else for(const [address,value] of Object.entries(obj(raw)))add(address,value);
+    return [...index.values()];
   }
-
-  function declaredCount(obj,names){
-    for(const name of names){
-      const n=finite(obj?.[name]);
-      if(Number.isFinite(n)&&n>=0)return n;
-    }
-    return NaN;
-  }
-
-  function percentile(sorted,p){
-    if(!Array.isArray(sorted)||!sorted.length)return NaN;
-    const rank=(sorted.length-1)*p;
-    const lo=Math.floor(rank);
-    const hi=Math.ceil(rank);
-    if(lo===hi)return sorted[lo];
-    const w=rank-lo;
-    return sorted[lo]*(1-w)+sorted[hi]*w;
-  }
-
+  function declaredCount(o,names){for(const k of names){const n=count(o?.[k]);if(n!==null)return n;}return null;}
+  function percentile(sorted,p){if(!sorted.length)return null;const rank=(sorted.length-1)*p,lo=Math.floor(rank),hi=Math.ceil(rank);return sorted[lo]+(sorted[hi]-sorted[lo])*(rank-lo);}
   function aggregate(nodes){
-    const byNetwork={};
-    const byVersion={};
-    const byNation={};
-    const byCity={};
-    const byCounty={};
-    const byAsn={};
-    const latencies=[];
-    let latestHeight=NaN;
-    let reachableNow=0;
-    let reachable24h=0;
-    let duplicateExtra=0;
-
-    for(const node of nodes){
-      inc(byNetwork,node.network||"other");
-      inc(byVersion,node.userAgent||"Unknown");
-
-      const validCountry=/^[A-Z]{2}$/.test(node.country||"")&&!node.geoSynthetic;
-      if(validCountry)inc(byNation,node.country);
-      if(validCountry&&node.city)inc(byCity,`${node.city}, ${node.country}`);
-      if(validCountry&&node.county&&(node.admin2Code||/^maphost-/i.test(node.geoSource||""))){
-        inc(byCounty,[node.county,node.region,node.country].filter(Boolean).join(", "));
-      }
-
-      if(node.asn){
-        const key=`${node.asn}|${node.organization||"Unknown organization"}|${validCountry?node.country:"--"}`;
-        inc(byAsn,key);
-      }
-
-      const h=finite(node.height);
-      if(Number.isFinite(h)){
-        latestHeight=Number.isFinite(latestHeight)?Math.max(latestHeight,h):h;
-      }
-
-      const latency=finite(node.latencyMs);
-      if(Number.isFinite(latency)&&latency>=0)latencies.push(latency);
-
-      if(node.reachableNow===true)reachableNow+=1;
-      if(node.reachable24h===true)reachable24h+=1;
-      duplicateExtra+=Math.max(0,(finite(node.duplicateCount)||1)-1);
+    const byNetwork=Object.create(null),byVersion=Object.create(null),byNation=Object.create(null),byCity=Object.create(null),byCounty=Object.create(null),byAsn=Object.create(null);
+    const inc=(m,k)=>{k=text(k)||"Unknown";m[k]=(m[k]||0)+1;};
+    const latencies=[];let latestHeight=null,reachableNow=0,reachable24h=0,knownNow=0,known24h=0,duplicateExtra=0;
+    for(const n of nodes){
+      inc(byNetwork,n.network||"other");inc(byVersion,n.userAgent||"Unknown");
+      const located=!!normalizeCountryCode(n.country)&&!n.geoSynthetic;
+      if(located){inc(byNation,n.country);if(n.city)inc(byCity,`${n.city}, ${n.country}`);if(n.county&&(n.admin2Code||/^maphost-/i.test(n.geoSource||"")))inc(byCounty,[n.county,n.region,n.country].filter(Boolean).join(", "));}
+      if(n.asn)inc(byAsn,`${n.asn}|${n.organization||"Unknown organization"}|${located?n.country:"--"}`);
+      if(n.height!==null)latestHeight=Math.max(latestHeight??0,n.height);
+      if(n.latencyMs!==null)latencies.push(n.latencyMs);
+      if(typeof n.reachableNow==="boolean"){knownNow++;if(n.reachableNow)reachableNow++;}
+      if(typeof n.reachable24h==="boolean"){known24h++;if(n.reachable24h)reachable24h++;}
+      duplicateExtra+=n.duplicateCount-1;
     }
-
-    latencies.sort((a,b)=>a-b);
-    const latencyCount=latencies.length;
-    const latencyAvg=latencyCount?latencies.reduce((a,b)=>a+b,0)/latencyCount:NaN;
-
-    return {
-      byNetwork,
-      byVersion,
-      byNation,
-      byCity,
-      byCounty,
-      byAsn,
-      latestHeight,
-      latency:Object.freeze({
-        count:latencyCount,
-        avg:Number.isFinite(latencyAvg)?latencyAvg:null,
-        p50:Number.isFinite(percentile(latencies,.50))?percentile(latencies,.50):null,
-        p90:Number.isFinite(percentile(latencies,.90))?percentile(latencies,.90):null,
-        p95:Number.isFinite(percentile(latencies,.95))?percentile(latencies,.95):null,
-        p99:Number.isFinite(percentile(latencies,.99))?percentile(latencies,.99):null
-      }),
-      health:Object.freeze({
-        reachableNow,
-        reachable24h,
-        duplicateExtra
-      })
-    };
+    latencies.sort((a,b)=>a-b);const len=latencies.length;
+    return {byNetwork,byVersion,byNation,byCity,byCounty,byAsn,latestHeight,
+      latency:{count:len,avg:len?latencies.reduce((a,b)=>a+b,0)/len:null,p50:percentile(latencies,.5),p90:percentile(latencies,.9),p95:percentile(latencies,.95),p99:percentile(latencies,.99)},
+      health:{reachableNow:knownNow?reachableNow:null,reachable24h:known24h?reachable24h:null,duplicateExtra,knownNow,known24h}};
   }
-
   function normalize(payload,source="unknown"){
-    const obj=unwrap(payload);
-    const root=Array.isArray(obj)?{nodes:obj}:obj;
-
-    const nodes=normalizeNodes(
-      root.nodes ??
-      root.node_map ??
-      root.peers ??
-      root.entries
-    );
-
-    const agg=aggregate(nodes);
-
-    let reachable=declaredCount(root,[
-      "reachable_nodes",
-      "reachable",
-      "total_nodes",
-      "total",
-      "count"
-    ]);
-
-    if(!(reachable>=0)&&nodes.length){
-      reachable=nodes.length;
+    const root=unwrap(payload),raw=root.nodes??root.node_map??root.peers??root.entries;
+    const nodes=normalizeNodes(raw),a=aggregate(nodes);
+    const declaredReachable=declaredCount(root,["reachable_nodes","reachableNodes","reachable"]),declaredTotal=declaredCount(root,["total_nodes","totalNodes","total","count"]);
+    const reachable=declaredReachable??(nodes.length? (a.health.knownNow===nodes.length?a.health.reachableNow:null):declaredTotal);
+    const total=declaredTotal??(raw!=null?nodes.length:declaredReachable);
+    // Historical snapshots without individual reachability flags describe reachable peers.
+    const effectiveReachable=reachable??(!a.health.knownNow&&nodes.length?nodes.length:null);
+    const byNetwork={...a.byNetwork};
+    const counts=root.counts??root.network_counts??root.network??root.byNetwork??{};
+    for(const [key,aliases] of Object.entries({ipv4:["ipv4","ipv4_nodes"],ipv6:["ipv6","ipv6_nodes"],tor:["tor","onion","tor_nodes","onion_nodes"],i2p:["i2p","i2p_nodes"],cjdns:["cjdns","cjdns_nodes"],other:["other","other_nodes"]})){
+      const n=declaredCount(counts,aliases);if(n!==null)byNetwork[key]=n;
     }
-
-    let total=declaredCount(root,[
-      "total_nodes",
-      "total",
-      "reachable_nodes",
-      "reachable",
-      "count"
-    ]);
-
-    if(!(total>=0)){
-      total=reachable;
-    }
-
-    let latestHeight=declaredCount(root,[
-      "latest_height",
-      "block_height",
-      "height"
-    ]);
-
-    if(!Number.isFinite(latestHeight)){
-      latestHeight=agg.latestHeight;
-    }
-
-    const updatedMs=parseTime(
-      root.generated_at ??
-      root.updated_at ??
-      root.timestamp ??
-      root.ts ??
-      root.snapshot_timestamp ??
-      root.created_at
-    );
-
-    const byNetwork={
-      ...agg.byNetwork
-    };
-
-    const counts=
-      root.counts ??
-      root.network_counts ??
-      root.network ??
-      {};
-
-    const declaredNetworks={
-      ipv4:declaredCount(counts,["ipv4","ipv4_nodes"]),
-      ipv6:declaredCount(counts,["ipv6","ipv6_nodes"]),
-      tor:declaredCount(counts,["tor","onion","tor_nodes","onion_nodes"]),
-      i2p:declaredCount(counts,["i2p","i2p_nodes"]),
-      cjdns:declaredCount(counts,["cjdns","cjdns_nodes"]),
-      other:declaredCount(counts,["other","other_nodes"])
-    };
-
-    for(const [key,value] of Object.entries(declaredNetworks)){
-      if(Number.isFinite(value))byNetwork[key]=value;
-    }
-
-    const knownNetworkTotal=[
-      "ipv4","ipv6","tor","i2p","cjdns"
-    ].reduce((sum,key)=>sum+(Number(byNetwork[key])||0),0);
-
-    if(
-      !Number.isFinite(finite(byNetwork.other)) &&
-      Number.isFinite(reachable)
-    ){
-      byNetwork.other=Math.max(0,reachable-knownNetworkTotal);
-    }
-
-    const snapshot=Object.freeze({
-      schema:"zzx-bitnodes-normalized-v9",
-      source,
-      reachableNodes:Number.isFinite(reachable)?reachable:null,
-      totalNodes:Number.isFinite(total)?total:null,
-      latestHeight:Number.isFinite(latestHeight)?latestHeight:null,
-      updatedMs:Number.isFinite(updatedMs)?updatedMs:null,
-      nodeCount:nodes.length,
-      nodes:Object.freeze(nodes),
-      byNetwork:Object.freeze(byNetwork),
-      byVersion:Object.freeze(agg.byVersion),
-      byNation:Object.freeze(agg.byNation),
-      byCity:Object.freeze(agg.byCity),
-      byCounty:Object.freeze(agg.byCounty),
-      byAsn:Object.freeze(agg.byAsn),
-      latency:agg.latency,
-      health:agg.health
-    });
-
-    return snapshot;
+    const maps={};for(const k of ["byVersion","byNation","byCity","byCounty","byAsn"]){maps[k]=a[k];if(!nodes.length){for(const [key,v] of Object.entries(obj(root[k]))){const n=count(v);if(n!==null)maps[k][key]=n;}}}
+    return freeze({schema:"zzx-bitnodes-normalized-v9",source,reachableNodes:effectiveReachable,totalNodes:total,latestHeight:declaredCount(root,["latest_height","latestHeight","block_height","height"])??a.latestHeight,
+      updatedMs:parseTime(first(root.generated_at,root.updated_at,root.timestamp,root.ts,root.snapshot_timestamp,root.created_at,root.updatedMs)),nodeCount:nodes.length,nodes,byNetwork,...maps,latency:a.latency,health:a.health});
   }
-
   function geographyRows(payload){
     const rows=[];
     if(Array.isArray(payload?.features)){
       for(const feature of payload.features){
-        if(!feature||typeof feature!=="object")continue;
-        const props=feature.properties&&typeof feature.properties==="object"?feature.properties:{};
-        const address=text(props.address??props.id??feature.id);
-        if(address)rows.push({address,props});
+        const props=obj(feature?.properties),address=text(first(props.address,props.id,feature?.id));
+        if(!address)continue;
+        const xy=feature?.geometry?.type==="Point"?feature.geometry.coordinates:null;
+        rows.push({address,props:{...props,longitude:first(props.longitude,props.lon,xy?.[0]),latitude:first(props.latitude,props.lat,xy?.[1])}});
       }
-      return rows;
-    }
-
-    const nodes=payload?.nodes;
-    if(nodes&&typeof nodes==="object"&&!Array.isArray(nodes)){
-      for(const [key,value] of Object.entries(nodes)){
+    }else{
+      const nodes=payload?.nodes??(Array.isArray(payload)?payload:null);
+      for(const [key,value] of Object.entries(nodes||{})){
         if(!value||typeof value!=="object")continue;
-        const address=text(value.address??value.id??key);
-        if(address)rows.push({address,props:value});
-      }
-    }else if(Array.isArray(nodes)){
-      for(const value of nodes){
-        if(!value||typeof value!=="object")continue;
-        const address=text(value.address??value.id);
+        const address=text(first(value.address,value.id,Array.isArray(nodes)?null:key));
         if(address)rows.push({address,props:value});
       }
     }
     return rows;
   }
-
-  function syntheticGeography(props){
-    if(props?.synthetic===true||props?.geo_synthetic===true)return true;
-    const marker=[
-      props?.coordinate_source,props?.geo_source,props?.geoip_source,
-      props?.geo_confidence,props?.geoip_confidence
-    ].map(text).join(" ").toLowerCase();
-    return /synthetic|deterministic-fallback|workflow-map-ready-fallback/.test(marker);
-  }
-
-  function geographyUsable(payload){
-    for(const row of geographyRows(payload)){
-      const props=row.props||{};
-      if(syntheticGeography(props))continue;
-      const meta=countryMeta(
-        props.country_code??props.countryCode??props.country,
-        props.country_name??props.countryName,
-        props.country_flag??props.countryFlag
-      );
-      if(meta.located)return true;
-    }
-    return false;
-  }
-
+  function geographyMeta(p){return countryMeta(first(p.country_code,p.countryCode,p.country),first(p.country_name,p.countryName),first(p.country_flag,p.countryFlag));}
+  function geographyUsable(payload){return geographyRows(payload).some(({props})=>!syntheticGeography(props)&&geographyMeta(props).located);}
   function hydrateGeography(snapshot,payload,source="maphost-local"){
-    if(!snapshot||!Array.isArray(snapshot.nodes)||!snapshot.nodes.length)return snapshot;
-
+    if(!snapshot?.nodes?.length)return snapshot;
     const index=new Map();
-    for(const row of geographyRows(payload)){
-      const props=row.props||{};
+    for(const {address,props} of geographyRows(payload)){
       if(syntheticGeography(props))continue;
-      const meta=countryMeta(
-        props.country_code??props.countryCode??props.country,
-        props.country_name??props.countryName,
-        props.country_flag??props.countryFlag
-      );
-      if(!meta.located)continue;
-      index.set(addressKey(row.address),{props,meta});
+      const meta=geographyMeta(props);if(meta.located)index.set(addressKey(address),{props,meta});
     }
-
-    let joined=0;
-    let located=0;
-    let city=0;
-    let county=0;
-    const nodes=snapshot.nodes.map(node=>{
-      const existing=countryMeta(node?.country,node?.countryName,node?.countryFlag);
-      const match=index.get(addressKey(node?.address));
-      const selected=match?.meta?.located?match.meta:existing;
-      if(!selected.located)return node;
-
-      const props=match?.props||{};
-      const nextCity=text(props.city)||text(node.city);
-      const nextCounty=text(props.county??props.admin2)||text(node.county);
-      const nextRegion=text(props.region??props.state??props.admin1)||text(node.region);
-      const nextAdmin1=text(props.admin1_code??props.region_code)||text(node.admin1Code);
-      const nextAdmin2=text(props.admin2_code??props.county_code)||text(node.admin2Code);
-      if(match)joined+=1;
-      located+=1;
-      if(nextCity)city+=1;
-      if(nextCounty)county+=1;
-
-      const nextAsn=text(props.asn??props.as_number)||text(node.asn);
-      const nextOrganization=text(props.organization??props.org??props.isp)||text(node.organization);
-      const nextLatency=finite(props.latency_ms??props.latencyMs??node.latencyMs);
-      const nextDuplicate=finite(props.duplicate_count??props.duplicateCount??node.duplicateCount);
-      const nextReachableNow=
-        typeof props.reachable_now==="boolean" ? props.reachable_now :
-        typeof props.reachable==="boolean" ? props.reachable :
-        node.reachableNow;
-      const nextReachable24h=
-        typeof props.reachable_24h==="boolean" ? props.reachable_24h :
-        node.reachable24h;
-
-      return Object.freeze({
-        ...node,
-        city:nextCity||null,
-        county:nextCounty||null,
-        region:nextRegion||null,
-        country:selected.code,
-        countryName:selected.name,
-        countryFlag:selected.flag,
-        admin1Code:nextAdmin1||null,
-        admin2Code:nextAdmin2||null,
-        asn:nextAsn||null,
-        organization:nextOrganization||null,
-        latencyMs:Number.isFinite(nextLatency)?nextLatency:node.latencyMs,
-        duplicateCount:Number.isFinite(nextDuplicate)?Math.max(1,nextDuplicate):(node.duplicateCount||1),
-        reachableNow:typeof nextReachableNow==="boolean"?nextReachableNow:node.reachableNow,
-        reachable24h:typeof nextReachable24h==="boolean"?nextReachable24h:node.reachable24h,
-        geoSource:match?`maphost-${source}`:(node.geoSource||"canonical"),
-        geoSynthetic:false
-      });
+    let joined=0,located=0,city=0,county=0;
+    const nodes=snapshot.nodes.map(n=>{
+      const match=index.get(addressKey(n.address));
+      let next=n;
+      if(match){
+        const {props:p,meta}=match;
+        // Never inherit synthetic or contradictory old location fields.
+        const keep=!n.geoSynthetic&&(!n.country||n.country===meta.code);
+        const field=(old,...values)=>text(first(...values,keep?old:null))||null;
+        const lat=coord(first(p.latitude,p.lat),90),lon=coord(first(p.longitude,p.lon,p.lng),180);
+        const validPair=lat!==null&&lon!==null;
+        next=freeze({...n,country:meta.code,countryName:meta.name,countryFlag:meta.flag,
+          city:field(n.city,p.city),county:field(n.county,p.county,p.admin2),region:field(n.region,p.region,p.state,p.admin1),
+          admin1Code:field(n.admin1Code,p.admin1_code,p.admin1Code,p.region_code)?.toUpperCase()||null,
+          admin2Code:field(n.admin2Code,p.admin2_code,p.admin2Code,p.county_code)?.toUpperCase()||null,
+          latitude:validPair?lat:keep?n.latitude:null,longitude:validPair?lon:keep?n.longitude:null,
+          timezone:field(n.timezone,p.timezone),asn:n.asn||field(null,p.asn,p.as_number),organization:n.organization||field(null,p.organization,p.org,p.isp),
+          geoSource:`maphost-${source}`,geoSynthetic:false});
+        joined++;
+      }
+      if(!next.geoSynthetic&&normalizeCountryCode(next.country)){located++;if(next.city)city++;if(next.county)county++;}
+      return next;
     });
-
-    const agg=aggregate(nodes);
-    return Object.freeze({
-      ...snapshot,
-      schema:"zzx-bitnodes-normalized-v9",
-      nodes:Object.freeze(nodes),
-      byVersion:Object.freeze(agg.byVersion),
-      byNation:Object.freeze(agg.byNation),
-      byCity:Object.freeze(agg.byCity),
-      byCounty:Object.freeze(agg.byCounty),
-      byAsn:Object.freeze(agg.byAsn),
-      latency:agg.latency,
-      health:agg.health,
-      geography:Object.freeze({
-        source:text(source)||"maphost-local",
-        indexed:index.size,
-        joined,
-        located,
-        city,
-        county
-      })
-    });
+    const a=aggregate(nodes);
+    return freeze({...snapshot,nodes,byVersion:a.byVersion,byNation:a.byNation,byCity:a.byCity,byCounty:a.byCounty,byAsn:a.byAsn,latency:a.latency,health:a.health,
+      geography:{source:text(source)||"maphost-local",indexed:index.size,joined,located,city,county}});
   }
-
-  async function loadGeography(force=false){
-    if(
-      !force &&
-      state.geographyFetchedAt>0 &&
-      Date.now()-state.geographyFetchedAt<DEFAULT_REFRESH_MS
-    ){
-      return state.geographyPayload
-        ? {payload:state.geographyPayload,source:state.geographySource}
-        : null;
-    }
-    if(state.geographyInflight&&!force)return await state.geographyInflight;
-
-    state.geographyInflight=(async()=>{
-      for(const path of GEOGRAPHY_CANDIDATES){
-        try{
-          const payload=await fetchJSON(path,{local:true,timeoutMs:12_000});
-          if(!geographyUsable(payload))continue;
-          state.geographyPayload=payload;
-          state.geographySource=path;
-          state.geographyFetchedAt=Date.now();
-          return {payload,source:path};
+  function loadGeography(force=false){
+    if(state.geographyInflight)return state.geographyInflight;
+    // A snapshot force-refresh does not force another large geography download.
+    if(!force&&state.geographyAt&&Date.now()-state.geographyAt<GEO_TTL)return Promise.resolve(state.geography);
+    const task=(async()=>{
+      const preferred=state.geography?.source;
+      const paths=[...new Set([preferred,...GEOGRAPHY_CANDIDATES].filter(Boolean))];
+      for(const path of paths){
+        try{const payload=await fetchJSON(path,{local:true});if(!geographyUsable(payload))continue;
+          state.geography={payload,source:path};state.geographyAt=Date.now();return state.geography;
         }catch(_){}
       }
-      state.geographyPayload=null;
-      state.geographySource=null;
-      state.geographyFetchedAt=Date.now();
-      return null;
-    })().finally(()=>{state.geographyInflight=null;});
-
-    return await state.geographyInflight;
+      state.geography=null;state.geographyAt=Date.now();return null;
+    })();
+    state.geographyInflight=task;task.finally(()=>{if(state.geographyInflight===task)state.geographyInflight=null;}).catch(()=>{});return task;
   }
-
-  async function withGeography(snapshot,force=false){
-    const geo=await loadGeography(force);
-    return geo?hydrateGeography(snapshot,geo.payload,geo.source):snapshot;
-  }
-
-  function usable(snapshot){
-    return !!(
-      snapshot &&
-      (
-        finite(snapshot.reachableNodes)>0 ||
-        finite(snapshot.totalNodes)>0 ||
-        finite(snapshot.nodeCount)>0
-      )
-    );
-  }
-
-  function publish(){
-    const detail=stateView();
-
-    W.ZZXBitnodesLatest=state.snapshot;
-    W.ZZXNodesLatest=state.snapshot;
-
+  function usable(s){return !!s&&[s.reachableNodes,s.totalNodes,s.nodeCount].some(v=>finite(v)>0);}
+  function validStamp(s,now=Date.now()){const t=number(s?.updatedMs);return t!==null&&t>0&&t<=now+FUTURE_TOLERANCE?t:null;}
+  function age(s,now=Date.now()){const t=validStamp(s,now);return t===null?null:Math.max(0,now-t);}
+  function freshness(s,cfg,local=true){const a=age(s);if(a===null)return "unknown";return a<=Math.min(cfg.staleMs,cfg.localFreshMs)?"fresh":a<=cfg.staleMs?"stale":"expired";}
+  function cacheRead(){
     try{
-      W.dispatchEvent(new CustomEvent(EVENT,{detail}));
-    }catch(_){}
-
-    for(const fn of state.subscribers){
-      try{fn(detail)}catch(_){}
-    }
+      const str=W.localStorage.getItem(CACHE_KEY);if(!str||str.length>CACHE_MAX_CHARS)return null;
+      const row=JSON.parse(str),s=row?.snapshot;
+      if(s?.schema!=="zzx-bitnodes-normalized-v9"||!Array.isArray(s.nodes)||!usable(s))return null;
+      // Old persisted v9 snapshots may have fabricated null->zero measurements.
+      // Only consume snapshots written by the corrected normalizer.
+      if(row.providerVersion!==10)return null;
+      return {...row,snapshot:freeze(s)};
+    }catch(_){return null;}
   }
-
-  async function candidateList(){
-    const cfg=await config();
-    const rows=[];
-
-    for(const path of cfg.localCandidates){
-      rows.push({
-        id:path,
-        url:path,
-        local:true,
-        transport:"local-mirror"
-      });
-    }
-
-    if(cfg.browserDirectUpstream){
-      for(const upstream of cfg.upstreams){
-        rows.push({
-          id:upstream.id,
-          url:`${upstream.base}/snapshots/latest/`,
-          local:false,
-          transport:"upstream"
-        });
-      }
-    }
-
-    return rows;
-  }
-
-  async function load(force=false){
-    const cfg=await config();
-
-    if(
-      !force &&
-      usable(state.snapshot) &&
-      Date.now()-state.fetchedAt<cfg.refreshMs
-    ){
-      return stateView();
-    }
-
-    if(state.inflight)return await state.inflight;
-
-    state.inflight=(async()=>{
-      let lastError=null;
-      let staleLocal=null;
-
-      for(const candidate of await candidateList()){
-        try{
-          const payload=await fetchJSON(
-            candidate.url,
-            {
-              local:candidate.local,
-              timeoutMs:12_000
-            }
-          );
-
-          let snapshot=normalize(payload,candidate.id);
-          snapshot=await withGeography(snapshot,force);
-
-          if(!usable(snapshot)){
-            throw new Error(`${candidate.id} contained no usable node snapshot`);
-          }
-
-          const stamp=finite(snapshot.updatedMs);
-          const snapshotAge=
-            Number.isFinite(stamp)
-              ? Math.max(0,Date.now()-stamp)
-              : NaN;
-
-          if(
-            candidate.local &&
-            Number.isFinite(snapshotAge) &&
-            snapshotAge>cfg.localFreshMs
-          ){
-            if(
-              snapshotAge<=cfg.staleMs &&
-              (
-                !staleLocal ||
-                stamp>finite(staleLocal.snapshot?.updatedMs)
-              )
-            ){
-              staleLocal={snapshot,payload,candidate};
-            }
-
-            lastError=new Error(
-              `${candidate.id} local snapshot is ${Math.round(snapshotAge/1000)}s old`
-            );
-            continue;
-          }
-
-          state.snapshot=snapshot;
-          state.raw=payload;
-          state.source=candidate.id;
-          state.transport=candidate.transport;
-          state.stale=false;
-          state.updatedAt=finite(snapshot.updatedMs)||Date.now();
-          state.fetchedAt=Date.now();
-
-          addHistoryPoint(snapshot);
-          cacheWrite();
-          publish();
-          return stateView();
-        }catch(error){
-          lastError=error;
-        }
-      }
-
-      if(staleLocal){
-        state.snapshot=staleLocal.snapshot;
-        state.raw=staleLocal.payload;
-        state.source=staleLocal.candidate.id;
-        state.transport="local-mirror-stale";
-        state.stale=true;
-        state.updatedAt=finite(staleLocal.snapshot.updatedMs)||0;
-        state.fetchedAt=Date.now();
-
-        addHistoryPoint(staleLocal.snapshot);
-        cacheWrite();
-        publish();
-        return stateView();
-      }
-
-      const cached=cacheRead();
-      if(cached?.snapshot){
-        state.snapshot=cached.snapshot;
-        state.source=cached.source||"localStorage";
-        state.transport="stale-cache";
-        state.stale=true;
-        state.updatedAt=finite(cached.updatedAt)||0;
-        state.fetchedAt=finite(cached.fetchedAt)||0;
-        publish();
-        return stateView();
-      }
-
-      if(!cfg.browserDirectUpstream){
-        throw new Error(
-          "Local Bitnodes mirror is not seeded. Run ZZX Data Mirror Master once to generate " +
-          "/bitcoin/bitnodes/api/zzxbitnodes/latest.json."
-        );
-      }
-
-      throw lastError||new Error("all Bitnodes sources unavailable");
-    })().finally(()=>{
-      state.inflight=null;
-    });
-
-    return await state.inflight;
-  }
-
-  async function history(force=false){
-    if(state.history&&!force)return state.history;
-
-    let remote=[];
+  function cacheWrite(){
     try{
-      const payload=await fetchJSON(HISTORY_URL,{local:true});
-      const rows=Array.isArray(payload)
-        ? payload
-        : (
-            payload?.history ??
-            payload?.rows ??
-            payload?.snapshots ??
-            []
-          );
-      if(Array.isArray(rows)){
-        remote=rows.map(row=>({
-          t:parseTime(
-            row?.t ??
-            row?.timestamp ??
-            row?.updated_at ??
-            row?.generated_at
-          ),
-          total:finite(
-            row?.reachable_nodes ??
-            row?.reachableNodes ??
-            row?.total_nodes ??
-            row?.totalNodes ??
-            row?.total
-          )
-        })).filter(row=>Number.isFinite(row.t)&&Number.isFinite(row.total));
-      }
+      const raw=JSON.stringify({providerVersion:10,snapshot:state.snapshot,source:state.source,transport:state.transport,stale:state.stale,updatedAt:state.updatedAt,fetchedAt:state.fetchedAt});
+      if(raw.length<=CACHE_MAX_CHARS)W.localStorage.setItem(CACHE_KEY,raw);
     }catch(_){}
-
-    const local=historyReadLocal()
-      .map(row=>({
-        t:finite(row?.t),
-        total:finite(row?.total)
-      }))
-      .filter(row=>Number.isFinite(row.t)&&Number.isFinite(row.total));
-
+  }
+  function historyReadLocal(){try{const rows=JSON.parse(W.localStorage.getItem(HISTORY_KEY)||"[]");return Array.isArray(rows)?rows:[];}catch(_){return [];}}
+  function cleanHistory(rows){
     const byTime=new Map();
-    for(const row of [...remote,...local]){
-      byTime.set(row.t,row);
+    for(const r of rows){
+      const t=parseTime(first(r?.t,r?.timestamp,r?.updated_at,r?.generated_at));
+      const total=count(first(r?.reachable_nodes,r?.reachableNodes,r?.total_nodes,r?.totalNodes,r?.total));
+      if(t!==null&&t<=Date.now()+FUTURE_TOLERANCE&&total!==null)byTime.set(t,{t,total});
     }
-
-    state.history=[...byTime.values()]
-      .sort((a,b)=>a.t-b.t)
-      .slice(-HISTORY_MAX);
-
-    return state.history;
+    return freeze([...byTime.values()].sort((a,b)=>a.t-b.t).slice(-HISTORY_MAX));
   }
-
+  function addHistoryPoint(s){
+    const t=validStamp(s),total=count(s?.reachableNodes??s?.totalNodes);if(t===null||total===null)return;
+    const rows=cleanHistory([...historyReadLocal(),{t,total}]);
+    try{W.localStorage.setItem(HISTORY_KEY,JSON.stringify(rows));}catch(_){}
+    state.history=cleanHistory([...(state.history||[]),...rows]);
+  }
+  function history(force=false){
+    if(state.historyInflight)return state.historyInflight;
+    if(!force&&state.history&&state.historyAt&&Date.now()-state.historyAt<GEO_TTL)return Promise.resolve(state.history);
+    const task=(async()=>{
+      let remote=[];
+      try{const p=await fetchJSON(HISTORY_URL,{local:true});const rows=Array.isArray(p)?p:p?.history??p?.rows??p?.snapshots; if(Array.isArray(rows))remote=rows;}catch(_){}
+      state.history=cleanHistory([...(state.history||[]),...remote,...historyReadLocal()]);state.historyAt=Date.now();return state.history;
+    })();
+    state.historyInflight=task;task.finally(()=>{if(state.historyInflight===task)state.historyInflight=null;}).catch(()=>{});return task;
+  }
   function stateView(){
-    return Object.freeze({
-      snapshot:state.snapshot,
-      raw:state.raw,
-      source:state.source,
-      transport:state.transport,
-      stale:state.stale,
-      updatedAt:state.updatedAt,
-      fetchedAt:state.fetchedAt,
-      geographySource:state.snapshot?.geography?.source||state.geographySource||null,
-      geographyJoined:Number(state.snapshot?.geography?.joined||0)
-    });
+    const cfg=state.config||{localFreshMs:900000,staleMs:DEFAULT_STALE_MS};
+    const f=state.snapshot?freshness(state.snapshot,cfg,state.transport!=="upstream"):"unavailable";
+    return Object.freeze({snapshot:state.snapshot,raw:state.raw,source:state.source,transport:state.transport,
+      stale:!!state.snapshot&&(state.stale||f!=="fresh"),updatedAt:state.updatedAt,fetchedAt:state.fetchedAt,
+      geographySource:state.snapshot?.geography?.source||null,geographyJoined:state.snapshot?.geography?.joined||0,
+      freshness:f,ageMs:age(state.snapshot),attemptedAt:state.attemptedAt,error:state.lastError});
   }
-
-  function clearTimer(){
-    if(state.timer){
-      W.clearTimeout(state.timer);
-      state.timer=null;
-    }
+  function publish(){
+    const detail=stateView();W.ZZXBitnodesLatest=state.snapshot;W.ZZXNodesLatest=state.snapshot;
+    try{W.dispatchEvent(new CustomEvent(EVENT,{detail}));}catch(_){}
+    for(const fn of [...state.subscribers]){try{fn(detail);}catch(_){}}
   }
-
-  async function schedule(){
-    clearTimer();
-    if(!state.running||!state.subscribers.size)return;
+  function commit(row,stale=false,transport=row.candidate.transport){
+    const previous=state.snapshot;
+    state.snapshot=row.snapshot;state.raw=row.payload??null;state.source=row.candidate.id;state.transport=transport;
+    state.stale=stale;state.updatedAt=validStamp(row.snapshot)??0;state.fetchedAt=row.fetchedAt??Date.now();
+    if(!stale){state.lastError=null;if(!previous||previous.updatedMs!==row.snapshot.updatedMs||previous.reachableNodes!==row.snapshot.reachableNodes||previous.totalNodes!==row.snapshot.totalNodes||previous.source!==row.snapshot.source){addHistoryPoint(row.snapshot);cacheWrite();}}
+    publish();return stateView();
+  }
+  function load(force=false){
+    if(state.inflight)return state.inflight;
+    const task=(async()=>{
+      const cfg=await config(),now=Date.now();
+      if(!force&&now-state.attemptedAt<cfg.refreshMs){if(usable(state.snapshot))return stateView();if(state.lastError)throw new Error(state.lastError);}
+      state.attemptedAt=now;
+      const candidates=cfg.localCandidates.map(path=>({id:path,url:path,local:true,transport:"local-mirror"}));
+      if(cfg.browserDirectUpstream)for(const u of cfg.upstreams)candidates.push({id:u.id,url:`${u.base}/snapshots/latest/`,local:false,transport:"upstream"});
+      let best=null,lastError=null;
+      function consider(row){
+        const stamp=validStamp(row.snapshot);
+        // Prefer timestamped data and never regress to an older known observation.
+        if(!best||(stamp??-1)>(validStamp(best.snapshot)??-1))best=row;
+      }
+      if(usable(state.snapshot)&&freshness(state.snapshot,cfg,state.transport!=="upstream")!=="expired"&&(validStamp(state.snapshot)!==null||now-state.fetchedAt<=cfg.staleMs))consider({snapshot:state.snapshot,payload:state.raw,candidate:{id:state.source,transport:state.transport,local:state.transport!=="upstream"},fetchedAt:state.fetchedAt});
+      for(const candidate of candidates){
+        try{
+          const payload=await fetchJSON(candidate.url,{local:candidate.local});
+          const snapshot=normalize(payload,candidate.id);
+          if(!usable(snapshot))throw new Error(`${candidate.id} contained no usable node snapshot`);
+          if(snapshot.updatedMs!==null&&validStamp(snapshot)===null)throw new Error(`${candidate.id} has an invalid or future snapshot timestamp`);
+          const row={snapshot,payload,candidate,fetchedAt:Date.now()},f=freshness(snapshot,cfg,candidate.local);
+          if(f!=="expired")consider(row);
+          if(f==="fresh"&&(!best||validStamp(snapshot)>=(validStamp(best.snapshot)??0))){
+            // Enrich only the chosen snapshot, not every failed or stale candidate.
+            if(snapshot.nodes.length){const geo=await loadGeography();if(geo)row.snapshot=hydrateGeography(snapshot,geo.payload,geo.source);}
+            return commit(row);
+          }
+          lastError=new Error(`${candidate.id}: ${f==="fresh"?"older observation":f} snapshot`);
+        }catch(e){lastError=e;}
+      }
+      const cached=cacheRead();
+      if(cached&&validStamp(cached.snapshot)!==null&&freshness(cached.snapshot,cfg)!=="expired")consider({snapshot:cached.snapshot,payload:null,candidate:{id:cached.source||"localStorage",transport:"stale-cache",local:true},fetchedAt:cached.fetchedAt});
+      state.lastError=text(lastError?.message)||"all Bitnodes sources unavailable";
+      if(best){
+        if(best.snapshot!==state.snapshot&&best.snapshot.nodes.length&&best.candidate.transport!=="stale-cache"){
+          const geo=await loadGeography();if(geo)best.snapshot=hydrateGeography(best.snapshot,geo.payload,geo.source);
+        }
+        return commit(best,true,best.candidate.transport==="local-mirror"?"local-mirror-stale":best.candidate.transport);
+      }
+      // Do not expose expired data as a usable current snapshot.
+      state.snapshot=null;state.raw=null;state.source=null;state.transport=null;state.updatedAt=0;state.fetchedAt=0;state.stale=false;publish();
+      if(!cfg.browserDirectUpstream)throw new Error("Local Bitnodes mirror unavailable or expired. Run ZZX Data Mirror Master to seed /bitcoin/bitnodes/api/zzxbitnodes/latest.json.");
+      throw lastError||new Error(state.lastError);
+    })();
+    state.inflight=task;task.finally(()=>{state.inflight===task&&(state.inflight=null);}).catch(()=>{});return task;
+  }
+  function clearTimer(){if(state.timer!==null){W.clearTimeout(state.timer);state.timer=null;}}
+  async function schedule(generation){
     const cfg=await config().catch(()=>({refreshMs:DEFAULT_REFRESH_MS}));
-    const wait=Math.max(5_000,Number(cfg?.refreshMs)||DEFAULT_REFRESH_MS);
-    state.timer=W.setTimeout(async()=>{
-      if(!state.running||!state.subscribers.size)return;
-      try{await load(true);}catch(_){}
-      schedule().catch(()=>{});
-    },wait);
+    if(!state.running||generation!==state.generation||!state.subscribers.size)return;
+    clearTimer();state.timer=W.setTimeout(async()=>{
+      state.timer=null;if(!state.running||generation!==state.generation||!state.subscribers.size)return;
+      try{await load(false);}catch(_){}
+      schedule(generation).catch(()=>{});
+    },cfg.refreshMs);
   }
-
   function start(){
-    if(state.running)return;
-    state.running=true;
-    load(false).catch(()=>{});
-    schedule().catch(()=>{});
+    if(state.running)return;state.running=true;const generation=++state.generation;
+    load(false).catch(()=>{}).finally(()=>{schedule(generation).catch(()=>{});});
   }
-
-  function stop(){
-    state.running=false;
-    clearTimer();
-  }
-
+  function stop(){state.running=false;state.generation++;clearTimer();}
   function subscribe(fn,{immediate=true}={}){
-    if(typeof fn!=="function"){
-      return ()=>{};
-    }
-
-    state.subscribers.add(fn);
-    start();
-
-    if(immediate&&state.snapshot){
-      try{fn(stateView())}catch(_){}
-    }
-
-    return ()=>{
-      state.subscribers.delete(fn);
-      if(!state.subscribers.size)stop();
-    };
+    if(typeof fn!=="function")return ()=>{};
+    // Individual subscription identity: the same function can be subscribed twice.
+    const listener=detail=>fn(detail);state.subscribers.add(listener);
+    if(immediate&&state.snapshot){try{listener(stateView());}catch(_){}}
+    if(!state.running)start();else if(state.timer===null&&!state.inflight)schedule(state.generation).catch(()=>{});
+    let done=false;return ()=>{if(done)return;done=true;state.subscribers.delete(listener);if(!state.subscribers.size)stop();};
   }
-
-  function current(){
-    return stateView();
-  }
-
-  W.ZZXBitnodes=Object.freeze({
-    __version:9,
-    EVENT,
-    load,
-    current,
-    history,
-    normalize,
-    hydrateGeography,
-    geographyRows,
-    geographyUsable,
-    countryMeta,
-    normalizeCountryCode,
-    countryFlag,
-    countryName,
-    config,
-    subscribe,
-    start,
-    stop
-  });
+  const api=Object.freeze({__version:10,EVENT,load,current:stateView,history,normalize,hydrateGeography,geographyRows,geographyUsable,countryMeta,normalizeCountryCode,countryFlag,countryName,config,subscribe,start,stop});
+  W.ZZXBitnodes=api;W.ZZXBitnodesData=api;
 })();
