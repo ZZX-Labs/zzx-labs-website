@@ -1,0 +1,88 @@
+/* static/css/switches.css — shared native checkbox/switch presentation.
+ * Use <label class="zzx-switch"><input type="checkbox" role="switch"
+ * class="zzx-switch-input"><span class="zzx-switch-track" aria-hidden="true">
+ * </span><span class="zzx-switch-label">Label</span></label>.
+ * Input remains native, focusable, form-associated and accessible. Without
+ * :has() support, the real checkbox remains visible and functional.
+ */
+.zzx-switch {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    position: relative;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+    margin: 0;
+    color: var(--text, #d1d1d1);
+    font: 500 .85rem/1.35 var(--font-mono, IBMPlexMono, monospace);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.zzx-switch-label { min-inline-size: 0; flex: 0 1 auto; overflow-wrap: anywhere; }
+input[type="checkbox"].zzx-switch-input { appearance: auto; margin: 0; accent-color: var(--brand-green, #c0d674); cursor: pointer; }
+.zzx-switch-track { display: none; }
+@supports selector(:has(+ *)) {
+    /* Only visually replace the native checkbox if its track actually exists. */
+    .zzx-switch-input:has(+ .zzx-switch-track:not([hidden])) {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        clip-path: inset(50%);
+        overflow: hidden;
+        white-space: nowrap;
+    }
+    .zzx-switch-input + .zzx-switch-track:not([hidden]) {
+        --_zzx-switch-width: var(--zzx-switch-width, 38px);
+        --_zzx-switch-height: var(--zzx-switch-height, 22px);
+        display: inline-block;
+        flex: 0 0 auto;
+        position: relative;
+        box-sizing: border-box;
+        inline-size: var(--_zzx-switch-width);
+        block-size: var(--_zzx-switch-height);
+        border: 1px solid var(--line, #707070);
+        border-radius: 999px;
+        background: var(--surface-3, #111);
+        color: var(--text, #d1d1d1);
+        transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+        pointer-events: none;
+    }
+    .zzx-switch-track::after {
+        content: "";
+        position: absolute;
+        inset-block-start: 3px;
+        inset-inline-start: 3px;
+        inline-size: calc(var(--_zzx-switch-height) - 8px);
+        block-size: calc(var(--_zzx-switch-height) - 8px);
+        border-radius: 50%;
+        background: currentColor;
+        transition: inset-inline-start .12s ease;
+    }
+    .zzx-switch-input:checked + .zzx-switch-track {
+        background: var(--brand-green, #c0d674);
+        border-color: var(--brand-green, #c0d674);
+        color: var(--zzx-theme-on-primary, #000);
+    }
+    .zzx-switch-input:checked + .zzx-switch-track::after { inset-inline-start: calc(var(--_zzx-switch-width) - var(--_zzx-switch-height) + 3px); }
+    .zzx-switch-input:indeterminate + .zzx-switch-track::after { inset-inline-start: calc((var(--_zzx-switch-width) - var(--_zzx-switch-height)) / 2 + 3px); }
+    .zzx-switch-input:focus-visible + .zzx-switch-track { outline: 2px solid var(--focus, #e6a42b); outline-offset: 3px; }
+    .zzx-switch:has(.zzx-switch-input:disabled) { cursor: not-allowed; }
+    .zzx-switch-input:disabled + .zzx-switch-track { opacity: .5; }
+    .zzx-switch-input:disabled ~ .zzx-switch-label { color: var(--text-mute, #9a9a9a); }
+}
+.zzx-switch--amber .zzx-switch-input:checked + .zzx-switch-track { background: var(--brand-amber, #e6a42b); border-color: var(--brand-amber, #e6a42b); color: var(--zzx-theme-on-secondary, #000); }
+.zzx-switch-bank { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zzx-theme-gap, .5rem) 1rem; min-inline-size: 0; }
+.zzx-switch[hidden], .zzx-switch [hidden], .zzx-switch-bank[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .zzx-switch-track, .zzx-switch-track::after { transition: none; } }
+@media (forced-colors: active) {
+    /* Native checkbox is most reliable under platform high-contrast schemes. */
+    .zzx-switch input[type="checkbox"].zzx-switch-input { position: static; clip-path: none; inline-size: auto; block-size: auto; overflow: visible; }
+    .zzx-switch .zzx-switch-input + .zzx-switch-track:not([hidden]) { display: none; }
+}
+@media print {
+    .zzx-switch input[type="checkbox"].zzx-switch-input { position: static; clip-path: none; inline-size: auto; block-size: auto; overflow: visible; }
+    .zzx-switch .zzx-switch-input + .zzx-switch-track:not([hidden]) { display: none; }
+}
