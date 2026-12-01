@@ -16,110 +16,180 @@
     return el.id;
   }
   function pathKey(url) { return url.pathname.replace(/\/index\.html?$/i, '/').replace(/\/+$/, '') || '/'; }
+  // Normalize only the primary navigation. No project or page files are removed.
+  const projectCategories = [
+    ['software','Software'], ['hardware','Hardware'], ['firmware','Firmware'],
+    ['web','Web'], ['apps','Apps'], ['bitcoin','Bitcoin'], ['ai','Artificial Intelligence'],
+    ['ml','Machine Learning'], ['cyber-security','Cyber Security'], ['osint','OSINT'],
+    ['data','Data'], ['engineering','Engineering'], ['mapping','Mapping'],
+    ['media','Media'], ['research','Research'], ['adult','Adult']
+  ];
+  const labelFor = li => li.querySelector(':scope > .zzx-nav-row > a, :scope > a');
+  function projectMenu(links) {
+    for (const li of links.querySelectorAll(':scope > li')) {
+      const a = li.querySelector('a[href]');
+      if (!a || a.closest('li') !== li) continue;
+      let url; try { url = new URL(a.href,D.baseURI); } catch (_) { continue; }
+      if (url.origin !== scriptRoot.origin || !/\/projects(?:\/index\.html?)?\/?$/i.test(url.pathname)) continue;
+      const root = new URL(url.href); root.pathname = root.pathname.replace(/(?:\/index\.html?)?\/?$/i,'/'); root.search = ''; root.hash = '';
+      let sub = [...li.querySelectorAll('.submenu,ul,ol')].find(el => el.closest('li') === li);
+      if (!sub) { sub = D.createElement('ul'); li.append(sub); }
+      sub.classList.add('submenu');
+      const known = new Map();
+      const categories = new Map(projectCategories);
+      for (const link of sub.querySelectorAll('a[href]')) {
+        let u; try { u = new URL(link.href,D.baseURI); } catch (_) { continue; }
+        if (u.origin !== root.origin || !u.pathname.startsWith(root.pathname)) continue;
+        const parts = u.pathname.slice(root.pathname.length).replace(/\/index\.html?$/i,'').split('/').filter(Boolean);
+        const slug = parts[0];
+        if (!slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug)) continue;
+        if (parts.length > 1 && !categories.has(slug)) categories.set(slug,slug.replace(/-/g,' ').replace(/\b[a-z]/g,c=>c.toUpperCase()));
+        if (parts.length === 1 && categories.has(slug)) known.set(slug,link.getAttribute('href'));
+      }
+      const items = [...categories].map(([slug,label]) => {
+        const item = D.createElement('li'), link = D.createElement('a');
+        link.href = known.get(slug) || new URL(slug+'/',root).href;
+        link.textContent = label; item.append(link); return item;
+      });
+      sub.replaceChildren(...items);
+      sub.dataset.zzxProjectCategories = '1';
+    }
+  }
   function markActive(links) {
     const here = pathKey(new URL(location.href));
     let best = '', candidates = [];
     links.querySelectorAll('a[href]').forEach(a => {
       a.classList.remove('active'); a.removeAttribute('aria-current'); a.removeAttribute('data-zzx-current-section');
-      const raw = a.getAttribute('href');
-      if (!raw || /^[#?]/.test(raw)) return;
-      let url; try { url = new URL(raw, D.baseURI); } catch (_) { return; }
+      const raw = a.getAttribute('href'); if (!raw || /^[#?]/.test(raw)) return;
+      let url; try { url = new URL(raw,D.baseURI); } catch (_) { return; }
       if (url.origin !== location.origin || !/^https?:$/.test(url.protocol)) return;
       const key = pathKey(url);
       if (key === here) { a.classList.add('active'); a.setAttribute('aria-current','page'); }
-      else if (key !== '/' && key !== scriptRoot.pathname.replace(/\/$/, '') && here.startsWith(key + '/')) {
+      else if (key !== '/' && key !== scriptRoot.pathname.replace(/\/$/,'') && here.startsWith(key+'/')) {
         if (key.length > best.length) { best = key; candidates = []; }
         if (key === best) candidates.push(a);
       }
     });
     if (!links.querySelector('[aria-current="page"]')) candidates.forEach(a => a.setAttribute('data-zzx-current-section',''));
     links.querySelectorAll('[aria-current="page"],[data-zzx-current-section]').forEach(a => {
-      const sub = a.closest('.submenu');
-      if (sub) { const parent = sub.parentElement.querySelector(':scope > a'); if (parent) parent.setAttribute('data-zzx-current-section',''); }
+      for (let sub = a.closest('.submenu'); sub; sub = sub.parentElement.closest('.submenu')) {
+        labelFor(sub.parentElement)?.setAttribute('data-zzx-current-section','');
+      }
     });
   }
   function syncLock() { if (D.body) D.body.classList.toggle('zzx-nav-scroll-lock', !mq.matches && [...controllers.values()].some(c => c.links.classList.contains('open') && c.nav.isConnected)); }
-  function makeNav(nav, toggle, links) {
+  function makeNav(nav,toggle,links) {
     const ac = new AbortController(), signal = ac.signal;
-    const on = (el, event, fn, opts = {}) => el.addEventListener(event, fn, {...opts, signal});
+    const on = (el,event,fn,opts={}) => el.addEventListener(event,fn,{...opts,signal});
     const records = [], timers = new Map();
     let drawer = false, raf = 0;
+    toggle.classList.add('menu-button'); links.classList.add('nav-links');
     if (toggle.tagName === 'BUTTON') toggle.type = 'button';
-    toggle.setAttribute('aria-controls', assignId(links, 'nav-links'));
-    if (!toggle.getAttribute('aria-label') && !toggle.textContent.trim()) toggle.setAttribute('aria-label','Toggle navigation');
-    links.querySelectorAll('.submenu-toggle').forEach(button => {
-      const parent = button.closest('li'); if (!parent) return;
-      const sibling = button.nextElementSibling;
-      const sub = sibling?.classList.contains('submenu') ? sibling : parent.querySelector(':scope > .submenu');
-      if (!sub || records.some(r => r.sub === sub)) return;
-      sub.setAttribute('data-zzx-submenu-controlled','');
-      parent.setAttribute('data-zzx-submenu-parent','');
-      if (button.tagName === 'BUTTON') button.type = 'button';
-      button.setAttribute('aria-controls', assignId(sub, 'submenu'));
-      if (!button.getAttribute('aria-label')) button.setAttribute('aria-label', 'Toggle ' + (parent.querySelector(':scope > a')?.textContent.trim() || 'submenu') + ' submenu');
-      records.push({button, parent, sub, hover: false});
-    });
+    toggle.setAttribute('aria-controls',assignId(links,'nav-links'));
+    toggle.setAttribute('aria-label','Open navigation');
+    projectMenu(links);
+    // A submenu may be a direct child, or nested inside a legacy row wrapper.
+    // Identify it by ownership rather than adjacency to the old arrow button.
+    for (const parent of [...links.querySelectorAll('li')]) {
+      const sub = [...parent.querySelectorAll('.submenu,ul,ol')].find(el => el.closest('li') === parent);
+      if (!sub) continue;
+      const owned = sel => [...parent.querySelectorAll(sel)].filter(el => el.closest('li') === parent && !sub.contains(el));
+      const anchor = owned('a[href]')[0];
+      let button = owned('.submenu-toggle')[0];
+      if (!button || button.tagName !== 'BUTTON') {
+        const old = button; button = D.createElement('button'); if (old && old !== anchor) old.remove();
+      }
+      button.type = 'button'; button.classList.add('submenu-toggle');
+      button.removeAttribute('hidden'); button.removeAttribute('style'); button.removeAttribute('onclick');
+      button.replaceChildren();
+      const title = anchor?.textContent.trim() || parent.getAttribute('aria-label') || 'submenu';
+      button.setAttribute('aria-label','Toggle '+title+' submenu');
+      button.setAttribute('aria-controls',assignId(sub,'submenu'));
+      const row = parent.querySelector(':scope > .zzx-nav-row') || D.createElement('div');
+      row.className = 'zzx-nav-row';
+      if (anchor) { anchor.removeAttribute('onclick'); anchor.removeAttribute('aria-expanded'); anchor.removeAttribute('aria-haspopup'); if (anchor.classList.contains('submenu-toggle')) anchor.classList.remove('submenu-toggle'); row.append(anchor); }
+      else { const label = D.createElement('span'); label.className = 'zzx-nav-label'; label.textContent = title; row.append(label); }
+      row.append(button); parent.prepend(row); parent.append(sub);
+      // Remove redundant arrows and empty legacy wrappers, never other links.
+      owned('.submenu-toggle').filter(el => el !== button).forEach(el => el.remove());
+      for (const child of [...parent.children]) if (child !== row && child !== sub && !child.textContent.trim() && !child.querySelector('a,button,img,svg,input')) child.remove();
+      sub.classList.add('submenu'); sub.removeAttribute('style');
+      sub.setAttribute('data-zzx-submenu-controlled',''); parent.setAttribute('data-zzx-submenu-parent','');
+      records.push({button,parent,sub,hover:false});
+    }
+    // A native manual popover puts the drawer above HUD/ancestor clipping without moving DOM.
+    const topLayer = typeof links.showPopover === 'function' && typeof links.hidePopover === 'function';
     function clearTimer(r) { clearTimeout(timers.get(r)); timers.delete(r); }
-    function visible(el, yes) { el.hidden = !yes; el.setAttribute('aria-hidden', String(!yes)); if ('inert' in el) el.inert = !yes; }
+    function visible(el,yes) { el.hidden = !yes; el.setAttribute('aria-hidden',String(!yes)); if ('inert' in el) el.inert = !yes; }
     function place(r) {
       if (!mq.matches || r.parent.parentElement !== links || !r.sub.classList.contains('open')) return;
       const rect = r.parent.getBoundingClientRect(), width = r.sub.getBoundingClientRect().width;
       const vw = D.documentElement.clientWidth, vh = W.innerHeight;
-      const below = Math.max(0, vh - rect.bottom - 8), above = Math.max(0, rect.top - 8);
-      const natural = r.sub.scrollHeight + 2, up = below < Math.min(natural, 180) && above > below;
-      const max = Math.max(0, up ? above : below);
-      r.sub.style.setProperty('--zzx-drop-height', max + 'px');
+      const below = Math.max(0,vh-rect.bottom-8), above = Math.max(0,rect.top-8);
+      const natural = r.sub.scrollHeight+2, up = below < Math.min(natural,180) && above > below;
+      r.sub.style.setProperty('--zzx-drop-height',Math.max(0,up?above:below)+'px');
       const height = r.sub.getBoundingClientRect().height;
-      r.sub.style.setProperty('--zzx-drop-top', Math.max(8, up ? rect.top - height + 1 : rect.bottom - 1) + 'px');
-      r.sub.style.setProperty('--zzx-drop-left', Math.max(8, Math.min(rect.left, vw - width - 8)) + 'px');
+      r.sub.style.setProperty('--zzx-drop-top',Math.max(8,up?rect.top-height+1:rect.bottom-1)+'px');
+      r.sub.style.setProperty('--zzx-drop-left',Math.max(8,Math.min(rect.left,vw-width-8))+'px');
     }
-    function setSub(r, open, mode = '') {
+    function setSub(r,open,mode='') {
       clearTimer(r);
-      if (open) records.filter(other => other !== r && other.parent.parentElement === r.parent.parentElement).forEach(other => setSub(other, false));
-      else records.filter(other => other !== r && r.sub.contains(other.parent) && other.sub.classList.contains('open')).forEach(other => setSub(other, false));
-      r.hover = open && mode === 'hover';
-      r.sub.classList.toggle('open', open); r.button.classList.toggle('open', open);
-      r.button.setAttribute('aria-expanded', String(open)); visible(r.sub, open);
-      if (open) place(r);
+      if (open) records.filter(o => o!==r && o.parent.parentElement===r.parent.parentElement).forEach(o=>setSub(o,false));
+      else records.filter(o => o!==r && r.sub.contains(o.parent) && o.sub.classList.contains('open')).forEach(o=>setSub(o,false));
+      const floating = topLayer && mq.matches && r.parent.parentElement === links;
+      if (topLayer && r.sub.matches(':popover-open') && (!open || !floating)) r.sub.hidePopover();
+      if (floating && open) r.sub.setAttribute('popover','manual'); else r.sub.removeAttribute('popover');
+      r.hover = open && mode==='hover';
+      r.sub.classList.toggle('open',open); r.button.classList.toggle('open',open);
+      r.button.setAttribute('aria-expanded',String(open)); visible(r.sub,open);
+      if (open) {
+        if (floating && !r.sub.matches(':popover-open')) { try { r.sub.showPopover(); } catch (_) { r.sub.removeAttribute('popover'); } }
+        place(r);
+      }
     }
-    function positionDrawer() { if (!mq.matches && drawer) nav.style.setProperty('--zzx-nav-top', Math.max(0, Math.min(W.innerHeight - 60, toggle.getBoundingClientRect().bottom + 6)) + 'px'); }
-    function setDrawer(open, focus = false) {
+    function positionDrawer() {
+      if (mq.matches || !drawer) return;
+      const vp = W.visualViewport, bottom = vp ? vp.offsetTop+vp.height : W.innerHeight;
+      const top = Math.max(vp?.offsetTop || 0, Math.min(bottom-80,toggle.getBoundingClientRect().bottom+6));
+      nav.style.setProperty('--zzx-nav-top',top+'px');
+      nav.style.setProperty('--zzx-nav-height',Math.max(0,bottom-top-8)+'px');
+    }
+    function setDrawer(open,focus=false) {
       drawer = !mq.matches && open;
-      links.classList.toggle('open', drawer);
-      toggle.setAttribute('aria-expanded', String(drawer));
-      visible(links, mq.matches || drawer);
-      if (!drawer) records.forEach(r => setSub(r,false));
-      if (drawer) positionDrawer();
+      if (!drawer && topLayer && links.matches(':popover-open')) links.hidePopover();
+      if (topLayer) { if (drawer) links.setAttribute('popover','manual'); else links.removeAttribute('popover'); }
+      links.classList.toggle('open',drawer); nav.classList.toggle('zzx-drawer-open',drawer);
+      toggle.setAttribute('aria-expanded',String(drawer)); toggle.setAttribute('aria-label',drawer?'Close navigation':'Open navigation');
+      visible(links,mq.matches || drawer);
+      if (!drawer) records.forEach(r=>setSub(r,false));
+      if (drawer) { positionDrawer(); if (topLayer && !links.matches(':popover-open')) { try { links.showPopover(); } catch (_) { links.removeAttribute('popover'); } } links.scrollTop=0; }
       syncLock();
       if (focus && !mq.matches && toggle.isConnected) toggle.focus();
     }
-    function reposition() { if (raf) return; raf = W.requestAnimationFrame(() => { raf = 0; positionDrawer(); records.forEach(place); }); }
-    function reset() { const focused = D.activeElement; const restore = !mq.matches && links.contains(focused); const sub = records.find(r => r.sub.contains(focused)); setDrawer(false, restore); if (mq.matches && sub) sub.button.focus(); else if (mq.matches && focused === toggle) links.querySelector('a[href]')?.focus(); }
-    on(toggle,'click', e => { e.preventDefault(); setDrawer(!drawer); });
-    records.forEach(r => {
-      on(r.button,'click', e => { e.preventDefault(); const open = r.sub.classList.contains('open'); setSub(r, !open || r.hover, 'click'); });
-      on(r.button,'keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setSub(r,true); const items = [...r.sub.querySelectorAll('a[href],button:not([disabled])')].filter(el => !el.closest('[hidden]')); items[e.key === 'ArrowUp' ? items.length - 1 : 0]?.focus(); } });
-      on(r.parent,'pointerenter', e => { if (mq.matches && e.pointerType === 'mouse' && r.parent.parentElement === links) { clearTimer(r); if (!r.sub.classList.contains('open')) setSub(r,true,'hover'); } });
-      on(r.parent,'pointerleave', e => { if (mq.matches && e.pointerType === 'mouse' && r.hover) { clearTimer(r); timers.set(r, setTimeout(() => { if (!r.parent.contains(D.activeElement)) setSub(r,false); }, 180)); } });
+    function reposition() { if (raf) return; raf=W.requestAnimationFrame(()=>{raf=0;positionDrawer();records.forEach(place);}); }
+    function reset() { const focused=D.activeElement, restore=!mq.matches && links.contains(focused), sub=records.find(r=>r.sub.contains(focused)); setDrawer(false,restore); if (mq.matches && sub) sub.button.focus(); else if (mq.matches && focused===toggle) links.querySelector('a[href]')?.focus(); }
+    // Capture only the owned controls; prevents historical per-button click listeners
+    // from toggling them a second time. All normal links and other widgets are untouched.
+    on(nav,'click',e=>{
+      if (toggle.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); setDrawer(!drawer); return; }
+      const r=records.find(o=>o.button.contains(e.target));
+      if (r) { e.preventDefault(); e.stopImmediatePropagation(); const open=r.sub.classList.contains('open'); setSub(r,!open || r.hover,'click'); }
+    },{capture:true});
+    records.forEach(r=>{
+      on(r.button,'keydown',e=>{ if (e.key==='ArrowDown'||e.key==='ArrowUp') { e.preventDefault();setSub(r,true); const items=[...r.sub.querySelectorAll('a[href],button:not([disabled])')].filter(el=>!el.closest('[hidden]'));items[e.key==='ArrowUp'?items.length-1:0]?.focus(); } });
+      on(r.parent,'pointerenter',e=>{if(mq.matches && e.pointerType==='mouse' && r.parent.parentElement===links){clearTimer(r);if(!r.sub.classList.contains('open'))setSub(r,true,'hover');}});
+      on(r.parent,'pointerleave',e=>{if(mq.matches && e.pointerType==='mouse' && r.hover){clearTimer(r);timers.set(r,setTimeout(()=>{if(!r.parent.contains(D.activeElement))setSub(r,false);},180));}});
     });
-    on(nav,'keydown', e => {
-      if (e.key !== 'Escape') return;
-      const open = records.filter(r => r.sub.classList.contains('open'));
-      const relevant = open.reverse().find(r => r.parent.contains(e.target)) || open[0];
-      if (relevant) { e.preventDefault(); setSub(relevant,false); relevant.button.focus(); }
-      else if (drawer) { e.preventDefault(); setDrawer(false,true); }
-    });
-    on(D,'pointerdown', e => { if (!nav.contains(e.target)) setDrawer(false); });
-    on(nav,'focusout', e => { if (e.relatedTarget && !nav.contains(e.relatedTarget)) setDrawer(false); });
-    on(links,'click', e => { const a = e.target.closest('a[href]'); if (a && links.contains(a) && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) setDrawer(false); });
-    on(mq,'change',reset); on(W,'resize',reposition,{passive:true}); on(W,'scroll',reposition,{passive:true});
-    if (W.visualViewport) on(W.visualViewport,'resize',reposition,{passive:true});
-    on(W,'pageshow', () => { reset(); markActive(links); });
-    on(W,'popstate', () => markActive(links));
-    nav.setAttribute('data-zzx-nav-ready','');
-    toggle.hidden = false; toggle.__bound_click = true; records.forEach(r => { r.button.__bound_click = true; });
-    setDrawer(false); markActive(links);
-    return {nav, links, toggle, destroy() { ac.abort(); timers.forEach(clearTimeout); if (raf) W.cancelAnimationFrame(raf); nav.removeAttribute('data-zzx-nav-ready'); }};
+    on(nav,'keydown',e=>{if(e.key!=='Escape')return;const open=records.filter(r=>r.sub.classList.contains('open'));const relevant=open.reverse().find(r=>r.parent.contains(e.target))||open[0];if(relevant){e.preventDefault();setSub(relevant,false);relevant.button.focus();}else if(drawer){e.preventDefault();setDrawer(false,true);}});
+    on(D,'pointerdown',e=>{if(!nav.contains(e.target))setDrawer(false);});
+    on(nav,'focusout',e=>{if(e.relatedTarget && !nav.contains(e.relatedTarget))setDrawer(false);});
+    on(links,'click',e=>{const a=e.target.closest('a[href]');if(a && links.contains(a) && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey)setDrawer(false);});
+    on(mq,'change',reset);on(W,'resize',reposition,{passive:true});on(W,'scroll',reposition,{passive:true});
+    if(W.visualViewport){on(W.visualViewport,'resize',reposition,{passive:true});on(W.visualViewport,'scroll',reposition,{passive:true});}
+    on(W,'pageshow',()=>{reset();markActive(links);});on(W,'popstate',()=>markActive(links));
+    nav.setAttribute('data-zzx-nav-ready',''); toggle.hidden=false; toggle.__bound_click=true; records.forEach(r=>{r.button.__bound_click=true;});
+    setDrawer(false);markActive(links);
+    return {nav,links,toggle,destroy(){setDrawer(false);ac.abort();timers.forEach(clearTimeout);if(raf)W.cancelAnimationFrame(raf);nav.removeAttribute('data-zzx-nav-ready');}};
   }
   function initNav(scope = D) {
     for (const [nav,c] of controllers) if (!nav.isConnected || !nav.contains(c.links) || !nav.contains(c.toggle)) { c.destroy(); controllers.delete(nav); }
