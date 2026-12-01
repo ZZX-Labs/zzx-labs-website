@@ -1,158 +1,192 @@
-/* static/css/images.css
-   Global image styling (media layer)
-   - Responsive defaults
-   - Figure/caption patterns
-   - Aspect-ratio utilities
-   - Grids, frames, hover zoom, placeholders
-*/
+/* static/css/images.css — responsive image presentation (media layer).
+ * Preserve intrinsic dimensions, transparent artwork and native lazy loading.
+ * colors.css owns the shared border utilities; logos.css owns brand sizing.
+ * No JavaScript, external resources or persistent compositor hints required.
+ */
 
-/* ========== GLOBAL IMAGE BASELINE ========== */
-img {
+/* Responsive baseline: low specificity leaves logo/icon/player sizing intact. */
+:where(img) {
   max-inline-size: 100%;
   block-size: auto;
   display: block;
   vertical-align: middle;
-  image-rendering: auto; /* keep photos smooth */
+  image-rendering: auto;
 }
+:where(.img-cover, .object-cover, .img-contain, .object-contain) {
+  inline-size: 100%;
+  block-size: 100%;
+}
+.img-cover, .object-cover { object-fit: cover; }
+.img-contain, .object-contain { object-fit: contain; }
+.image-pixelated { image-rendering: pixelated; }
 
-/* Respect container rounding/clipping when needed */
-.img-cover,
-.object-cover { object-fit: cover; width: 100%; height: 100%; }
-.img-contain,
-.object-contain { object-fit: contain; width: 100%; height: 100%; }
-
-/* ========== FIGURE & CAPTION ========== */
-figure {
+/* Figures and captions. */
+:where(figure) {
+  min-inline-size: 0;
   margin: 0;
   display: grid;
-  gap: 0.5rem;
+  gap: var(--zzx-image-caption-gap, .5rem);
 }
-figcaption {
-  font: 500 0.9rem var(--font-body, 'IBM Plex Mono', monospace);
+:where(figcaption, .caption, .img-credit) {
+  font-family: var(--font-body, var(--zzx-font-mono, IBMPlexMono, "IBM Plex Mono", monospace));
+  font-weight: 500;
+  line-height: 1.5;
   color: var(--text-mute, #9a9a9a);
   text-align: center;
+  overflow-wrap: anywhere;
 }
+:where(figcaption) { font-size: .9rem; }
+:where(.caption, .img-credit) { font-size: .85rem; margin-block-start: .4rem; }
+:where(figcaption, .caption, .img-credit) a { color: inherit; text-decoration: underline; }
 
-/* ========== IMAGE WRAPPERS ========== */
-.img,
-.image {
-  background: var(--surface-3, #111);
-  border: 1px solid var(--line-soft, #3e3e3e);
-  border-radius: 8px;
-  overflow: hidden;
+/* Image wrappers and optional frames. Keep clipping local to artwork. */
+:where(.img, .image, .ratio) {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   position: relative;
+  background-color: var(--surface-3, #111);
+  border-radius: var(--zzx-image-radius, var(--zzx-theme-radius, 8px));
+  overflow: hidden;
 }
-
-/* Subtle shadow option */
-.image-shadow { box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
-
-/* Frame variants */
+:where(.img, .image) { border: 1px solid var(--line-soft, #3e3e3e); }
+.image-transparent { background-color: transparent; }
+.image-unclipped { overflow: visible; }
+.image-shadow { box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 .image-frame { border: 1px solid var(--line, #505050); }
 .image-outline { outline: 2px solid var(--accent, #e6a42b); outline-offset: 2px; }
 
-/* ========== HOVER & INTERACTION ========== */
-.image-zoom {
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-  will-change: transform;
+/* Explicit motion only; independent transforms preserve existing transforms. */
+.image-zoom { transition: scale .25s ease, box-shadow .25s ease; }
+.image-elevate { transition: translate .25s ease, box-shadow .25s ease; }
+@media (hover: hover) and (pointer: fine) {
+  .image-zoom:hover { scale: var(--zzx-image-zoom, 1.025); }
+  .image-elevate:hover { translate: 0 -4px; box-shadow: 0 10px 28px rgba(0,0,0,.45); }
 }
-.image-zoom:hover { transform: scale(1.025); }
-
-.image-elevate { transition: transform 0.25s ease, box-shadow 0.25s ease; }
-.image-elevate:hover { transform: translateY(-4px); box-shadow: 0 10px 28px rgba(0,0,0,0.45); }
-
-/* Clickable/lightbox affordance */
 .image-clickable { cursor: zoom-in; }
 .image-clickable:active { cursor: zoom-out; }
+:where(.image-clickable, .img, .image, .ratio, figure) :where(a, button):focus-visible,
+:where(.image-clickable, .img, .image, .ratio):focus-visible {
+  outline: 2px solid var(--accent, #e6a42b);
+  outline-offset: -3px;
+}
 
-/* ========== ASPECT-RATIO HELPERS ========== */
-.ratio {
-  position: relative;
+/* Ratio boxes have a default size even without a modifier. Picture sources
+ * retain responsive selection, and explicit contain wins over default crop.
+ */
+.ratio { inline-size: 100%; aspect-ratio: var(--zzx-image-aspect, 16 / 9); }
+.ratio > :where(img, video, iframe, .object, picture) {
+  position: absolute;
+  inset: 0;
   inline-size: 100%;
-  overflow: hidden;
-  background: var(--surface-3, #111);
-  border-radius: 8px;
+  block-size: 100%;
+  display: block;
+  object-fit: var(--zzx-image-fit, cover);
 }
-.ratio > img, .ratio > video, .ratio > iframe, .ratio > .object {
-  position: absolute; inset: 0;
-  inline-size: 100%; block-size: 100%;
-  object-fit: cover;
+.ratio > picture > img {
+  inline-size: 100%; block-size: 100%; object-fit: var(--zzx-image-fit, cover);
 }
+.ratio > iframe { border: 0; }
+.ratio > :is(.img-contain, .object-contain),
+.ratio > picture > :is(.img-contain, .object-contain) { object-fit: contain; }
+.ratio > :is(.img-cover, .object-cover),
+.ratio > picture > :is(.img-cover, .object-cover) { object-fit: cover; }
+.ratio-1x1 { aspect-ratio: 1 / 1; }
+.ratio-4x3 { aspect-ratio: 4 / 3; }
+.ratio-3x2 { aspect-ratio: 3 / 2; }
+.ratio-16x9 { aspect-ratio: 16 / 9; }
+.ratio-21x9 { aspect-ratio: 21 / 9; }
+.ratio-gold { aspect-ratio: 1.618 / 1; }
+.ratio-9x16 { aspect-ratio: 9 / 16; }
 
-/* Common ratios */
-.ratio-1x1   { aspect-ratio: 1 / 1; }
-.ratio-4x3   { aspect-ratio: 4 / 3; }
-.ratio-3x2   { aspect-ratio: 3 / 2; }
-.ratio-16x9  { aspect-ratio: 16 / 9; }
-.ratio-21x9  { aspect-ratio: 21 / 9; }
-.ratio-gold  { aspect-ratio: 1.618 / 1; }
-
-/* ========== RADIUS & BORDERS ========== */
+/* Legacy radius utilities. Shared .border, .border-soft, .border-amber,
+ * and .border-green remain defined in colors.css; fallback here also allows
+ * standalone use of this stylesheet without changing the shared palette.
+ */
 .rounded-sm { border-radius: 6px; overflow: hidden; }
-.rounded    { border-radius: 10px; overflow: hidden; }
+.rounded { border-radius: 10px; overflow: hidden; }
 .rounded-lg { border-radius: 14px; overflow: hidden; }
 .rounded-xl { border-radius: 20px; overflow: hidden; }
 .rounded-full { border-radius: 999px; overflow: hidden; }
+:where(.border) { border: 1px solid var(--line, #3e3e3e); }
+:where(.border-soft) { border: 1px solid var(--line-soft, #2e2e2e); }
+:where(.border-amber) { border: 1px solid var(--brand-amber, #e6a42b); }
+:where(.border-green) { border: 1px solid var(--brand-green, #c0d674); }
 
-.border      { border: 1px solid var(--line, #3e3e3e); }
-.border-soft { border: 1px solid var(--line-soft, #2e2e2e); }
-.border-amber{ border: 1px solid var(--brand-amber, #e6a42b); }
-.border-green{ border: 1px solid var(--brand-green, #c0d674); }
-
-/* ========== PLACEHOLDERS (lazy-loading) ========== */
-.img-ph,
-.image-placeholder {
-  background: linear-gradient(110deg, #0000 0%, rgba(255,255,255,0.06) 20%, #0000 40%), var(--surface-3, #111);
-  background-size: 200% 100%, cover;
-  animation: imgShimmer 1.2s linear infinite;
-  border-radius: 8px;
-  min-block-size: 160px;
+/* Loading placeholders: bounded motion; actual content is visible by default.
+ * JS may set is-loading when it owns a low-resolution preview and remove it
+ * on success OR failure. Native loading="lazy" needs no additional classes.
+ */
+.img-ph, .image-placeholder {
+  background: linear-gradient(110deg, transparent 0%, rgba(255,255,255,.06) 20%, transparent 40%) 0 0 / 200% 100% no-repeat,
+    var(--surface-3, #111);
+  animation: imgShimmer var(--zzx-image-shimmer-duration, 1.2s) linear 3;
+  border-radius: var(--zzx-image-radius, var(--zzx-theme-radius, 8px));
+  min-block-size: var(--zzx-image-placeholder-height, 160px);
 }
-@keyframes imgShimmer { to { background-position: -200% 0, center; } }
+.ratio:is(.img-ph, .image-placeholder) { min-block-size: 0; }
+@keyframes imgShimmer { to { background-position: -200% 0; } }
+:where(.img-ph, .image-placeholder):is(.is-loaded, .is-error) { animation: none; background-image: none; }
+.blur-up { filter: none; transition: filter .4s ease; }
+.blur-up.is-loading:not(.is-loaded, .is-error) { filter: blur(var(--zzx-image-blur, 8px)); }
+.blur-up:is(.is-loaded, .is-error) { filter: none; }
 
-/* Blur-up technique (when using JS to swap) */
-.blur-up { filter: blur(8px); transition: filter 0.4s ease; }
-.blur-up.is-loaded { filter: blur(0); }
-
-/* ========== GRIDS & GALLERIES ========== */
+/* Preserve original 3 / 2 / 1 gallery breakpoints. Prevent spanning cells
+ * from creating implicit columns on mobile. Dense packing remains opt-in;
+ * avoid it for sequences where visual order must match keyboard order.
+ */
 .image-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0,1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--zzx-image-grid-gap, var(--zzx-theme-gap, 1rem));
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
-@media (max-width: 992px) { .image-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
-@media (max-width: 640px) { .image-grid { grid-template-columns: 1fr; } }
-
-/* Masonry-like (rows of varying height) using dense packing */
+.image-grid > * { min-inline-size: 0; max-inline-size: 100%; }
 .image-grid.dense { grid-auto-flow: dense; }
 .image-span-2 { grid-column: span 2; }
-.image-row-2  { grid-row: span 2; }
-
-/* ========== ALIGNMENT UTILS ========== */
+.image-row-2 { grid-row: span 2; }
+@media (max-width: 992px) { .image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .image-grid { grid-template-columns: minmax(0, 1fr); }
+  .image-grid > .image-span-2 { grid-column: span 1; }
+}
+/* Optional wrapper for embedded galleries in narrow desktop panels. */
+.image-gallery-container { container: zzx-image-gallery / inline-size; min-inline-size: 0; }
+@container zzx-image-gallery (max-width: 992px) {
+  .image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container zzx-image-gallery (max-width: 640px) {
+  .image-grid { grid-template-columns: minmax(0, 1fr); }
+  .image-grid > .image-span-2 { grid-column: span 1; }
+}
+/* Keep the viewport's single-column rule even for a wider nested container. */
+@media (max-width: 640px) {
+  .image-grid { grid-template-columns: minmax(0, 1fr); }
+}
 .img-center { margin-inline: auto; }
-.img-left   { margin-inline-end: auto; }
-.img-right  { margin-inline-start: auto; }
+.img-left { margin-inline-end: auto; }
+.img-right { margin-inline-start: auto; }
+@media (max-width: 768px) { :where(figcaption) { font-size: .85rem; } }
 
-/* ========== CAPTION STYLES (alt/credit) ========== */
-.caption,
-.img-credit {
-  font: 500 0.85rem var(--font-body, 'IBM Plex Mono', monospace);
-  color: var(--text-mute, #9a9a9a);
-  text-align: center;
-  margin-top: 0.4rem;
-}
-.caption a { color: inherit; text-decoration: underline; }
-
-/* ========== RESPONSIVE TWEAKS ========== */
-@media (max-width: 768px) {
-  figcaption { font-size: 0.85rem; }
-}
-
-/* ========== REDUCED MOTION ========== */
+/* Accessibility and print. */
+.image-contrast :is(.image, .img), :is(.image, .img).image-contrast { border-color: var(--accent, #e6a42b); }
 @media (prefers-reduced-motion: reduce) {
-  .image-zoom, .image-elevate { transition: none; transform: none !important; }
+  .image-zoom, .image-elevate, .image-zoom:hover, .image-elevate:hover { transition: none; scale: none; translate: none; }
   .img-ph, .image-placeholder { animation: none; }
+  .blur-up { transition: none; }
 }
-
-/* ========== HIGH CONTRAST (opt-in) ========== */
-.image-contrast .image,
-.image-contrast .img { border-color: var(--accent, #e6a42b); }
+@media (forced-colors: active) {
+  :where(.img, .image, .image-frame, .ratio) { border: 1px solid CanvasText; }
+  .image-outline, .image-contrast :is(.image, .img) { outline-color: Highlight; }
+  :where(.image-clickable, .img, .image, .ratio):focus-visible { outline-color: Highlight; }
+}
+@media print {
+  :where(figure, .img, .image) { break-inside: avoid; }
+  .image-grid { grid-auto-flow: row; }
+  .image-shadow, .image-elevate { box-shadow: none; }
+  .image-zoom, .image-elevate, .image-zoom:hover, .image-elevate:hover { transition: none; scale: none; translate: none; }
+  .img-ph, .image-placeholder { animation: none; background-image: none; }
+  .blur-up, .blur-up.is-loading:not(.is-loaded, .is-error) { filter: none; transition: none; }
+  :where(figcaption, .caption, .img-credit) { color: #000; }
+}
