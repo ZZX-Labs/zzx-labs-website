@@ -1,0 +1,137 @@
+/* static/css/knobs.css — shared compact rotary-control presentation.
+ * Opt-in .zzx-* classes; components layer. No global range or button reset.
+ * Native range fallback: .zzx-knob-input. A controller may reveal a
+ * .zzx-knob-dial[role="slider"] and hide the fallback only after initialization.
+ * Controller owns pointer capture, vertical drag, keyboard, value/ARIA sync,
+ * and disabled state. --zzx-knob-value is a normalized number (0..1).
+ * No fake rotary behavior or continuous animation is installed by CSS.
+ */
+.zzx-knob {
+    display: inline-grid;
+    justify-items: center;
+    align-content: start;
+    gap: .25rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    color: var(--text, #d1d1d1);
+    font: 500 .8rem/1.35 var(--font-mono, IBMPlexMono, monospace);
+    text-align: center;
+}
+.zzx-knob-label, .zzx-knob-value {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    margin: 0;
+    font: inherit;
+}
+.zzx-knob-value { color: var(--brand-green, #c0d674); font-variant-numeric: tabular-nums; }
+.zzx-knob-input:is(input[type="range"]) {
+    appearance: auto;
+    display: block;
+    inline-size: min(100%, var(--zzx-knob-fallback-width, 96px));
+    min-inline-size: 0;
+    min-block-size: 44px;
+    padding: 0;
+    margin: 0;
+    direction: ltr;
+    accent-color: var(--brand-amber, #e6a42b);
+    cursor: pointer;
+}
+/* The 28px dial is decorative within a 44px accessible interaction target. */
+.zzx-knob-dial {
+    --_zzx-knob-sweep: calc(clamp(0, var(--zzx-knob-value, 0), 1) * 270deg);
+    --_zzx-knob-angle: calc(-135deg + var(--_zzx-knob-sweep));
+    --_zzx-knob-size: var(--zzx-knob-size, 28px);
+    display: none;
+    position: relative;
+    box-sizing: border-box;
+    inline-size: max(44px, calc(var(--_zzx-knob-size) + 8px));
+    block-size: max(44px, calc(var(--_zzx-knob-size) + 8px));
+    padding: 0;
+    border: 0;
+    border-radius: var(--zzx-theme-radius, 6px);
+    background: transparent;
+    color: var(--brand-green, #c0d674);
+    cursor: ns-resize;
+    user-select: none;
+    touch-action: none;
+}
+.zzx-knob[data-knob-ready="true"] .zzx-knob-dial:not([hidden]) { display: inline-grid; place-items: center; }
+.zzx-knob-dial::before, .zzx-knob-dial::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    pointer-events: none;
+    border-radius: 50%;
+    translate: -50% -50%;
+}
+.zzx-knob-dial::before {
+    inline-size: var(--_zzx-knob-size);
+    block-size: var(--_zzx-knob-size);
+    background: conic-gradient(from 225deg, var(--brand-amber, #e6a42b) 0deg var(--_zzx-knob-sweep), var(--line, #505050) var(--_zzx-knob-sweep) 270deg, transparent 270deg 360deg);
+}
+.zzx-knob-dial::after {
+    inline-size: calc(var(--_zzx-knob-size) - 6px);
+    block-size: calc(var(--_zzx-knob-size) - 6px);
+    border: 1px solid var(--line, #505050);
+    background: var(--surface-2, #333);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.2);
+}
+.zzx-knob-indicator {
+    position: absolute;
+    z-index: 1;
+    inset: 50% auto auto 50%;
+    inline-size: 2px;
+    block-size: calc(var(--_zzx-knob-size) - 10px);
+    translate: -50% -50%;
+    rotate: var(--_zzx-knob-angle);
+    pointer-events: none;
+}
+.zzx-knob-indicator::before {
+    content: "";
+    display: block;
+    inline-size: 100%;
+    block-size: 38%;
+    border-radius: 2px;
+    background: currentColor;
+}
+.zzx-knob--sm { --zzx-knob-size: 24px; }
+.zzx-knob--lg { --zzx-knob-size: 36px; }
+.zzx-knob :is(.zzx-knob-input, .zzx-knob-dial):focus-visible {
+    outline: 2px solid var(--focus, #e6a42b);
+    outline-offset: 2px;
+}
+.zzx-knob :is(.zzx-knob-input, .zzx-knob-dial):is(:disabled,[aria-disabled="true"]) { opacity: .5; cursor: not-allowed; }
+.zzx-knob[hidden], .zzx-knob [hidden], .zzx-knob-settings[hidden], .zzx-knob-bank[hidden] { display: none !important; }
+/* Native <details> settings panel. Remains collapsed until the user opens it. */
+.zzx-knob-settings {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    border: 1px solid var(--line-soft, #505050);
+    border-radius: var(--zzx-theme-radius, 6px);
+    background: var(--surface, #1f1f1f);
+    color: var(--text, #d1d1d1);
+}
+.zzx-knob-settings > summary {
+    display: list-item;
+    min-block-size: 44px;
+    padding: .65rem .75rem;
+    color: var(--brand-green, #c0d674);
+    font: 600 .85rem/1.5 var(--font-mono, IBMPlexMono, monospace);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.zzx-knob-settings > summary:focus-visible { outline: 2px solid var(--focus, #e6a42b); outline-offset: -3px; }
+.zzx-knob-bank {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--zzx-knob-bank-min, 64px)), 1fr));
+    align-items: start;
+    gap: var(--zzx-theme-gap, .5rem);
+    padding: .5rem;
+    min-inline-size: 0;
+}
+@media (forced-colors: active) {
+    .zzx-knob-dial::before { background: none; border: 1px solid ButtonText; }
+    .zzx-knob-dial::after { background: Canvas; border-color: ButtonText; }
+    .zzx-knob-indicator::before { background: ButtonText; forced-color-adjust: none; }
+    .zzx-knob :is(.zzx-knob-input,.zzx-knob-dial):focus-visible, .zzx-knob-settings > summary:focus-visible { outline-color: Highlight; }
+}
