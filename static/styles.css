@@ -1,107 +1,80 @@
-/* static/styles.css
-   Master stylesheet for ZZX-Labs website.
+/* static/styles.css — ZZX-Labs R&D global stylesheet entry point.
+ * Load once per document, before any unlayered page-local stylesheet.
+ * All URLs are relative to this file, including on subdirectory deployments.
+ * Theme JSON: ./colors/themes/*.theme.json (loaded by js/theme.js, not CSS).
+ * Component styles own their selectors; no global reset is introduced here.
+ */
 
-   Import hierarchy:
-   1. Physical local font registry
-   2. Base design system
-   3. Layout
-   4. Components
-   5. Media
-   6. Pages
-   7. Utilities
-
-   Deterministic order via CSS Cascade Layers:
-   base → layout → components → media → pages → utilities
-*/
-
-/* Declare layer stack (top = lowest precedence) */
+/* Normal declaration priority: lowest to highest.
+ * Unlayered page/component styles retain their existing precedence.
+ * Important declarations reverse the layer order per the CSS cascade.
+ * Keep every @import ahead of style rules and populated @layer blocks.
+ */
 @layer base, layout, components, media, pages, utilities;
 
-
-/* ── Base ─────────────────────────────────────────────── */
-
-/*
- * Physical local TTF registry.
- *
- * Defines:
- *   AdultSwimFont
- *   IBMPlexMono
- *   IBMPlexSansJP
- *   IBMPlexMath
- *
- * Also provides:
- *   --zzx-font-display
- *   --zzx-font-mono
- *   --zzx-font-sans
- *   --zzx-font-math
- *
- * MUST load before css/fonts.css.
+/* 01 — Physical fonts, typography and base design tokens.
+ * fonts/fonts.css is the sole physical font registry.
+ * css/fonts.css consumes its --zzx-font-* variables.
+ * css/colors.css owns default colors; do not hard-code another palette here.
+ * Runtime theme custom properties are supplied by ZZXTheme.
  */
 @import url('./fonts/fonts.css') layer(base);
-
-/*
- * Site typography policy.
- *
- * Consumes the font families and variables declared above.
- * This file should NOT contain duplicate @font-face declarations.
- */
 @import url('./css/fonts.css') layer(base);
-
 @import url('./css/colors.css') layer(base);
-@import url('./css/base.css')   layer(base);
+@import url('./css/base.css') layer(base);
 
-
-/* ── Layout ───────────────────────────────────────────── */
-
+/* 02 — Layout and existing responsive layout rules.
+ * Keep media.css in layout for compatibility with the established cascade.
+ */
 @import url('./css/layout.css') layer(layout);
-@import url('./css/media.css')  layer(layout);
+@import url('./css/media.css') layer(layout);
 
-
-/* ── Navigation & Header ──────────────────────────────── */
-
+/* 03 — Shared header, section and component styles.
+ * General component rules precede the dedicated interactive controllers.
+ */
 @import url('./css/header-nav.css') layer(components);
-
-
-/* ── Sections / Components ───────────────────────────── */
-
-@import url('./css/hero.css')     layer(components);
-@import url('./css/cta.css')      layer(components);
-@import url('./css/slogan.css')   layer(components);
+@import url('./css/hero.css') layer(components);
+@import url('./css/cta.css') layer(components);
+@import url('./css/slogan.css') layer(components);
 @import url('./css/features.css') layer(components);
-@import url('./css/cards.css')    layer(components);
-@import url('./css/tables.css')   layer(components);
-@import url('./css/forms.css')    layer(components);
-@import url('./css/buttons.css')  layer(components);
-@import url('./css/footer.css')   layer(components);
+@import url('./css/cards.css') layer(components);
+@import url('./css/tables.css') layer(components);
+@import url('./css/forms.css') layer(components);
+@import url('./css/buttons.css') layer(components);
+@import url('./css/footer.css') layer(components);
 
-
-/* ── Widget Components ───────────────────────────────── */
-
-/*
- * widgets-uniform.css consumes the canonical typography variables.
- * It should not redeclare font files or maintain a separate font stack.
+/* Canonical widget appearance. Widget-specific styles are still loaded by
+ * the existing HUD/runtime; do not import all 92 widgets here.
  */
 @import url('./css/widgets-uniform.css') layer(components);
 
+/* Dedicated navigation and appearance controls follow generic components.
+ * Keep these imports independent of header-nav.css so both components are
+ * available wherever this master stylesheet is loaded.
+ * No theme manifest or individual JSON file is a CSS resource.
+ */
+@import url('./css/navbar.css') layer(components);
+@import url('./css/theme-controls.css') layer(components);
 
-/* ── Media-specific Modules ───────────────────────────── */
-
-@import url('./css/icons.css')  layer(media);
-@import url('./css/logos.css')  layer(media);
+/* 04 — Media presentation. */
+@import url('./css/icons.css') layer(media);
+@import url('./css/logos.css') layer(media);
 @import url('./css/images.css') layer(media);
-@import url('./css/video.css')  layer(media);
-@import url('./css/audio.css')  layer(media);
+@import url('./css/video.css') layer(media);
+@import url('./css/audio.css') layer(media);
 
-
-/* ── Page-level ───────────────────────────────────────── */
-
-/* Keep inspiration-figures last within the pages layer. */
-@import url('./css/pages.css')               layer(pages);
+/* 05 — Page-level rules; preserve inspiration-figures as the final import
+ * in this layer. Root /style.css remains a separate page-local stylesheet.
+ */
+@import url('./css/pages.css') layer(pages);
 @import url('./css/inspiration-figures.css') layer(pages);
 
-
-/* ── Utilities / Extras ───────────────────────────────── */
-
-/* Strongest stylesheet layer. */
-@import url('./css/animations.css')    layer(utilities);
+/* 06 — Existing utilities and design extras. */
+@import url('./css/animations.css') layer(utilities);
 @import url('./css/design-extras.css') layer(utilities);
+
+/* No additional global selectors: preserve existing header/HUD overflow,
+ * positioning, focus handling, font registry, and local page overrides.
+ * Component accessibility and theme token consumption belong to their
+ * dedicated stylesheets, not a second global reset.
+ */
