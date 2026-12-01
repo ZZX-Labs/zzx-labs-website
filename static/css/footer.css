@@ -1,312 +1,210 @@
-/* =======================================================================
-   static/css/footer.css — DROP-IN REPLACEMENT (COMPLETE FILE)
-   Fixes:
-   - Footer rail-aligned to header/nav
-   - Topline centered; credits button perfectly centered under copy
-   - Columns: headings can be centered on mobile + optionally centered on desktop
-   - No bullets in footer or credits
-   - Does NOT darken footer: inherits your existing footer background
-   ======================================================================= */
-
-:root{
-  --header-rail: 1100px;
-  --rail-pad: 1rem;
-
-  /* colors intentionally NOT forcing a darker footer anymore */
-  --footer-fg: #c0d674;
-  --footer-muted: #8a8f98;
-  --footer-line: rgba(255,255,255,.14);
-  --footer-accent: #e6a42b;
-}
-
-/* =======================================================================
-   Footer base (DO NOT override background — keeps your existing look)
-   ======================================================================= */
-.footer{
-  width: 100%;
-  /* background: (inherit) */
+/* static/css/footer.css — ZZX-Labs R&D shared footer.
+ * Imported through static/styles.css in layer(components).
+ * Footer presentation only. Credits dialog presentation lives exclusively in
+ * __partials/credits/credits.css; credits.js owns its behavior.
+ * Do not set a root rail token or force a footer background.
+ */
+.footer {
+  --footer-rail: var(--zzx-theme-header-rail, var(--header-rail, 1100px));
+  --footer-pad: var(--zzx-theme-padding, var(--rail-pad, 1rem));
+  --footer-fg: var(--zzx-theme-green, var(--brand-green, #c0d674));
+  --footer-muted: var(--zzx-theme-muted, var(--muted, #8a8f98));
+  --footer-line: var(--zzx-theme-line, var(--line, rgba(255,255,255,.14)));
+  --footer-accent: var(--zzx-theme-ochre, var(--brand-amber, #e6a42b));
+  --footer-heading: var(--zzx-theme-text, var(--text, #fff));
+  --footer-font: var(--zzx-theme-font-mono, var(--zzx-font-mono, IBMPlexMono, "IBM Plex Mono", ui-monospace, monospace));
+  --footer-display: var(--zzx-theme-font-display, var(--zzx-font-display, AdultSwimFont, "Adult Swim Font", var(--footer-font)));
+  --footer-gap: var(--zzx-theme-gap, 2rem);
+  --footer-radius: var(--zzx-theme-radius, 8px);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   color: var(--footer-fg);
-  padding: 1.5rem 0 1.25rem;
-  box-sizing: border-box;
+  font-family: var(--footer-font);
+  padding-block: 1.5rem 1.25rem;
+  padding-block-end: max(1.25rem, env(safe-area-inset-bottom, 0px));
+  /* Intentionally no background declaration. */
+}
+.footer *, .footer *::before, .footer *::after { box-sizing: border-box; }
+.footer > .container {
+  inline-size: min(90%, var(--footer-rail));
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin-inline: auto;
+  padding: var(--footer-pad);
+  padding-block: 0;
 }
 
-/* Rail align footer containers to header/nav rail */
-.footer > .container{
-  max-width: var(--header-rail);
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--rail-pad);
-  padding-right: var(--rail-pad);
-  box-sizing: border-box;
-}
-
-/* =======================================================================
-   Topline (stacked, centered)
-   ======================================================================= */
-.footer .footer-topline{
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: .65rem;
+/* Copyright + credits: always stacked, even when the historical unlayered
+ * credits stylesheet supplies its own flex-based topline rule. */
+.footer .footer-topline {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   justify-items: center;
+  gap: .65rem;
   text-align: center;
 }
-
-.footer .footer-copy{
+.footer .footer-copy {
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   margin: 0;
-  width: 100%;
-  max-width: var(--header-rail);
   color: var(--footer-muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  font-size: .9rem;
-  line-height: 1.4;
+  font: 400 .9rem/1.55 var(--footer-font);
+  overflow-wrap: anywhere;
 }
+.footer .footer-copy strong { font-weight: 650; }
 
-/* Credits button under copy (centered, with balanced icon) */
-.footer #footer-credits-btn.footer-credits-btn{
-  justify-self: center;
-
+/* Footer button only: preserve the original transparent info-link treatment.
+ * Narrow important declarations reconcile the unlayered credits.css button
+ * baseline; no modal close/retry button is affected. */
+.footer #footer-credits-btn.footer-credits-btn {
   appearance: none;
   -webkit-appearance: none;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  margin: 0;
-
-  color: var(--footer-fg);
-  cursor: pointer;
-  user-select: none;
-
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  font-size: .95rem;
-  line-height: 1.2;
-  white-space: nowrap;
-  text-decoration: none;
-
-  display: inline-flex;
-  align-items: center;
-  justify-content: center; /* centers icon+text as a unit */
-  gap: .45rem;
-}
-
-/* IMPORTANT:
-   If your button text already includes "[ⓘ]" then remove this ::before block
-   (or you'll get double icon / spacing drift). */
-.footer #footer-credits-btn.footer-credits-btn::before{
-  content: "i";
   display: inline-flex;
   align-items: center;
   justify-content: center;
-
-  width: 1.15em;
-  height: 1.15em;
-  border-radius: 999px;
+  justify-self: center;
+  gap: .45rem;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  padding: .45rem .75rem;
+  margin: 0;
+  border: 1px solid transparent !important;
+  border-radius: var(--footer-radius);
+  background: transparent !important;
+  color: var(--footer-fg);
+  font: 500 .95rem/1.35 var(--footer-font);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  box-shadow: none;
+}
+.footer #footer-credits-btn.footer-credits-btn::before {
+  content: "i";
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.25em;
+  block-size: 1.25em;
   border: 1px solid currentColor;
-
-  font-size: .78em;
+  border-radius: 50%;
+  font-size: .8em;
   font-weight: 700;
   line-height: 1;
-
-  transform: translateY(-0.03em); /* optical centering */
 }
-
-.footer #footer-credits-btn.footer-credits-btn:hover{
+.footer #footer-credits-btn.footer-credits-btn:is(:hover,[aria-expanded="true"]) {
   color: var(--footer-accent);
   text-decoration: underline;
+  text-underline-offset: .18em;
 }
-
-.footer #footer-credits-btn.footer-credits-btn:focus-visible{
-  outline: none;
-  color: #000;
-  background-color: var(--footer-accent);
-  box-shadow: 0 0 0 2px var(--footer-accent);
+.footer #footer-credits-btn.footer-credits-btn:focus-visible,
+.footer .footer-links a:focus-visible {
+  outline: 2px solid var(--footer-accent);
+  outline-offset: 2px;
   border-radius: 3px;
-  padding: 0.12rem 0.25rem;
+}
+.footer #footer-credits-btn.footer-credits-btn:disabled {
+  opacity: .6;
+  cursor: not-allowed;
 }
 
-/* =======================================================================
-   HR
-   ======================================================================= */
-.footer hr{
+/* Separator shares the footer content rail. */
+.footer > hr {
+  inline-size: min(90%, var(--footer-rail));
+  max-inline-size: 100%;
   border: 0;
-  border-top: 1px solid var(--footer-line);
-  max-width: var(--header-rail);
+  border-block-start: 1px solid var(--footer-line);
   margin: 1.25rem auto;
 }
 
-/* =======================================================================
-   Footer columns
-   ======================================================================= */
-.footer .footer-columns{
+/* Existing three-column desktop / one-column mobile layout. Zero minimum
+ * track widths allow long translations and larger fonts to wrap safely. */
+.footer .footer-columns {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 2rem;
-  width: 100%;
-  text-align: center; /* mobile: centered */
-}
-
-@media (min-width: 1024px){
-  .footer .footer-columns{
-    grid-template-columns: repeat(3, minmax(220px, 1fr));
-    text-align: center; /* DESKTOP: keep headings/links centered to fix “Legal off-kilter” */
-  }
-}
-
-/* Make each column a centered stack (this fixes the “Legal” column drifting) */
-.footer .footer-column{
-  display: flex;
-  flex-direction: column;
-  align-items: center; /* ensures h4 and links align to same center line */
-}
-
-/* Column headings */
-.footer .footer-column h4{
-  margin: 0 0 .65rem;
-  color: #fff;
-  font-weight: 650;
-  letter-spacing: .02em;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--footer-gap);
+  inline-size: 100%;
+  min-inline-size: 0;
   text-align: center;
 }
-
-/* NO bullets anywhere */
-.footer .footer-links{
-  list-style: none;
+.footer .footer-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  text-align: center;
+}
+.footer .footer-column h4 {
+  margin: 0 0 .65rem;
+  max-inline-size: 100%;
+  color: var(--footer-heading);
+  font-family: var(--footer-display);
+  font-size: clamp(1.1rem, 1rem + .4vw, 1.35rem);
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: .02em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.footer .footer-links {
+  display: grid;
+  justify-items: center;
+  gap: .35rem;
+  list-style: none !important;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: .35rem;
-  justify-items: center; /* center the links under headings */
+  inline-size: 100%;
+  min-inline-size: 0;
 }
-
-.footer .footer-links li{ margin: 0; }
-
-.footer .footer-links a{
-  color: var(--footer-fg);
-  opacity: .9;
-  text-decoration: none;
-}
-
-.footer .footer-links a:hover{
-  color: var(--footer-accent);
-  opacity: 1;
-  text-decoration: underline;
-}
-
-/* Prevent stray <br> from wrecking layout */
-.footer br{ display: none !important; }
-
-/* =======================================================================
-   Credits modal — matches credits.js DOM
-   ======================================================================= */
-
-#zzx-credits-modal[hidden]{ display:none !important; }
-
-#zzx-credits-modal{
-  position: fixed;
-  inset: 0;
-  z-index: 100000;
-  display: grid;
-  place-items: end center;
-  padding: 1rem;
-  box-sizing: border-box;
-
-  background: rgba(0,0,0,.62);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-}
-
-#zzx-credits-dialog{
-  width: min(var(--header-rail), 96vw);
-  max-height: min(72vh, 720px);
-
-  /* do not force dark footer tone; modal can be dark independently */
-  background: #0b0b0b;
-  border: 1px solid rgba(255,255,255,.18);
-  border-radius: 14px;
-  box-shadow: 0 18px 60px rgba(0,0,0,.55);
-  overflow: hidden;
-
-  color: var(--footer-fg);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-}
-
-#zzx-credits-dialog .zzx-credits__head{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:.75rem;
-  padding:.85rem 1rem;
-  border-bottom: 1px solid rgba(255,255,255,.12);
-}
-
-#zzx-credits-dialog .zzx-credits__title{
-  margin:0;
-  font-size: 1.05rem;
-  line-height: 1.2;
-  color: var(--footer-accent);
-}
-
-#zzx-credits-dialog .zzx-credits__close{
-  appearance:none;
-  -webkit-appearance:none;
-  background: rgba(0,0,0,.18);
-  border: 1px solid rgba(255,255,255,.18);
-  color: var(--footer-fg);
-  border-radius: 10px;
-  padding:.25rem .6rem;
-  cursor:pointer;
-  line-height:1;
-}
-
-#zzx-credits-dialog .zzx-credits__close:hover{
-  color: var(--footer-accent);
-  border-color: var(--footer-accent);
-}
-
-#zzx-credits-body{
-  padding: 1rem;
-  overflow:auto;
-  max-height: calc(min(72vh, 720px) - 58px);
-  color: #b7bf9a;
-}
-
-#zzx-credits-body a{ color: var(--footer-fg); text-decoration:none; }
-#zzx-credits-body a:hover{ color: var(--footer-accent); text-decoration:underline; }
-
-/* no bullets in credits content */
-#zzx-credits-body ul,
-#zzx-credits-body ol{
+.footer .footer-links li {
   list-style: none !important;
-  margin: 0 !important;
-  padding: 0 !important;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0;
 }
-
-#zzx-credits-body li{ margin: 0 !important; }
-#zzx-credits-body li + li{ margin-top: .45rem !important; }
-
-#zzx-credits-body hr{
-  border: 0;
-  border-top: 1px solid rgba(255,255,255,.10);
-  margin: 1rem 0;
+.footer .footer-links li::marker,
+.footer .footer-links li::before { content: none !important; }
+.footer .footer-links a {
+  display: inline-block;
+  max-inline-size: 100%;
+  padding: .25rem .4rem;
+  color: var(--footer-fg);
+  font: 400 .9rem/1.45 var(--footer-font);
+  text-decoration: none;
+  overflow-wrap: anywhere;
 }
-
-#zzx-credits-body h1,
-#zzx-credits-body h2,
-#zzx-credits-body h3,
-#zzx-credits-body h4{
+.footer .footer-links a:is(:hover,:focus-visible,[aria-current="page"]) {
   color: var(--footer-accent);
-  margin: .35rem 0 .55rem;
-  line-height: 1.2;
+  text-decoration: underline;
+  text-underline-offset: .18em;
 }
+/* Preserve intentional line breaks in actual prose; suppress only legacy
+ * structural spacers, not every <br> throughout the footer. */
+.footer > br, .footer .footer-topline > br, .footer .footer-columns > br { display: none; }
 
-#zzx-credits-body p{
-  margin: .35rem 0 .75rem;
-  color: #b7bf9a;
+@media (min-width: 1024px) {
+  .footer .footer-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-
-@media (prefers-reduced-motion: reduce){
-  #zzx-credits-modal{
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
+@media (max-width: 768px) {
+  .footer > .container, .footer > hr { inline-size: min(94%, var(--footer-rail)); }
+  .footer .footer-links a { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; }
+  .footer .footer-links { gap: .1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .footer :is(a,button), .footer #footer-credits-btn::before { transition: none !important; animation: none !important; }
+}
+@media (forced-colors: active) {
+  .footer #footer-credits-btn.footer-credits-btn { border-color: ButtonText !important; }
+  .footer :is(a,button):focus-visible { outline-color: Highlight; }
 }
