@@ -1,201 +1,287 @@
-/* static/css/logos.css
-   Global logo styling (media layer)
-   - Works for <img>, inline <svg>, and background-image blocks
-   - Token-driven; respects dark/light themes via colors.css
-*/
+/* static/css/logos.css — shared brand and partner logo presentation.
+ * Layer: media. Header geometry belongs to header.css. Preserve artwork
+ * (including transparent pixels, explicit SVG paint and intrinsic ratios).
+ * No external resources, automatic inversion or mandatory backplates.
+ */
 
-/* ========== BASICS ========== */
-.logo,
-.brand-logo,
-.partner-logo {
+/* ====== BASE / ARTWORK ====== */
+:where(.logo, .brand-logo, .partner-logo) {
   display: inline-block;
-  line-height: 0;                 /* remove extra whitespace */
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  line-height: 0;
   vertical-align: middle;
-  color: var(--text, #d1d1d1);    /* for SVG currentColor */
+  color: var(--text, #d1d1d1);
 }
 
-/* Image/SVG defaults */
-.logo img,
-.brand-logo img,
-.partner-logo img,
-.logo svg,
-.brand-logo svg,
-.partner-logo svg {
+/* Direct artwork and wrapper artwork share the same sizing rules. Do not
+ * declare a default max-block-size: header.css owns the header logo limits. */
+:where(img.logo, img.brand-logo, img.partner-logo,
+       .logo img, .brand-logo img, .partner-logo img) {
+  display: block;
+  max-inline-size: 100%;
+  inline-size: auto;
+  block-size: auto;
+  object-fit: contain;
+}
+:where(svg.logo, svg.brand-logo, svg.partner-logo,
+       .logo svg, .brand-logo svg, .partner-logo svg) {
+  display: block;
   max-inline-size: 100%;
   block-size: auto;
-  display: block;
 }
-
-/* Ensure SVGs inherit color unless explicitly styled */
-.logo svg,
-.brand-logo svg,
-.partner-logo svg {
+/* Honor explicit SVG fill (especially fill="none" on outline artwork).
+ * Descendants with their own paint attributes retain those colors. */
+:where(svg.logo, svg.brand-logo, svg.partner-logo,
+       .logo svg, .brand-logo svg, .partner-logo svg):not([fill]) {
   fill: currentColor;
 }
 
-/* ========== SIZE PRESETS (max-height driven) ========== */
-.logo-xs { max-block-size: 20px; }
-.logo-sm { max-block-size: 28px; }
-.logo-md { max-block-size: 40px; }  /* good for nav/header */
-.logo-lg { max-block-size: 64px; }
-.logo-xl { max-block-size: 96px; }
-.logo-2xl{ max-block-size: 128px; }
+/* ====== SIZE PRESETS ====== */
+.logo-xs  { --zzx-logo-size: 20px; }
+.logo-sm  { --zzx-logo-size: 28px; }
+.logo-md  { --zzx-logo-size: 40px; }
+.logo-lg  { --zzx-logo-size: 64px; }
+.logo-xl  { --zzx-logo-size: 96px; }
+.logo-2xl { --zzx-logo-size: 128px; }
 
-/* Apply to containers AND direct imgs for convenience */
-.logo-xs img, .logo-xs svg,
-.logo-sm img, .logo-sm svg,
-.logo-md img, .logo-md svg,
-.logo-lg img, .logo-lg svg,
-.logo-xl img, .logo-xl svg,
-.logo-2xl img, .logo-2xl svg {
-  max-block-size: 100%;
+/* A numeric limit applies to the artwork itself, not a padded wrapper.
+ * Unlike a percentage max-height, this also works in auto-height wrappers. */
+:where(img, svg):is(.logo-xs, .logo-sm, .logo-md, .logo-lg, .logo-xl, .logo-2xl),
+:where(.logo-xs, .logo-sm, .logo-md, .logo-lg, .logo-xl, .logo-2xl) :where(img, svg) {
+  max-inline-size: 100%;
+  max-block-size: var(--zzx-logo-size);
+  inline-size: auto;
+  block-size: auto;
+  object-fit: contain;
 }
 
-/* ========== LOCKUPS (mark + type) ========== */
+/* Optional explicit hook for CSS background artwork. Supply the image and
+ * its real aspect ratio locally; no replacement logos are invented here. */
+.logo-background {
+  display: inline-block;
+  inline-size: var(--zzx-logo-background-width, auto);
+  block-size: var(--zzx-logo-size, 40px);
+  max-inline-size: 100%;
+  aspect-ratio: var(--zzx-logo-aspect-ratio, 1);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  vertical-align: middle;
+}
+
+/* ====== LOCKUPS ====== */
 .logo-lockup {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--zzx-logo-lockup-gap, .6rem);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+  vertical-align: middle;
 }
-.logo-mark { inline-size: auto; max-block-size: 1.4em; }
-.logo-type { inline-size: auto; max-block-size: 1.2em; }
-
-/* ========== COLOR VARIANTS ========== */
-/* Keep brand amber/green tints available for SVGs or masked PNGs */
-.logo-amber   { color: var(--brand-amber, #e6a42b); }
-.logo-green   { color: var(--brand-green, #c0d674); }
-.logo-info    { color: var(--info, #4ba3ff); }
-.logo-danger  { color: var(--danger, #e63946); }
-.logo-muted   { color: var(--text-mute, #9a9a9a); }
-
-/* Invert for bright surfaces */
-.logo-invert  { color: var(--text-inv, #000); }
-
-/* Monochrome / desaturated for partner walls; hover reveals color */
-.logo-mono img,
-.logo-mono svg,
-.logo-desat img,
-.logo-desat svg {
-  filter: grayscale(100%) contrast(0.95) brightness(0.95);
-  opacity: 0.9;
-  transition: filter 0.25s ease, opacity 0.25s ease, transform 0.2s ease;
+.logo-mark, .logo-type {
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  object-fit: contain;
+  flex: 0 1 auto;
 }
-.logo-mono:hover img,
-.logo-mono:hover svg,
-.logo-desat:hover img,
-.logo-desat:hover svg {
+.logo-mark { max-block-size: var(--zzx-logo-mark-size, 1.4em); }
+.logo-type { max-block-size: var(--zzx-logo-type-size, 1.2em); }
+
+/* ====== SEMANTIC COLORS ====== */
+.logo-amber  { color: var(--brand-amber, #e6a42b); }
+.logo-green  { color: var(--brand-green, #c0d674); }
+.logo-info   { color: var(--info, #4ba3ff); }
+.logo-danger { color: var(--danger, #e63946); }
+.logo-muted  { color: var(--text-mute, #9a9a9a); }
+.logo-invert { color: var(--text-inv, #000); }
+/* These tokens color currentColor SVGs and author-supplied masks, not PNGs.
+ * No CSS filter is applied to ordinary brand artwork. */
+
+/* ====== OPT-IN MONOCHROME ====== */
+:where(img.logo-mono, svg.logo-mono, img.logo-desat, svg.logo-desat,
+       .logo-mono img, .logo-mono svg, .logo-desat img, .logo-desat svg) {
+  filter: grayscale(100%) contrast(.95) brightness(.95);
+  opacity: .9;
+  transition: filter .25s ease, opacity .25s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(img.logo-mono:hover, svg.logo-mono:hover, img.logo-desat:hover, svg.logo-desat:hover,
+         .logo-mono:hover img, .logo-mono:hover svg, .logo-desat:hover img, .logo-desat:hover svg) {
+    filter: none;
+    opacity: 1;
+  }
+}
+:where(.logo-mono:focus-within img, .logo-mono:focus-within svg,
+       .logo-desat:focus-within img, .logo-desat:focus-within svg,
+       a:focus-visible img.logo-mono, a:focus-visible svg.logo-mono,
+       a:focus-visible img.logo-desat, a:focus-visible svg.logo-desat) {
   filter: none;
   opacity: 1;
-  transform: translateY(-2px);
 }
 
-/* ========== SAFE AREA & BACKPLATES ========== */
+/* ====== OPTIONAL SAFE AREA / BACKPLATES ====== */
+.logo-safe, .logo-tile, .logo-tile-item {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
 .logo-safe {
-  padding: 6px 10px;              /* protect from edges */
-  border-radius: 8px;
-  background: var(--surface-2, #3e3e3e);
+  padding: var(--zzx-logo-safe-padding, 6px 10px);
+  border-radius: var(--zzx-logo-radius, var(--zzx-theme-radius, 8px));
+  background-color: var(--surface-2, #3e3e3e);
   border: 1px solid var(--line-soft, #3a3a3a);
 }
 .logo-safe--subtle {
-  background: var(--surface, #262626);
+  background-color: var(--surface, #262626);
   border-color: transparent;
 }
-
-/* Backplate emphasis for tiny favicons/square marks */
 .logo-tile {
+  --zzx-logo-tile-size: var(--zzx-logo-tile-dimension, 56px);
   display: inline-grid;
   place-items: center;
-  inline-size: 56px;
-  block-size: 56px;
-  border-radius: 12px;
-  background: var(--surface-3, #111);
+  inline-size: var(--zzx-logo-tile-size);
+  aspect-ratio: 1;
+  padding: var(--zzx-logo-tile-padding, 6px);
+  border-radius: var(--zzx-logo-tile-radius, var(--zzx-theme-radius, 12px));
+  background-color: var(--surface-3, #111);
   border: 1px solid var(--line-soft, #3e3e3e);
-  color: var(--accent-2, #c0d674);
+  color: var(--brand-green, #c0d674);
+  vertical-align: middle;
 }
-
-/* ========== HEADER/FOOTER SPECIFICS ========== */
-/* Header: constrain nav logo height, respect your header.css .logo-container */
-.header .logo-container img,
-.header .brand-logo img {
-  max-block-size: 50px;
+.logo-tile :where(img, svg) {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: min(var(--zzx-logo-size, 42px), var(--zzx-logo-tile-size));
   inline-size: auto;
-  height: auto;
+  block-size: auto;
+  object-fit: contain;
 }
 
-/* Footer: slightly smaller default */
-.footer .brand-logo img { max-block-size: 40px; }
+/* ====== HEADER / FOOTER CONTEXT ====== */
+/* Retain legacy wrapper hooks. Use the limits from header.css instead of
+ * overriding the primary banner and secondary home-link artwork. */
+.header .brand-logo :where(img, svg),
+.header :where(img.brand-logo, svg.brand-logo) {
+  max-block-size: min(var(--zzx-logo-size, var(--header-icon-limit, 50px)), var(--header-icon-limit, 50px));
+}
+.footer .brand-logo :where(img, svg),
+.footer :where(img.brand-logo, svg.brand-logo) {
+  max-block-size: min(var(--zzx-logo-size, var(--zzx-logo-footer-limit, 40px)), var(--zzx-logo-footer-limit, 40px));
+}
 
-/* ========== LOGO GRIDS & WALLS ========== */
-/* “Logo wall” of partners/clients */
+/* ====== PARTNER WALL ====== */
 .logo-wall {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 1.25rem;
-  align-items: center;
+  gap: var(--zzx-logo-wall-gap, var(--zzx-theme-gap, 1.25rem));
+  align-items: stretch;
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
-@media (max-width: 1200px) { .logo-wall { grid-template-columns: repeat(5, 1fr); } }
-@media (max-width: 992px)  { .logo-wall { grid-template-columns: repeat(4, 1fr); } }
-@media (max-width: 768px)  { .logo-wall { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 560px)  { .logo-wall { grid-template-columns: repeat(2, 1fr); } }
-
-/* Each tile */
+@media (max-width: 1200px) { .logo-wall { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 992px)  { .logo-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 768px)  { .logo-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px)  { .logo-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Opt-in for embedded walls where viewport width does not reflect space. */
+.logo-wall.logo-wall--auto {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--zzx-logo-wall-min, 110px)), 1fr));
+}
 .logo-tile-item {
   display: grid;
   place-items: center;
-  padding: 10px;
-  border-radius: 12px;
-  background: var(--surface, #262626);
+  padding: min(10px, 5%);
+  min-block-size: var(--zzx-logo-wall-tile-height, 64px);
+  border-radius: var(--zzx-logo-tile-radius, var(--zzx-theme-radius, 12px));
+  background-color: var(--surface, #262626);
   border: 1px dashed var(--line-soft, #3a3a3a);
-  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  transition: background-color .2s ease, box-shadow .2s ease;
 }
-.logo-tile-item:hover {
-  background: var(--surface-2, #3e3e3e);
-  transform: translateY(-3px);
-  box-shadow: 0 8px 18px rgba(0,0,0,0.35);
-}
-
-/* Ensure partner images scale nicely within tiles */
-.logo-tile-item img,
-.logo-tile-item svg {
-  max-block-size: 42px;
+.logo-tile-item :where(img, svg) {
+  display: block;
+  inline-size: auto;
+  block-size: auto;
   max-inline-size: 80%;
+  max-block-size: min(var(--zzx-logo-size, 42px), var(--zzx-logo-wall-art-limit, 42px));
+  object-fit: contain;
+}
+.logo-tile-item:focus-within {
+  background-color: var(--surface-2, #3e3e3e);
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(a.logo-tile-item[href], button.logo-tile-item, .logo-tile-item.logo-hover):hover {
+    background-color: var(--surface-2, #3e3e3e);
+    box-shadow: 0 8px 18px var(--elev-2, rgba(0,0,0,.35));
+  }
 }
 
-/* “Logo cloud” (free-flow row wrap) */
+/* ====== FREE-FLOW LOGO CLOUD ====== */
 .logo-cloud {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1.25rem 2rem;
+  gap: var(--zzx-logo-cloud-gap, 1.25rem 2rem);
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
-.logo-cloud .logo,
-.logo-cloud .partner-logo {
-  max-block-size: 42px;
+.logo-cloud :where(.logo, .brand-logo, .partner-logo) {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.logo-cloud :where(img.logo, svg.logo, img.brand-logo, svg.brand-logo,
+                  img.partner-logo, svg.partner-logo,
+                  .logo img, .logo svg, .brand-logo img, .brand-logo svg,
+                  .partner-logo img, .partner-logo svg) {
+  max-block-size: min(var(--zzx-logo-size, 42px), var(--zzx-logo-cloud-art-limit, 42px));
 }
 
-/* ========== ALIGNMENT HELPERS ========== */
+/* ====== ALIGNMENT / OPT-IN MOTION ====== */
 .logo-center { display: grid; place-items: center; }
 .logo-left   { display: flex; justify-content: flex-start; align-items: center; }
 .logo-right  { display: flex; justify-content: flex-end; align-items: center; }
+.logo-hover { transition: translate .2s ease; }
+@media (hover: hover) and (pointer: fine) {
+  .logo-hover:hover { translate: 0 -2px; }
+}
+.logo-contrast, .logo-safe.logo-contrast { border-color: var(--brand-amber, #e6a42b); }
+:where(a[href].logo, a[href].brand-logo, a[href].partner-logo,
+       a[href].logo-tile-item, button.logo-tile-item,
+       .logo a[href], .brand-logo a[href], .partner-logo a[href],
+       .logo-tile-item a[href]):focus-visible {
+  outline: 2px solid var(--focus, var(--brand-amber, #e6a42b));
+  outline-offset: 3px;
+}
 
-/* ========== HOVER STATES (subtle) ========== */
-.logo-hover:hover { transform: translateY(-2px); transition: transform 0.2s ease; }
-
-/* ========== ACCESSIBILITY ========== */
-/* If a logo is purely decorative, authors should add role="img" aria-label or aria-hidden="true".
-   These classes won’t change ARIA, but keep contrast on backplates strong. */
-.logo-contrast,
-.logo-safe.logo-contrast { border-color: var(--accent, #e6a42b); }
-
-/* ========== REDUCED MOTION ========== */
+/* ====== ACCESSIBILITY ====== */
+/* Use descriptive alt text for meaningful logos; use alt="" or aria-hidden
+ * for purely decorative artwork. CSS does not supply accessible names. */
 @media (prefers-reduced-motion: reduce) {
-  .logo-hover:hover,
-  .logo-tile-item:hover,
-  .logo-mono:hover img,
-  .logo-mono:hover svg,
-  .logo-desat:hover img,
-  .logo-desat:hover svg {
+  .logo-hover, .logo-tile-item,
+  :where(img.logo-mono, svg.logo-mono, img.logo-desat, svg.logo-desat,
+         .logo-mono img, .logo-mono svg, .logo-desat img, .logo-desat svg) {
     transition: none;
-    transform: none;
   }
+  .logo-hover:hover { translate: none; }
+}
+@media (forced-colors: active) {
+  .logo-safe, .logo-tile, .logo-tile-item { border-color: CanvasText; }
+  .logo-contrast, .logo-safe.logo-contrast { border-color: Highlight; }
+  :where(a.logo, a.brand-logo, a.partner-logo, a.logo-tile-item,
+         button.logo-tile-item):focus-visible { outline-color: Highlight; }
+}
+@media print {
+  .logo-safe, .logo-tile, .logo-tile-item {
+    background: transparent;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  :where(img.logo-mono, svg.logo-mono, img.logo-desat, svg.logo-desat,
+         .logo-mono img, .logo-mono svg, .logo-desat img, .logo-desat svg) {
+    filter: none;
+    opacity: 1;
+  }
+  .logo-hover { translate: none; transition: none; }
 }
