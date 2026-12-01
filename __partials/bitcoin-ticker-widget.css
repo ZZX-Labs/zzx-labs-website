@@ -1,194 +1,181 @@
-/* __partials/bitcoin-ticker-widget.css
-   ZZX-Labs Bitcoin HUD shell + anti-flash primitives.
+/* __partials/bitcoin-ticker-widget.css — Bitcoin HUD shell.
+ * Owns rail geometry, slot presentation, recovery handle and HUD modes.
+ * Widget internals belong to widgets-uniform.css, widget-core.css and skins.
+ * Load before mounting the HTML fragment. No changes to widget lifecycle,
+ * DOM order, persistent settings, or canvas backing stores are made here.
+ */
 
-   This file owns only the outer HUD shell, slot geometry, the recovery handle,
-   the three HUD modes, and enough card styling to prevent an unstyled flash.
-   Rich widget/card controls live in widgets/_core/widget-core.css.
-*/
-
-:root {
-  --zzx-accent: #c0d674;
-  --zzx-accent-alt: #e6a42b;
-  --zzx-bg: #0b0b0b;
-  --zzx-border: rgba(255, 255, 255, 0.14);
-  --zzx-border-strong: #2a2a2a;
+/* Preserve legacy shell tokens for existing runtime consumers. Do not
+ * redefine the shared font registry or --zzx-gap (widget interior spacing). */
+:root,
+:where([data-theme], .theme-light, .theme-dark, [data-contrast="high"], .contrast-high) {
+  --zzx-accent: var(--brand-green, #c0d674);
+  --zzx-accent-alt: var(--brand-amber, #e6a42b);
+  --zzx-bg: var(--surface-3, #0b0b0b);
+  --zzx-border: var(--line-soft, rgba(255,255,255,.14));
+  --zzx-border-strong: var(--line, #2a2a2a);
   --zzx-rail: min(var(--header-rail, 1100px), 100%);
-  --zzx-gap: 0.6rem;
-  --zzx-font-mono: "IBMPlexMono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 }
 
-/* Recovery handle: hidden unless the HUD itself is hidden. hud-state.js also
-   applies an inline fallback for browsers without :has(). */
+:where(.btc-rail, .zzx-hud-handle) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: var(--zzx-rail, 100%);
+  margin-inline: auto;
+  padding-inline: var(--zzx-hud-gutter, .5rem);
+  font-family: var(--zzx-theme-font-mono, var(--font-mono, var(--zzx-font-mono, IBMPlexMono, monospace)));
+}
+
+/* Recovery handle is the immediately preceding sibling in the HTML wrapper.
+ * Old browsers retain the original visible recovery fallback; hud-state.js
+ * can set display inline when :has() is unavailable. */
 .zzx-hud-handle {
   position: sticky;
-  top: 0.35rem;
-  z-index: 9999;
-  display: none;
+  inset-block-start: var(--zzx-hud-handle-top, .35rem);
+  z-index: var(--zzx-hud-handle-z, 9999);
+  display: flex;
   justify-content: flex-end;
-  width: 100%;
-  max-width: var(--zzx-rail);
-  margin: 0.25rem auto;
-  padding-inline: 0.5rem;
-  box-sizing: border-box;
+  margin-block: .25rem;
   pointer-events: none;
 }
-
-@supports selector(:has(*)) {
-  body:has([data-hud-root][data-hud-state="hidden"]) .zzx-hud-handle {
-    display: flex;
-  }
+@supports selector(:has(+ *)) {
+  .zzx-hud-handle { display: none; }
+  .zzx-hud-handle:has(+ [data-hud-root][data-hud-state="hidden"]),
+  .zzx-hud-handle:has(+ [data-hud-root][hidden]) { display: flex; }
 }
-
-@supports not selector(:has(*)) {
-  .zzx-hud-handle {
-    display: flex;
-  }
-}
-
 .zzx-hud-show {
+  box-sizing: border-box;
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 0.3rem 0.7rem;
-  background: #000;
-  color: var(--zzx-accent);
-  border: 1px solid var(--zzx-border);
-  border-radius: 10px;
-  font-family: var(--zzx-font-mono);
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  max-inline-size: 100%;
+  padding: .3rem .7rem;
+  background-color: var(--zzx-bg, #0b0b0b);
+  color: var(--zzx-accent, #c0d674);
+  border: 1px solid var(--zzx-border, #3e3e3e);
+  border-radius: var(--zzx-theme-radius, 10px);
+  font: 600 .9rem/1.3 var(--zzx-theme-font-mono, var(--font-mono, IBMPlexMono, monospace));
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
-
-.zzx-hud-show:hover,
-.zzx-hud-show:focus-visible {
-  color: var(--zzx-accent-alt);
-  border-color: var(--zzx-accent-alt);
+@media (hover: hover) {
+  .zzx-hud-show:hover:not(:disabled):not([aria-disabled="true"]) {
+    color: var(--zzx-accent-alt, #e6a42b);
+    border-color: currentColor;
+  }
 }
-
 .zzx-hud-show:focus-visible {
-  outline: 2px solid var(--zzx-accent-alt);
+  outline: 2px solid var(--focus, var(--zzx-accent-alt, #e6a42b));
   outline-offset: 2px;
 }
+.zzx-hud-show:disabled,
+.zzx-hud-show[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 
-/* Main rail: stable two-column grid; manifest size does not matter. */
+/* At most two columns, even at large viewport widths. The modern track
+ * formula also collapses inside narrow desktop embeds without a viewport
+ * breakpoint. auto-fill retains the empty second track for a lone compact
+ * slot, and row flow never fills earlier holes out of the user's DOM order. */
 .btc-rail {
+  --_hud-gap: var(--zzx-hud-gap, var(--zzx-theme-gap, .6rem));
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--zzx-hud-column-min, 280px), calc((100% - var(--_hud-gap)) / 2))), 1fr));
+  grid-auto-flow: row;
   align-items: stretch;
-  gap: var(--zzx-gap);
-  width: 100%;
-  max-width: var(--zzx-rail);
-  min-width: 0;
-  margin: 0.45rem auto;
-  padding-inline: 0.5rem;
-  box-sizing: border-box;
+  gap: var(--_hud-gap);
+  margin-block: .45rem;
+  overflow: visible;
 }
-
-[data-hud-root][data-hud-state="hidden"] {
-  display: none !important;
-}
-
-.btc-slot {
+.btc-rail > .btc-slot {
   display: flex;
-  min-width: 0;
-  min-height: 0;
-  width: 100%;
   box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  max-inline-size: 100%;
 }
-
-/* Legacy line breaks are not widget grid cells. */
+.btc-rail > .btc-slot > :where(.zzx-widget, [data-widget-root], .zzx-card, .btc-card) {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
 .btc-rail > br { display: none; }
-
-/* Widget Module switches collapse presentation only.  The mounted widget and
-   its provider state remain alive behind the slot. */
-.btc-slot[data-ticker-visible="false"] {
-  display: none !important;
-}
-
-/* Prevent empty/disabled slots from leaving holes while the core mounts. */
-.btc-slot:empty,
-.btc-slot[data-widget-enabled="0"] {
-  display: none;
-}
-
-/* Layout is explicit per slot; manifest and wrapper use the same contract. */
-.btc-rail > .btc-slot[data-widget="runtime"],
-.btc-rail > .btc-slot[data-widget-span="full"] { grid-column: 1 / -1; }
 .btc-rail > .btc-slot[data-widget-span="compact"] { grid-column: auto; }
 .btc-rail > .btc-slot[data-widget-row-start="true"][data-widget-span="compact"] { grid-column-start: 1; }
-.btc-rail { grid-auto-flow: row; }
-/* Skeletons reserve room only while actual widget assets load. */
-.btc-rail .zzx-widget[data-zzx-mounting="1"]:empty { min-height: 5rem; }
+.btc-rail > .btc-slot[data-widget-span="full"],
+.btc-rail > .btc-slot:is([data-widget="runtime"], [data-widget-slot="runtime"], [data-widget-id="runtime"]) { grid-column: 1 / -1; }
 
-/* Anti-flash card baseline. Detailed controls are in widget-core.css. */
-:where(.btc-rail) .btc-card,
-:where(.btc-rail) .zzx-card {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  overflow: hidden;
-  padding: 0.55rem 0.65rem;
-  background: var(--zzx-bg);
-  color: var(--zzx-accent);
-  border: 1px solid var(--zzx-border-strong);
-  border-radius: 10px;
-  font-family: var(--zzx-font-mono);
-}
-
-/* Ticker-only mode hides sibling modules. The ticker/runtime exception
-   excludes every collapsed state so it cannot resurrect an Off, disabled,
-   empty or explicitly hidden slot. The external HUD control bar is retained. */
-[data-hud-root][data-hud-state="ticker-only"] > .btc-slot {
-  display: none !important;
-}
-
-[data-hud-root][data-hud-state="ticker-only"] > .btc-slot[data-widget="runtime"]:not(:empty):not([hidden]):not([data-widget-enabled="0"]):not([data-ticker-visible="false"]),
-[data-hud-root][data-hud-state="ticker-only"] > .btc-slot[data-widget-slot="runtime"]:not(:empty):not([hidden]):not([data-widget-enabled="0"]):not([data-ticker-visible="false"]),
-[data-hud-root][data-hud-state="ticker-only"] > .btc-slot[data-widget-id="runtime"]:not(:empty):not([hidden]):not([data-widget-enabled="0"]):not([data-ticker-visible="false"]),
-[data-hud-root][data-hud-state="ticker-only"] > .btc-slot[data-widget="bitcoin-ticker"]:not(:empty):not([hidden]):not([data-widget-enabled="0"]):not([data-ticker-visible="false"]),
-[data-hud-root][data-hud-state="ticker-only"] > .btc-slot[data-widget-slot="bitcoin-ticker"]:not(:empty):not([hidden]):not([data-widget-enabled="0"]):not([data-ticker-visible="false"]),
-[data-hud-root][data-hud-state="ticker-only"] > .btc-slot[data-widget-id="bitcoin-ticker"]:not(:empty):not([hidden]):not([data-widget-enabled="0"]):not([data-ticker-visible="false"]) {
+/* HUD modes: full is default; ticker-only retains eligible runtime and ticker
+ * slots in all legacy ID spellings. Never resurrect a collapsed slot.
+ * Display changes do not unmount providers or suspend background activity. */
+[data-hud-root][data-hud-state="ticker-only"] > .btc-slot { display: none !important; }
+[data-hud-root][data-hud-state="ticker-only"] > .btc-slot:is(
+  [data-widget="runtime"], [data-widget-slot="runtime"], [data-widget-id="runtime"],
+  [data-widget="bitcoin-ticker"], [data-widget-slot="bitcoin-ticker"], [data-widget-id="bitcoin-ticker"]
+):not(:empty):not([hidden]):not([data-widget-enabled="0"]):not([data-ticker-visible="false"]) {
   display: flex !important;
   grid-column: 1 / -1;
 }
+/* Native hidden and all explicit visibility/enablement flags take priority
+ * over geometry, including when runtime uses normal inline display styles. */
+[data-hud-root][data-hud-state="hidden"],
+[data-hud-root][hidden],
+.zzx-hud-handle[hidden],
+.zzx-hud-show[hidden],
+.btc-rail > .btc-slot[hidden],
+.btc-rail > .btc-slot[data-ticker-visible="false"],
+.btc-rail > .btc-slot[data-widget-enabled="0"],
+.btc-rail > .btc-slot:empty { display: none !important; }
 
-/* Keep the native hidden attribute authoritative inside the HUD. */
-.btc-rail > .btc-slot[hidden] {
-  display: none !important;
+/* Only an actual mounting child reserves skeleton space. */
+.btc-rail .zzx-widget[data-zzx-mounting="1"]:empty {
+  min-block-size: var(--zzx-hud-mount-height, 5rem);
 }
 
-/* HUD-scoped containment only; never mutate arbitrary site media. */
-.btc-rail .btc-card,
-.btc-rail .zzx-card,
-.btc-rail [data-widget-root] {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-/* The shell constrains media width but leaves canvas/SVG height to each
-   widget. A global height:auto rule can reset a fixed-height chart stage. */
-.btc-rail :where(canvas, svg, img, video) {
-  display: block;
-  max-width: 100%;
-}
-
-.btc-rail :where(img, video) {
-  height: auto;
-}
-
-.btc-rail pre,
-.btc-rail code {
-  max-width: 100%;
-  overflow-x: auto;
+/* Anti-flash baseline sits in the shared component layer, not above it.
+ * Match widgets-uniform defaults; unlayered widget-core/skins may override.
+ * No clipping of popovers, no blanket child margins, no forced display type. */
+@layer components {
+  :where(.btc-rail .btc-card, .btc-rail .zzx-card) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding: var(--zzx-pad, var(--zzx-theme-padding, .75rem));
+    background-color: var(--zzx-surf, var(--zzx-theme-panel, var(--zzx-bg, #0b0b0b)));
+    color: var(--text, #d1d1d1);
+    border: 1px solid var(--zzx-line, var(--zzx-border-strong, #2a2a2a));
+    border-radius: var(--zzx-r, var(--zzx-theme-radius, 12px));
+    font-family: var(--zzx-theme-font-mono, var(--font-mono, var(--zzx-font-mono, IBMPlexMono, monospace)));
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+    overflow: visible;
+  }
+  :where(.btc-rail .btc-card, .btc-rail .zzx-card, .btc-rail [data-widget-root]) {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  /* Only constrain media width. Heights, aspect ratios, inline icons and
+   * canvas/SVG drawing dimensions remain owned by the media/widget skins. */
+  :where(.btc-rail) :where(canvas, svg, img, video) { max-inline-size: 100%; }
+  :where(.btc-rail pre) { box-sizing: border-box; max-inline-size: 100%; overflow-x: auto; overflow-wrap: normal; }
+  :where(.btc-rail pre code) { white-space: inherit; overflow-wrap: inherit; }
 }
 
 @media (max-width: 620px) {
-  .btc-rail {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.5rem;
-    padding-inline: 0.35rem;
-  }
-  /* grid-column:1/-1 already works for every full-width slot in one column. */
+  .btc-rail { grid-template-columns: minmax(0, 1fr); --_hud-gap: var(--zzx-hud-gap, var(--zzx-theme-gap, .5rem)); }
+  :where(.btc-rail, .zzx-hud-handle) { padding-inline: var(--zzx-hud-gutter, .35rem); }
+}
+@media (forced-colors: active) {
+  .zzx-hud-show { border-color: ButtonText; background: ButtonFace; color: ButtonText; }
+  .zzx-hud-show:focus-visible { outline-color: Highlight; }
+}
+@media print {
+  .zzx-hud-handle { display: none !important; }
+  .btc-rail { grid-template-columns: minmax(0, 1fr); max-inline-size: 100%; padding-inline: 0; }
+  .btc-rail > .btc-slot { break-inside: avoid; }
 }
