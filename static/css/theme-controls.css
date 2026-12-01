@@ -1,0 +1,68 @@
+/* ZZX-Labs: scoped site appearance controls, no changes to header/HUD. */
+.zzx-theme-controls {
+  --ztc-panel: var(--zzx-theme-panel, var(--panel, #111));
+  --ztc-bg: var(--zzx-theme-bg1, var(--bg1, #0b0b0b));
+  --ztc-text: var(--zzx-theme-text, var(--text, #e8e8e8));
+  --ztc-muted: var(--zzx-theme-muted, var(--muted, #b7bf9a));
+  --ztc-green: var(--zzx-theme-green, var(--brand-green, #c0d674));
+  --ztc-gold: var(--zzx-theme-ochre, var(--brand-amber, #e6a42b));
+  --ztc-line: var(--zzx-theme-line, var(--line, #2a2a2a));
+  display: block; min-width: 0; width: min(calc(100% - 1rem), var(--header-rail, 1100px));
+  margin: .75rem auto 0; padding: .55rem .75rem; background: var(--ztc-panel);
+  color: var(--ztc-text); border: 1px solid var(--ztc-line); border-radius: 8px;
+  text-align: left; font: 400 .8125rem/1.45 var(--zzx-font-mono, "IBM Plex Mono", monospace);
+}
+.zzx-theme-controls, .zzx-theme-controls * { box-sizing: border-box; }
+.zzx-theme-controls .ztc-bar { display: grid; grid-template-columns: minmax(8rem,1fr) minmax(12rem,2fr) auto auto; align-items: center; gap: .5rem .75rem; }
+.zzx-theme-controls .ztc-heading { display: grid; min-width: 0; gap: .1rem; }
+.zzx-theme-controls .ztc-title { color: var(--ztc-green); font-weight: 600; }
+.zzx-theme-controls .ztc-current { color: var(--ztc-muted); overflow-wrap: anywhere; }
+.zzx-theme-controls .ztc-select-group { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: .5rem; min-width: 0; }
+.zzx-theme-controls label { color: var(--ztc-muted); font: inherit; margin: 0; }
+.zzx-theme-controls :is(select,input,button,summary) { font: inherit; min-height: 44px; margin: 0; border: 1px solid var(--ztc-line); border-radius: 5px; color: var(--ztc-text); background: var(--ztc-bg); padding: .5rem .65rem; box-shadow: none; text-transform: none; letter-spacing: normal; }
+.zzx-theme-controls :is(select,input) { width: 100%; min-width: 0; max-width: 100%; }
+.zzx-theme-controls :is(button,summary) { cursor: pointer; }
+.zzx-theme-controls summary { display: list-item; white-space: nowrap; list-style-position: inside; }
+.zzx-theme-controls :is(button,summary):hover { border-color: var(--ztc-gold); color: var(--ztc-gold); }
+.zzx-theme-controls :is(button,input,select):disabled { opacity: .65; cursor: default; }
+.zzx-theme-controls :is(button,input,select,summary):focus-visible { outline: 2px solid var(--ztc-gold); outline-offset: 2px; }
+.zzx-theme-controls .ztc-options { min-width: 0; }
+.zzx-theme-controls .ztc-options[open] { grid-column: 1 / -1; }
+.zzx-theme-controls .ztc-options[open] > summary { color: var(--ztc-green); }
+.zzx-theme-controls .ztc-options-body { display: grid; gap: .5rem; padding: .75rem 0 .25rem; }
+.zzx-theme-controls .ztc-options-body form { display: grid; gap: .35rem; margin: 0; padding: 0; max-width: none; }
+.zzx-theme-controls .ztc-file-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .5rem; }
+.zzx-theme-controls .ztc-hint, .zzx-theme-controls .ztc-status { color: var(--ztc-muted); margin: .4rem 0 0; font: inherit; overflow-wrap: anywhere; }
+.zzx-theme-controls .ztc-status[data-error="true"] { color: var(--ztc-gold); }
+@media(max-width: 720px) {
+  .zzx-theme-controls .ztc-bar { grid-template-columns: minmax(0,1fr) auto; }
+  .zzx-theme-controls .ztc-heading, .zzx-theme-controls .ztc-select-group { grid-column: 1 / -1; }
+  .zzx-theme-controls .ztc-options > summary { text-align: center; }
+}
+@media(prefers-reduced-motion: reduce) { .zzx-theme-controls * { transition: none !important; animation: none !important; } }
+
+/* Pass 08 — keep control dimensions independent of global form rules. */
+.zzx-theme-controls {
+  max-inline-size: 100%;
+  border-radius: var(--zzx-theme-radius, 8px);
+  font-family: var(--zzx-theme-font-mono, var(--zzx-font-mono, IBMPlexMono, "IBM Plex Mono", monospace));
+}
+.zzx-theme-controls .ztc-bar > *, .zzx-theme-controls .ztc-options-body > * { min-inline-size: 0; }
+.zzx-theme-controls .ztc-title, .zzx-theme-controls label { overflow-wrap: anywhere; }
+.zzx-theme-controls :is(input, select) { font-size: max(1rem, 16px); }
+.zzx-theme-controls :is(button, summary) { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.4; transform: none; }
+.zzx-theme-controls .ztc-options:not([open]) > .ztc-options-body { display: none; }
+.zzx-theme-controls .ztc-hint code { white-space: normal; overflow-wrap: anywhere; font: inherit; }
+.zzx-theme-controls [data-ztc-status] { min-block-size: 1.45em; }
+.zzx-theme-controls [data-ztc-status][data-error="true"] { border-inline-start: 2px solid var(--ztc-gold); padding-inline-start: .5rem; }
+.zzx-theme-controls [hidden] { display: none !important; }
+@media (max-width: 380px) {
+  .zzx-theme-controls { padding: .55rem; }
+  .zzx-theme-controls .ztc-select-group, .zzx-theme-controls .ztc-file-row { grid-template-columns: minmax(0, 1fr); }
+  .zzx-theme-controls .ztc-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (forced-colors: active) {
+  .zzx-theme-controls :is(input, select, button, summary) { border-color: ButtonText; }
+  .zzx-theme-controls :is(input, select, button, summary):focus-visible { outline-color: Highlight; }
+}
+@media print { .zzx-theme-controls { display: none; } }
