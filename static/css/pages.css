@@ -1,372 +1,304 @@
-/* static/css/pages.css
-   Per-page styles & page-level utilities
-   Loaded in pages layer
-*/
+/* static/css/pages.css — shared page presentation, layer(pages).
+ * Retains legacy page classes, including those used by the Operations Center.
+ * Specialized components and widget runtimes retain ownership of their UI.
+ */
+:root {
+    --zzx-page-bg: var(--zzx-theme-bg1, var(--bg, #282828));
+    --zzx-page-panel: var(--zzx-theme-panel, var(--card-bg, #333));
+    --zzx-page-surface: var(--zzx-theme-panel, var(--surface, #262626));
+    --zzx-page-surface-2: var(--zzx-theme-bg1, var(--surface-2, #3e3e3e));
+    --zzx-page-recess: var(--zzx-theme-bg0, #171717);
+    --zzx-page-line: var(--zzx-theme-line, var(--line-soft, #444));
+    --zzx-page-text: var(--zzx-theme-text, var(--text, #d1d1d1));
+    --zzx-page-muted: var(--zzx-theme-muted, var(--text-mute, #b7bf9a));
+    --zzx-page-primary: var(--zzx-theme-green, var(--brand-green, var(--accent-2, #c0d674)));
+    --zzx-page-secondary: var(--zzx-theme-ochre, var(--brand-amber, var(--accent, #e6a42b)));
+    --zzx-page-display: var(--zzx-theme-font-display, var(--zzx-font-display, var(--font-display, AdultSwimFont, "Adult Swim Font", monospace)));
+    --zzx-page-body: var(--zzx-theme-font-body, var(--zzx-theme-font-mono, var(--zzx-font-mono, var(--font-body, IBMPlexMono, "IBM Plex Mono", monospace))));
+    --zzx-page-mono: var(--zzx-theme-font-mono, var(--zzx-font-mono, IBMPlexMono, "IBM Plex Mono", monospace));
+    --zzx-page-radius: var(--zzx-theme-radius, 14px);
+    --zzx-page-gap: var(--zzx-theme-gap, clamp(1rem, 2vw, 1.5rem));
+    --zzx-page-padding: var(--zzx-theme-padding, clamp(1.25rem, 3vw, 2rem));
+    --zzx-page-shadow: 0 10px 28px rgba(0,0,0,.24);
+}
 
-/* ========== 404 PAGE STYLES ========== */
-
+/* === 404 / error pages ================================================= */
 .page-404 {
-    min-height: 70vh;
+    min-block-size: 70vh;
+    min-block-size: 70svh;
     display: grid;
     place-items: center;
     text-align: center;
-    padding: 2rem;
-    background: var(--bg, #282828);
-    color: var(--text, #d1d1d1);
+    padding: clamp(1.25rem, 4vw, 2rem);
+    background: var(--zzx-page-bg);
+    color: var(--zzx-page-text);
 }
-
 .page-404 .content {
-    max-inline-size: 720px;
+    inline-size: min(100%, 720px);
+    min-inline-size: 0;
     margin-inline: auto;
-    padding: 1rem;
+    padding: var(--zzx-theme-padding, 1rem);
+    overflow-wrap: anywhere;
 }
-
 .page-404 h1 {
-    font-family: var(--font-display, "Adult Swim Font", "IBM Plex Mono", monospace);
+    font-family: var(--zzx-page-display);
     font-size: clamp(3rem, 8vw, 6rem);
-    color: var(--accent, #e6a42b);
-    line-height: 1;
-    margin-bottom: 1rem;
+    color: var(--zzx-page-secondary);
+    line-height: 1.1;
+    margin-block-end: 1rem;
 }
-
 .page-404 p {
-    font-family: var(--font-body, "IBM Plex Mono", monospace);
-    font-size: 1.1rem;
-    color: var(--accent-2, #c0d674);
-    margin-bottom: 2rem;
+    font-family: var(--zzx-page-body);
+    font-size: clamp(1rem, 1.5vw, 1.1rem);
+    color: var(--zzx-page-primary);
+    margin-block-end: 2rem;
 }
-
-.page-404 a {
-    font-size: 1rem;
-    color: var(--accent, #e6a42b);
+.page-404 a, .zzx-text-link {
+    color: var(--zzx-page-secondary);
     text-decoration: underline;
-    text-underline-offset: 2px;
-    transition: color 0.2s ease;
+    text-underline-offset: .2em;
+    transition: color .2s ease;
+    overflow-wrap: anywhere;
 }
-
-.page-404 a:hover {
-    color: var(--accent-2, #c0d674);
-}
-
+.page-404 a { font-size: 1rem; }
+.page-404 a:is(:hover,:focus-visible),
+.zzx-text-link:is(:hover,:focus-visible) { color: var(--zzx-page-primary); }
 .page-404 .mark {
     font-size: clamp(3rem, 10vw, 8rem);
-    line-height: 1;
-    margin-bottom: 0.5rem;
+    line-height: 1.1;
+    margin-block-end: .5rem;
+    overflow-wrap: anywhere;
 }
 
-/* ========== BACKGROUND UTILITIES ========== */
-
-.background-dark {
-    background-color: var(--bg, #282828);
-    color: var(--text, #d1d1d1);
-}
-
-.background-light {
-    background-color: #f5f5f5;
-    color: #333;
-}
-
-.bg-surface {
-    background-color: var(--surface, #262626);
-}
-
-.bg-surface-2 {
-    background-color: var(--surface-2, #3e3e3e);
-}
-
-/* ========== CENTERING UTILITY ========== */
-
+/* === Existing opt-in page utilities ==================================== */
+.background-dark { background-color: var(--zzx-page-bg); color: var(--zzx-page-text); }
+/* Explicit light surfaces remain light, including under dark themes. */
+.background-light { background-color: #f5f5f5; color: #333; }
+.bg-surface { background-color: var(--zzx-page-surface); }
+.bg-surface-2 { background-color: var(--zzx-page-surface-2); }
 .centered-content {
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
-    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 50vh;
+    min-block-size: 50svh;
     text-align: center;
-    min-height: 50vh;
-    gap: 0.75rem;
+    gap: var(--zzx-theme-gap, .75rem);
 }
+.centered-content > * { min-inline-size: 0; max-inline-size: 100%; }
+.section { padding-block: clamp(2rem, 6vw, 4rem); }
+.section-narrow { padding-block: clamp(1.25rem, 4vw, 2rem); }
 
-/* ========== SECTION PADDING HELPERS ========== */
-
-.section {
-    padding-block: clamp(2rem, 6vw, 4rem);
-}
-
-.section-narrow {
-    padding-block: clamp(1.25rem, 4vw, 2rem);
-}
-
-/* ========== ZZX UNIFIED CONTENT PAGES ========== */
-
+/* === Unified content pages ============================================ */
 .zzx-site-page .zzx-page-shell {
     display: grid;
-    gap: clamp(1rem, 2vw, 1.5rem);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--zzx-page-gap);
+    min-inline-size: 0;
     padding-block: clamp(1rem, 3vw, 2rem) clamp(3rem, 6vw, 5rem);
 }
-
-.zzx-page-hero,
-.zzx-panel,
-.zzx-card {
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01)),
-        var(--card-bg, #333);
-    border: 1px solid var(--line-soft, #444);
-    border-radius: 14px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+.zzx-page-hero, .zzx-panel, .zzx-card {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    color: var(--zzx-page-text);
+    background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01)), var(--zzx-page-panel);
+    border: 1px solid var(--zzx-page-line);
+    border-radius: var(--zzx-page-radius);
+    box-shadow: var(--zzx-page-shadow);
+    overflow-wrap: anywhere;
 }
-
 .zzx-page-hero {
-    padding: clamp(1.5rem, 4vw, 3rem);
     position: relative;
-    overflow: hidden;
+    isolation: isolate;
+    padding: var(--zzx-theme-padding, clamp(1.5rem, 4vw, 3rem));
+    /* Clip only the decorative layer via its own rounded corners; keep
+       focus outlines, dropdowns and interactive content unrestricted. */
 }
-
 .zzx-page-hero::before {
     content: "";
     position: absolute;
     inset: 0;
+    z-index: -1;
     pointer-events: none;
-    background:
-        radial-gradient(circle at 0 0, rgba(192, 214, 116, 0.11), transparent 32rem),
-        radial-gradient(circle at 100% 0, rgba(230, 164, 43, 0.09), transparent 28rem);
+    border-radius: inherit;
+    background: radial-gradient(circle at 0 0, rgba(192,214,116,.11), transparent 32rem), radial-gradient(circle at 100% 0, rgba(230,164,43,.09), transparent 28rem);
+    background: radial-gradient(circle at 0 0, color-mix(in srgb, var(--zzx-page-primary) 11%, transparent), transparent 32rem), radial-gradient(circle at 100% 0, color-mix(in srgb, var(--zzx-page-secondary) 9%, transparent), transparent 28rem);
 }
-
-.zzx-page-hero > * {
-    position: relative;
-    z-index: 1;
-}
-
 .zzx-page-hero h1 {
-    max-width: 1000px;
-    font-size: clamp(2.35rem, 6vw, 5rem);
-    letter-spacing: 0.02em;
+    max-inline-size: 1000px;
+    font-family: var(--zzx-page-display);
+    font-size: clamp(2rem, 6vw, 5rem);
+    color: var(--zzx-page-primary);
+    letter-spacing: .02em;
+    overflow-wrap: anywhere;
 }
-
 .zzx-page-hero p {
-    max-width: 980px;
-    color: var(--text, #d1d1d1);
+    max-inline-size: 980px;
+    color: var(--zzx-page-text);
     font-size: clamp(1rem, 1.5vw, 1.15rem);
 }
-
 .zzx-kicker {
-    color: var(--accent, #e6a42b) !important;
-    font-size: 0.82rem !important;
+    color: var(--zzx-page-secondary) !important;
+    font-size: .82rem !important;
     text-transform: uppercase;
-    letter-spacing: 0.14em;
-    margin-bottom: 0.65rem;
+    letter-spacing: .14em;
+    margin-block-end: .65rem;
+    overflow-wrap: anywhere;
 }
-
 .zzx-action-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.8rem;
-    margin-top: 1.25rem;
+    gap: var(--zzx-theme-gap, .8rem);
+    margin-block-start: 1.25rem;
+    min-inline-size: 0;
 }
-
-.zzx-panel {
-    padding: clamp(1.25rem, 3vw, 2rem);
-}
-
-.zzx-panel p,
-.zzx-card p,
-.zzx-panel li,
-.zzx-panel code {
-    color: var(--text, #d1d1d1);
-}
-
-.zzx-panel h2,
-.zzx-card h3 {
-    color: var(--accent-2, #c0d674);
-}
-
-.zzx-panel-grid,
-.zzx-card-grid,
-.zzx-address-grid {
+.zzx-action-row > * { min-inline-size: 0; max-inline-size: 100%; }
+.zzx-panel { padding: var(--zzx-page-padding); }
+.zzx-panel p, .zzx-card p, .zzx-panel li, .zzx-panel code { color: var(--zzx-page-text); }
+.zzx-panel h2, .zzx-card h3 { color: var(--zzx-page-primary); }
+.zzx-panel-grid, .zzx-card-grid, .zzx-address-grid {
     display: grid;
-    gap: clamp(1rem, 2vw, 1.5rem);
+    gap: var(--zzx-page-gap);
+    min-inline-size: 0;
 }
-
-.zzx-panel-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-}
-
-.zzx-card-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-}
-
-.zzx-card {
-    padding: clamp(1rem, 2vw, 1.5rem);
-}
-
-.zzx-card h3 {
-    font-size: clamp(1.25rem, 2vw, 1.6rem);
-}
-
-.zzx-card p:last-child,
-.zzx-panel p:last-child {
-    margin-bottom: 0;
-}
-
+.zzx-panel-grid > *, .zzx-card-grid > *, .zzx-address-grid > * { min-inline-size: 0; }
+.zzx-panel-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.zzx-card-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.zzx-card { padding: var(--zzx-theme-padding, clamp(1rem, 2vw, 1.5rem)); }
+.zzx-card h3 { font-size: clamp(1.25rem, 2vw, 1.6rem); }
+.zzx-card p:last-child, .zzx-panel p:last-child { margin-block-end: 0; }
+/* Link cards are actual links; do not synthesize click behavior for panels. */
+a.zzx-card { display: block; text-decoration: none; }
+a.zzx-card:is(:hover,:focus-visible) { border-color: var(--zzx-page-secondary); text-decoration: none; }
 .zzx-cta-panel {
-    border-color: rgba(230, 164, 43, 0.45);
+    border-color: rgba(230,164,43,.45);
+    border-color: color-mix(in srgb, var(--zzx-page-secondary) 65%, var(--zzx-page-line));
 }
 
-/* ========== TIMELINES ========== */
-
+/* === Timelines ======================================================== */
 .zzx-timeline {
     display: grid;
-    gap: 0.75rem;
+    gap: var(--zzx-theme-gap, .75rem);
     list-style: none;
     margin: 1rem 0 0;
     padding: 0;
+    min-inline-size: 0;
 }
-
 .zzx-timeline li {
     display: grid;
-    grid-template-columns: 5.5rem minmax(0, 1fr);
-    gap: 1rem;
+    grid-template-columns: minmax(0, 5.5rem) minmax(0, 1fr);
+    gap: var(--zzx-theme-gap, 1rem);
     align-items: start;
-    padding: 0.9rem 1rem;
-    background: rgba(0, 0, 0, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 10px;
+    padding: var(--zzx-theme-padding, .9rem 1rem);
+    background: var(--zzx-page-recess);
+    border: 1px solid var(--zzx-page-line);
+    border-radius: var(--zzx-theme-radius, 10px);
+    overflow-wrap: anywhere;
 }
+.zzx-timeline li > * { min-inline-size: 0; }
+.zzx-timeline time { color: var(--zzx-page-secondary); font-weight: 700; letter-spacing: .05em; font-variant-numeric: tabular-nums; }
 
-.zzx-timeline time {
-    color: var(--accent, #e6a42b);
-    font-weight: 700;
-    letter-spacing: 0.05em;
-}
-
-/* ========== CODE / DETAILS ========== */
-
+/* === Code and native details ========================================== */
 .zzx-code-block {
-    max-width: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
     overflow: auto;
     white-space: pre-wrap;
-    word-break: break-word;
-    padding: 1rem;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    padding: var(--zzx-theme-padding, 1rem);
     margin: 1rem 0;
-    color: var(--text, #d1d1d1);
-    background: #171717;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
+    font-family: var(--zzx-page-mono);
+    color: var(--zzx-page-text);
+    background: var(--zzx-page-recess);
+    border: 1px solid var(--zzx-page-line);
+    border-radius: var(--zzx-theme-radius, 10px);
+    tab-size: 4;
 }
-
-.zzx-details {
-    margin-top: 1rem;
-}
-
+/* Opt-in unwrapped source viewer, with local horizontal scrolling. */
+.zzx-code-block--nowrap { white-space: pre; overflow-wrap: normal; }
+.zzx-code-block > code { white-space: inherit; overflow-wrap: inherit; }
+.zzx-details { margin-block-start: 1rem; min-inline-size: 0; }
 .zzx-details summary {
     cursor: pointer;
-    color: var(--accent, #e6a42b);
+    color: var(--zzx-page-secondary);
     font-weight: 700;
+    padding-block: .35rem;
+    overflow-wrap: anywhere;
 }
+.zzx-details summary:is(:hover,:focus-visible) { color: var(--zzx-page-primary); }
+.zzx-details[open] > summary { margin-block-end: .75rem; }
 
-.zzx-details summary:hover {
-    color: var(--accent-2, #c0d674);
-}
-
-/* ========== ADDRESS / DONATION GRIDS ========== */
-
-.zzx-address-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-    margin-top: 1rem;
-}
-
+/* === Bitcoin addresses / donations ==================================== */
+.zzx-address-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); margin-block-start: 1rem; }
 .zzx-address-grid article {
-    padding: 1rem;
+    min-inline-size: 0;
+    padding: var(--zzx-theme-padding, 1rem);
     text-align: center;
-    background: rgba(0, 0, 0, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 12px;
+    background: var(--zzx-page-recess);
+    border: 1px solid var(--zzx-page-line);
+    border-radius: var(--zzx-theme-radius, 12px);
 }
-
 .zzx-address-grid code {
     display: inline-block;
-    max-width: 100%;
+    max-inline-size: 100%;
     overflow-wrap: anywhere;
-    color: var(--accent-2, #c0d674);
+    font-family: var(--zzx-page-mono);
+    color: var(--zzx-page-primary);
+    user-select: all;
 }
-
-.zzx-address-grid .address-qr,
-.zzx-donation-panel .address-qr,
-.address-qr {
-    max-width: min(240px, 75vw);
-    height: auto;
+/* White QR quiet-zone backdrop is intentionally independent of themes.
+   The image itself must contain a valid, adequately sized quiet zone. */
+.zzx-address-grid .address-qr, .zzx-donation-panel .address-qr, .address-qr {
+    display: block;
+    max-inline-size: min(100%, 240px, 75vw);
+    block-size: auto;
     margin: 0 auto 1rem;
     border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid var(--zzx-page-line);
     background: #fff;
-    padding: 0.35rem;
+    padding: .35rem;
 }
+.zzx-donation-panel .bitcoin img { max-inline-size: min(100%, 96px); block-size: auto; margin-block-end: 1rem; }
 
-.zzx-donation-panel .bitcoin img {
-    max-width: 96px;
-    height: auto;
-    margin-bottom: 1rem;
-}
-
-/* ========== EMPTY STATES ========== */
-
+/* === Empty states and text links ====================================== */
 .zzx-empty-state {
-    margin-top: 1rem;
-    padding: 1.25rem;
-    border: 1px dashed rgba(209, 209, 209, 0.28);
-    border-radius: 12px;
-    background: rgba(0, 0, 0, 0.18);
+    min-inline-size: 0;
+    margin-block-start: 1rem;
+    padding: var(--zzx-theme-padding, 1.25rem);
+    border: 1px dashed var(--zzx-page-line);
+    border-radius: var(--zzx-theme-radius, 12px);
+    background: var(--zzx-page-recess);
+    color: var(--zzx-page-text);
     text-align: center;
+    overflow-wrap: anywhere;
+}
+.zzx-empty-state h3 { color: var(--zzx-page-primary); }
+.zzx-text-link { display: inline-block; margin-block-start: .75rem; font-weight: 700; }
+:where(.page-404, .zzx-page-hero, .zzx-panel, .zzx-card, .zzx-details, .zzx-address-grid) :is(a[href], button, summary):focus-visible,
+a.zzx-card:focus-visible, .zzx-text-link:focus-visible {
+    outline: 2px solid var(--zzx-page-secondary);
+    outline-offset: 3px;
 }
 
-.zzx-empty-state h3 {
-    color: var(--accent-2, #c0d674);
-}
-
-/* ========== TEXT LINKS ========== */
-
-.zzx-text-link {
-    display: inline-block;
-    margin-top: 0.75rem;
-    color: var(--accent, #e6a42b);
-    font-weight: 700;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-.zzx-text-link:hover {
-    color: var(--accent-2, #c0d674);
-}
-
-/* ========== RESPONSIVE TWEAKS ========== */
-
+/* === Responsive / accessibility ====================================== */
 @media (max-width: 768px) {
-    .page-404 {
-        padding: 1.25rem;
-    }
-
-    .page-404 p {
-        font-size: 1rem;
-    }
+    .page-404 { padding: 1.25rem; }
+    .page-404 p { font-size: 1rem; }
 }
-
 @media (max-width: 640px) {
-    .zzx-timeline li {
-        grid-template-columns: 1fr;
-        gap: 0.25rem;
-    }
-
-    .zzx-action-row .btn {
-        width: 100%;
-    }
+    .zzx-timeline li { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+    .zzx-action-row .btn { inline-size: 100%; min-block-size: 44px; white-space: normal; overflow-wrap: anywhere; }
 }
-
-/* ========== REDUCED MOTION ========== */
-
 @media (prefers-reduced-motion: reduce) {
-    .page-404 a,
-    .zzx-details summary,
-    .zzx-text-link {
-        transition: none;
-    }
+    .page-404 a, .zzx-details summary, .zzx-text-link, a.zzx-card { transition: none; }
+}
+@media (forced-colors: active) {
+    .zzx-page-hero::before { display: none; }
+    .zzx-page-hero, .zzx-panel, .zzx-card, .zzx-timeline li, .zzx-code-block, .zzx-address-grid article, .zzx-empty-state { border-color: CanvasText; box-shadow: none; }
+    .zzx-page-hero :focus-visible, .zzx-panel :focus-visible, a.zzx-card:focus-visible, .page-404 :focus-visible, .zzx-text-link:focus-visible { outline-color: Highlight; }
+    .address-qr { forced-color-adjust: none; }
 }
