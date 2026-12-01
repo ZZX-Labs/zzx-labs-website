@@ -1,63 +1,163 @@
-/* static/css/cta.css
-   Call-to-Action (CTA) Section
-   Loaded in components layer
-*/
-
+/* static/css/cta.css — shared Call-to-Action component.
+ * Imported by static/styles.css in the components layer.
+ * Preserve the existing .cta, h2, p and .btn contract. No global overrides.
+ */
 .cta {
-    width: 100%;
-    min-height: 50vh;
-    background-color: #444;
+    --cta-surface: var(--zzx-theme-cta-bg, var(--cta-bg, #444));
+    --cta-heading: var(--zzx-theme-ochre, var(--accent, #e6a42b));
+    --cta-copy: var(--zzx-theme-green, var(--accent-2, #c0d674));
+    --cta-button-bg: var(--zzx-theme-ochre, var(--btn-bg, #e6a42b));
+    --cta-button-fg: var(--zzx-theme-on-secondary, var(--btn-fg, #000));
+    --cta-button-hover-bg: var(--zzx-theme-green, var(--btn-bg-hover, #c0d674));
+    --cta-button-hover-fg: var(--zzx-theme-on-primary, var(--btn-fg-hover, #000));
+    --cta-focus: var(--zzx-theme-focus, var(--focus, #e6a42b));
+    --cta-body-font: var(--zzx-theme-font-body, var(--font-body, var(--zzx-font-mono, IBMPlexMono, monospace)));
+    --cta-display-font: var(--zzx-theme-font-display, var(--font-display, var(--zzx-font-display, AdultSwimFont, var(--cta-body-font))));
+    --cta-radius: var(--zzx-theme-radius, 4px);
+    --cta-gutter: 1rem;
+    --cta-padding: var(--zzx-theme-padding, clamp(2rem, 5vw, 3rem));
+    --cta-gap: var(--zzx-theme-gap, .75rem);
+    --cta-content-width: 700px;
+    --cta-min-height: 50vh;
+
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--cta-min-height);
+    block-size: auto;
     display: flex;
     flex-direction: column;
-    justify-content: center;
     align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: var(--cta-padding);
+    /* Original full-width background and responsive side gutters. */
+    padding-inline: var(--cta-gutter);
+    background-color: var(--cta-surface);
+    color: var(--zzx-theme-text, var(--text, #d1d1d1));
     text-align: center;
-    padding: 3rem 1rem;
-    box-sizing: border-box;
+    font-family: var(--cta-body-font);
+    overflow-wrap: anywhere;
 }
 
-/* Headline */
+/* Shrink long content without changing existing section structure. */
+.cta > * {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+}
 .cta h2 {
-    font-family: 'Adult Swim Font', 'IBM Plex Mono', monospace;
-    font-size: 2.5rem;
-    color: #e6a42b;
-    margin-bottom: 1rem;
+    font-family: var(--cta-display-font);
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    color: var(--cta-heading);
+    margin-block: 0 1rem;
     line-height: 1.2;
 }
-
-/* Supporting Text */
 .cta p {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 1.2rem;
-    color: #c0d674;
-    margin-bottom: 2rem;
-    max-width: 700px;   /* prevents super-wide text */
+    font-family: var(--cta-body-font);
+    font-size: clamp(1rem, 1.6vw, 1.2rem);
+    color: var(--cta-copy);
+    margin-block: 0 2rem;
+    max-inline-size: min(100%, var(--cta-content-width));
+    line-height: 1.6;
 }
 
-/* CTA Button */
+/* Existing buttons remain compatible with the shared button module.
+ * Stable geometry on hover/focus; no width or padding changes on interaction.
+ */
 .cta .btn {
-    background-color: #e6a42b;
-    color: #000;
-    padding: 0.8rem 1.5rem;
-    border-radius: 4px;
-    text-decoration: none;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5em;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    max-inline-size: 100%;
+    padding: .8rem 1.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--cta-radius);
+    background-color: var(--cta-button-bg);
+    color: var(--cta-button-fg);
+    font-family: var(--cta-body-font);
     font-size: 1rem;
     font-weight: 600;
-    display: inline-block;
-    transition: background-color 0.3s ease, transform 0.2s ease;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    text-decoration: none;
+    touch-action: manipulation;
+    cursor: pointer;
+    transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+.cta .btn:not(:disabled):not([aria-disabled="true"]):is(:hover, :active) {
+    background-color: var(--cta-button-hover-bg);
+    color: var(--cta-button-hover-fg);
+    text-decoration: none;
+}
+.cta .btn:focus-visible {
+    outline: 2px solid var(--cta-focus);
+    outline-offset: 3px;
+}
+.cta .btn:is(:disabled, [aria-disabled="true"]) {
+    opacity: .6;
+    cursor: not-allowed;
+    transform: none;
 }
 
-.cta .btn:hover {
-    background-color: #c0d674;
-    color: #000;
-    transform: translateY(-2px); /* subtle lift */
+/* Optional action wrappers. Existing unwrapped buttons stay stacked. */
+.cta :is(.cta-row, .zzx-action-row, .cta-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--cta-gap);
+    max-inline-size: 100%;
+}
+.cta :is(.cta-row, .zzx-action-row, .cta-actions) > .btn {
+    margin: 0;
+}
+.cta > .btn + .btn {
+    margin-block-start: .75rem;
 }
 
-/* Responsive Adjustments */
 @media (max-width: 768px) {
     .cta {
-        padding: 2rem 1rem;
+        --cta-padding: var(--zzx-theme-padding, 2rem);
     }
-    .cta h2 { font-size: 2rem; }
-    .cta p  { font-size: 1rem; }
+    .cta h2 { font-size: clamp(1.75rem, 5vw, 2rem); }
+    .cta p { font-size: 1rem; }
+}
+@media (max-width: 480px) {
+    .cta :is(.cta-row, .zzx-action-row, .cta-actions) {
+        inline-size: min(100%, 28rem);
+    }
+    .cta :is(.cta-row, .zzx-action-row, .cta-actions) > .btn {
+        flex: 1 1 100%;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cta .btn {
+        transition: none !important;
+        transform: none !important;
+    }
+}
+@media (forced-colors: active) {
+    .cta .btn { border-color: ButtonText; }
+    .cta .btn:focus-visible { outline-color: Highlight; }
+    .cta .btn:is(:disabled, [aria-disabled="true"]) {
+        color: GrayText;
+        border-color: GrayText;
+        opacity: 1;
+    }
+}
+@media print {
+    .cta {
+        min-block-size: 0;
+        background: none;
+        color: #000;
+        padding-block: 1rem;
+    }
+    .cta :is(h2, p, .btn) { color: #000; }
+    .cta .btn { background: none; border-color: #000; }
 }
