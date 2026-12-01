@@ -1,218 +1,202 @@
-/* /static/fonts/fonts.css
-   LOCAL FONTS ONLY (TTF)
-   - No remote webfonts
-   - No woff/woff2
-   - Defines fixed @font-face families:
-       "AdultSwimFont"
-       "IBMPlexMono"
-       "IBMPlexSansJP"
-       "IBMPlexMath"
-   - Then exposes CSS variables for consumption elsewhere.
-*/
+/* static/fonts/fonts.css — canonical local TTF registry.
+ * Imported before static/css/fonts.css in the base cascade layer.
+ * All asset paths are relative to this stylesheet, not the page or <base>.
+ * No remote resources, local() substitutions, WOFF or WOFF2.
+ * Keep physical face names, file names and weights synchronized with inventory.
+ * Do not register a face unless its actual TTF file is available.
+ */
 
-/* ---------------------------
-   Adult Swim display
---------------------------- */
-@font-face{
-  font-family:"AdultSwimFont";
-  src:url("/static/fonts/Adult-Swim-Font.ttf") format("truetype");
-  font-weight:400;
-  font-style:normal;
-  font-display:swap;
+/* Adult Swim display */
+@font-face {
+  font-family: "AdultSwimFont";
+  src: url("./Adult-Swim-Font.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
 }
 
-/* ---------------------------
-   IBM Plex Mono
---------------------------- */
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("/static/fonts/IBMPlexMono-Thin.ttf") format("truetype");
-  font-weight:100;
-  font-style:normal;
-  font-display:swap;
+/* IBM Plex Mono */
+/* The supplied inventory does not register a 600 italic face. */
+@font-face {
+  font-family: "IBMPlexMono";
+  src: url("./IBMPlexMono-Thin.ttf") format("truetype");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
 }
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("/static/fonts/IBMPlexMono-ThinItalic.ttf") format("truetype");
-  font-weight:100;
-  font-style:italic;
-  font-display:swap;
+@font-face {
+  font-family: "IBMPlexMono";
+  src: url("./IBMPlexMono-ThinItalic.ttf") format("truetype");
+  font-weight: 100;
+  font-style: italic;
+  font-display: swap;
 }
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("/static/fonts/IBMPlexMono-ExtraLight.ttf") format("truetype");
-  font-weight:200;
-  font-style:normal;
-  font-display:swap;
+@font-face {
+  font-family: "IBMPlexMono";
+  src: url("./IBMPlexMono-ExtraLight.ttf") format("truetype");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
 }
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("/static/fonts/IBMPlexMono-ExtraLightItalic.ttf") format("truetype");
-  font-weight:200;
-  font-style:italic;
-  font-display:swap;
+@font-face {
+  font-family: "IBMPlexMono";
+  src: url("./IBMPlexMono-ExtraLightItalic.ttf") format("truetype");
+  font-weight: 200;
+  font-style: italic;
+  font-display: swap;
 }
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("/static/fonts/IBMPlexMono-Light.ttf") format("truetype");
-  font-weight:300;
-  font-style:normal;
-  font-display:swap;
+@font-face {
+  font-family: "IBMPlexMono";
+  src: url("./IBMPlexMono-Light.ttf") format("truetype");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
 }
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("/static/fonts/IBMPlexMono-LightItalic.ttf") format("truetype");
-  font-weight:300;
-  font-style:italic;
-  font-display:swap;
+@font-face {
+  font-family: "IBMPlexMono";
+  src: url("./IBMPlexMono-LightItalic.ttf") format("truetype");
+  font-weight: 300;
+  font-style: italic;
+  font-display: swap;
 }
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("/static/fonts/IBMPlexMono-Regular.ttf") format("truetype");
-  font-weight:400;
-  font-style:normal;
-  font-display:swap;
+@font-face {
+  font-family: "IBMPlexMono";
+  src: url("./IBMPlexMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
 }
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("/static/fonts/IBMPlexMono-Italic.ttf") format("truetype");
-  font-weight:400;
-  font-style:italic;
-  font-display:swap;
+@font-face {
+  font-family: "IBMPlexMono";
+  src: url("./IBMPlexMono-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
 }
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("/static/fonts/IBMPlexMono-Text.ttf") format("truetype");
-  font-weight:450;
-  font-style:normal;
-  font-display:swap;
+@font-face {
+  font-family: "IBMPlexMono";
+  src: url("./IBMPlexMono-Text.ttf") format("truetype");
+  font-weight: 450;
+  font-style: normal;
+  font-display: swap;
 }
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("/static/fonts/IBMPlexMono-TextItalic.ttf") format("truetype");
-  font-weight:450;
-  font-style:italic;
-  font-display:swap;
+@font-face {
+  font-family: "IBMPlexMono";
+  src: url("./IBMPlexMono-TextItalic.ttf") format("truetype");
+  font-weight: 450;
+  font-style: italic;
+  font-display: swap;
 }
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("/static/fonts/IBMPlexMono-Medium.ttf") format("truetype");
-  font-weight:500;
-  font-style:normal;
-  font-display:swap;
+@font-face {
+  font-family: "IBMPlexMono";
+  src: url("./IBMPlexMono-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
 }
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("/static/fonts/IBMPlexMono-MediumItalic.ttf") format("truetype");
-  font-weight:500;
-  font-style:italic;
-  font-display:swap;
+@font-face {
+  font-family: "IBMPlexMono";
+  src: url("./IBMPlexMono-MediumItalic.ttf") format("truetype");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
 }
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("/static/fonts/IBMPlexMono-SemiBold.ttf") format("truetype");
-  font-weight:600;
-  font-style:normal;
-  font-display:swap;
+@font-face {
+  font-family: "IBMPlexMono";
+  src: url("./IBMPlexMono-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
 }
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("/static/fonts/IBMPlexMono-Bold.ttf") format("truetype");
-  font-weight:700;
-  font-style:normal;
-  font-display:swap;
+@font-face {
+  font-family: "IBMPlexMono";
+  src: url("./IBMPlexMono-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
 }
-@font-face{
-  font-family:"IBMPlexMono";
-  src:url("/static/fonts/IBMPlexMono-BoldItalic.ttf") format("truetype");
-  font-weight:700;
-  font-style:italic;
-  font-display:swap;
-}
-
-/* ---------------------------
-   IBM Plex Sans JP
---------------------------- */
-@font-face{
-  font-family:"IBMPlexSansJP";
-  src:url("/static/fonts/IBMPlexSansJP-Thin.ttf") format("truetype");
-  font-weight:100;
-  font-style:normal;
-  font-display:swap;
-}
-@font-face{
-  font-family:"IBMPlexSansJP";
-  src:url("/static/fonts/IBMPlexSansJP-ExtraLight.ttf") format("truetype");
-  font-weight:200;
-  font-style:normal;
-  font-display:swap;
-}
-@font-face{
-  font-family:"IBMPlexSansJP";
-  src:url("/static/fonts/IBMPlexSansJP-Light.ttf") format("truetype");
-  font-weight:300;
-  font-style:normal;
-  font-display:swap;
-}
-@font-face{
-  font-family:"IBMPlexSansJP";
-  src:url("/static/fonts/IBMPlexSansJP-Regular.ttf") format("truetype");
-  font-weight:400;
-  font-style:normal;
-  font-display:swap;
-}
-@font-face{
-  font-family:"IBMPlexSansJP";
-  src:url("/static/fonts/IBMPlexSansJP-Text.ttf") format("truetype");
-  font-weight:450;
-  font-style:normal;
-  font-display:swap;
-}
-@font-face{
-  font-family:"IBMPlexSansJP";
-  src:url("/static/fonts/IBMPlexSansJP-Medium.ttf") format("truetype");
-  font-weight:500;
-  font-style:normal;
-  font-display:swap;
-}
-@font-face{
-  font-family:"IBMPlexSansJP";
-  src:url("/static/fonts/IBMPlexSansJP-SemiBold.ttf") format("truetype");
-  font-weight:600;
-  font-style:normal;
-  font-display:swap;
-}
-@font-face{
-  font-family:"IBMPlexSansJP";
-  src:url("/static/fonts/IBMPlexSansJP-Bold.ttf") format("truetype");
-  font-weight:700;
-  font-style:normal;
-  font-display:swap;
+@font-face {
+  font-family: "IBMPlexMono";
+  src: url("./IBMPlexMono-BoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
 }
 
-/* ---------------------------
-   IBM Plex Math
---------------------------- */
-@font-face{
-  font-family:"IBMPlexMath";
-  src:url("/static/fonts/IBMPlexMath-Regular.ttf") format("truetype");
-  font-weight:400;
-  font-style:normal;
-  font-display:swap;
+/* IBM Plex Sans JP */
+@font-face {
+  font-family: "IBMPlexSansJP";
+  src: url("./IBMPlexSansJP-Thin.ttf") format("truetype");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBMPlexSansJP";
+  src: url("./IBMPlexSansJP-ExtraLight.ttf") format("truetype");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBMPlexSansJP";
+  src: url("./IBMPlexSansJP-Light.ttf") format("truetype");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBMPlexSansJP";
+  src: url("./IBMPlexSansJP-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBMPlexSansJP";
+  src: url("./IBMPlexSansJP-Text.ttf") format("truetype");
+  font-weight: 450;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBMPlexSansJP";
+  src: url("./IBMPlexSansJP-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBMPlexSansJP";
+  src: url("./IBMPlexSansJP-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBMPlexSansJP";
+  src: url("./IBMPlexSansJP-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
 }
 
-/* ---------------------------
-   Site-level variables (consumption)
-   LOCAL FONTS ONLY — no system fallbacks
---------------------------- */
-:root{
+/* IBM Plex Math */
+@font-face {
+  font-family: "IBMPlexMath";
+  src: url("./IBMPlexMath-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Canonical family identifiers only. Theme aliases and widget typography,
+ * including font-synthesis policy, belong to static/css/fonts.css.
+ * No fallback families are registered or appended here.
+ */
+:root {
   --zzx-font-display: "AdultSwimFont";
   --zzx-font-mono: "IBMPlexMono";
   --zzx-font-sans: "IBMPlexSansJP";
   --zzx-font-math: "IBMPlexMath";
-}
-
-/* Optional: reduce “fake” bold/italic synthesis across widgets */
-.zzx-card, .btc-card, [data-widget-root]{
-  font-synthesis: none;
 }
