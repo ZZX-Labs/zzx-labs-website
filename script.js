@@ -26,137 +26,147 @@
 (function () {
   "use strict";
 
-  // ---------------------------------------------------------------------------
-  // Base path (site root) unification
-  // ---------------------------------------------------------------------------
-  // Prefer the document's <base href="..."> (your index.html already sets <base href="/"/>)
-  // If missing, fall back to origin root. Keep it as an absolute URL for safe joins.
-  function computeBase() {
-    const baseEl = document.querySelector("base[href]");
-    const href = baseEl ? (baseEl.getAttribute("href") || "").trim() : "";
-    try {
-      // If href is "/", this becomes "https://domain/"
-      return new URL(href || "/", location.href).href.replace(/([^/])$/, "$1/");
-    } catch {
-      return location.origin + "/";
-    }
-  }
+  const W = window;
+  const D = document;
+  const owner = D.currentScript;
+  const ownURL = new URL(owner.src);
+  const isStatic = ownURL.pathname.endsWith("/static/script.js");
+  const root = new URL(isStatic ? "../" : "./", ownURL);
 
-  // Export a single canonical base used by other scripts (non-breaking if already set)
-  if (typeof window.ZZX_BASE !== "string" || !window.ZZX_BASE) {
-    window.ZZX_BASE = computeBase();
-  }
+  W.ZZX_BASE = W.ZZX_BASE || root.href;
 
-  // Helper: absolute URL resolver
-  const ABS = (u) => new URL(u, window.ZZX_BASE || location.href).href;
+  if (!W.ZZXAssets) {
+    const jobs = new Map();
 
-  // read <meta> helpers (optional)
-  const META = (name) => {
-    const el = document.querySelector(`meta[name="${name}"]`);
-    return el ? (el.getAttribute("content") || "").trim() : "";
-  };
-  const NONCE = META("csp-nonce");
-  const VER = META("asset-version");
-
-  const LOG = false; // flip true for debug
-  const log = (...args) => { if (LOG) console.log("[home-boot]", ...args); };
-
-  // Optional: treat URLs as duplicates even if only their query differs
-  const SAME_URL_IGNORING_QUERY = true;
-
-  function sameScript(a, b) {
-    try {
-      const A = new URL(a);
-      const B = new URL(b);
-      if (SAME_URL_IGNORING_QUERY) {
-        return A.origin === B.origin && A.pathname === B.pathname;
+    D.addEventListener("load", event => {
+      if (event.target.tagName === "SCRIPT") {
+        event.target.dataset.zzxLoaded = "1";
       }
-      return A.href === B.href;
-    } catch {
-      return a === b;
-    }
-  }
+    }, true);
 
-  function alreadyLoaded(srcAbs) {
-    return Array.from(document.scripts).some((s) => s.src && sameScript(s.src, srcAbs));
-  }
+    D.addEventListener("error", event => {
+      if (event.target.tagName === "SCRIPT") {
+        event.target.dataset.zzxFailed = "1";
+      }
+    }, true);
 
-  function withBust(src) {
-    if (!VER) return src;
-    const u = new URL(src, window.ZZX_BASE || location.href);
-    if (!u.searchParams.has("v")) u.searchParams.set("v", VER);
-    return u.href;
-  }
+    W.ZZXAssets = {
+      loadScript(source, attributes = {}) {
+        const url = new URL(source, root);
+        const key = url.origin + url.pathname;
 
-  function load(src, { attrs = {}, fatal = true } = {}) {
-    const href = withBust(ABS(src));
-    if (alreadyLoaded(href)) { log("skip (dup):", href); return Promise.resolve(true); }
+        if (jobs.has(key)) return jobs.get(key);
 
-    return new Promise((resolve) => {
-      const el = document.createElement("script");
-      el.src = href;
-      el.defer = true; // classic script; safe order
-      if (NONCE) el.setAttribute("nonce", NONCE);
-      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        const version = D.querySelector(
+          'meta[name="asset-version"]'
+        )?.content.trim();
 
-      el.onload = () => { log("loaded:", href); resolve(true); };
-      el.onerror = () => {
-        const err = new Error("Failed to load " + href);
-        if (fatal) {
-          // resolve(false) so caller can decide; never hard-throw in the loader itself
-          console.warn(err);
-          resolve(false);
-        } else {
-          console.warn("[home-boot] non-fatal:", err.message);
-          resolve(false);
+        if (version && !url.searchParams.has("v")) {
+          url.searchParams.set("v", version);
         }
-      };
 
-      document.head.appendChild(el);
-    });
-  }
+        let script = [...D.scripts].find(element => {
+          if (!element.src) return false;
+          const existing = new URL(element.src);
+          return existing.origin + existing.pathname === key;
+        });
 
-  // Try calling ZZXSite.autoInit a few times in case scripts load slightly later
-  async function tryAutoInit(retries = 6, delayMs = 120) {
-    for (let i = 0; i < retries; i++) {
-      if (window.ZZXSite && typeof window.ZZXSite.autoInit === "function") {
-        try { window.ZZXSite.autoInit(); } catch (e) { /* keep going */ }
-        return true;
+        if (script?.dataset.zzxFailed === "1") {
+          script.remove();
+          script = null;
+        }
+
+        if (script?.dataset.zzxLoaded === "1") {
+          return Promise.resolve(true);
+        }
+
+        const existing = Boolean(script);
+        script = script || D.createElement("script");
+
+        const promise = new Promise(resolve => {
+          let timer;
+
+          function finish(ok) {
+            clearTimeout(timer);
+            script.removeEventListener("load", loaded);
+            script.removeEventListener("error", failed);
+            script.dataset.zzxLoaded = ok ? "1" : "0";
+            script.dataset.zzxFailed = ok ? "0" : "1";
+
+            if (!ok) console.warn("[ZZX assets]", url.href);
+            resolve(ok);
+          }
+
+          function loaded() { finish(true); }
+          function failed() { finish(false); }
+
+          script.addEventListener("load", loaded, { once: true });
+          script.addEventListener("error", failed, { once: true });
+          timer = setTimeout(failed, 15000);
+
+          if (!existing) {
+            script.src = url.href;
+            script.async = false;
+
+            const nonce = owner.nonce || D.querySelector(
+              'meta[name="csp-nonce"]'
+            )?.content;
+
+            if (nonce) script.nonce = nonce;
+
+            for (const [name, value] of Object.entries(attributes)) {
+              script.setAttribute(name, value);
+            }
+
+            D.head.appendChild(script);
+          }
+        });
+
+        jobs.set(key, promise);
+        promise.then(ok => {
+          if (!ok) jobs.delete(key);
+        });
+
+        return promise;
       }
-      await new Promise((r) => setTimeout(r, delayMs));
-      delayMs = Math.min(700, Math.round(delayMs * 1.5));
+    };
+  }
+
+  const ownKey = isStatic
+    ? "__ZZX_STATIC_READY"
+    : "__ZZX_ROOT_READY";
+
+  if (W[ownKey]) return;
+
+  const next = new URL(
+    isStatic ? "static/js/script.js" : "static/script.js",
+    root
+  );
+
+  const nextReady = () => isStatic
+    ? W.ZZXSite?.ready
+    : W.__ZZX_STATIC_READY;
+
+  W[ownKey] = (async () => {
+    if (!nextReady()) {
+      const ok = await W.ZZXAssets.loadScript(next);
+      if (!ok) throw new Error("Failed to load " + next.href);
     }
-    log("autoInit not found (ok if static only)");
-    return false;
-  }
 
-  async function boot() {
-    // 1) Sitewide (partials/nav/ticker + shared utilities). This must run first.
-    const okSite = await load("/static/script.js", { fatal: true });
-
-    if (!okSite) {
-      // If /static/script.js fails, header/footer will be gone everywhere — report clearly.
-      console.warn("[home-boot] /static/script.js failed; header/nav/footer/widgets will not inject.");
-      // Still attempt credits (non-fatal) so the page doesn't appear "dead" if it exists.
-      await load("/__partials/credits/loader.js", { fatal: false });
-      return;
+    const ready = nextReady();
+    if (!ready) {
+      throw new Error("Wrapper did not initialize: " + next.href);
     }
 
-    // Ensure init (idempotent)
-    await tryAutoInit();
+    await ready;
 
-    // 2) Credits (NON-FATAL). Do NOT use type="module" here.
-    // If this path is missing or serves HTML, it must NOT break the rest of the page.
-    await load("/__partials/credits/loader.js", { fatal: false });
+    if (!isStatic) {
+      D.querySelector("body.home .hero")
+        ?.classList.add("scroll-animation");
+    }
 
-    // 3) Home-only nicety (does not affect layout)
-    const hero = document.querySelector(".hero");
-    if (hero) hero.classList.add("scroll-animation"); // picked up by global scroll FX
-  }
+    W.ZZXSite?.autoInit?.();
+  })();
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => { boot().catch(console.warn); }, { once: true });
-  } else {
-    boot().catch(console.warn);
-  }
+  W[ownKey].catch(error => console.warn("[ZZX bootstrap]", error));
 })();
