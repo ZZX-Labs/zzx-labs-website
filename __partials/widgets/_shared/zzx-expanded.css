@@ -1,7 +1,203 @@
-.zzx-expanded {display:grid;gap:.55rem;align-content:start;color:var(--zzx-accent,#c0d674);background:var(--zzx-bg,#0b0b0b);font-family:var(--zzx-font-mono,monospace);min-width:0}
-.zzx-expanded header,.zzx-expanded .zx-controls{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;justify-content:space-between}
-.zzx-expanded .zx-status{font-size:.75rem;color:var(--zzx-accent-alt,#e6a42b);overflow-wrap:anywhere}
-.zzx-expanded input,.zzx-expanded select,.zzx-expanded textarea,.zzx-expanded button{font:inherit;color:inherit;background:var(--zzx-bg,#111);border:1px solid var(--zzx-border,#444);border-radius:4px;padding:.35rem;max-width:100%;box-sizing:border-box}
-.zzx-expanded button{cursor:pointer}.zzx-expanded button:focus-visible,.zzx-expanded input:focus-visible{outline:2px solid var(--zzx-accent-alt,#e6a42b)}
-.zzx-expanded textarea{width:100%;min-height:4rem;resize:vertical}.zzx-expanded pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:19rem;overflow:auto;margin:0;font:inherit}.zzx-expanded .zx-list{max-height:22rem;overflow:auto;display:grid;gap:.45rem}.zzx-expanded article{border-top:1px solid var(--zzx-border,#444);padding:.35rem 0}.zzx-expanded a{color:var(--zzx-accent-alt,#e6a42b)}
-.zzx-expanded canvas{width:100%;height:180px;background:var(--zzx-bg-deep, #080808);display:block}.zzx-expanded audio,.zzx-expanded video,.zzx-expanded img{max-width:100%;width:100%}.zzx-expanded img,.zzx-expanded video{max-height:320px;object-fit:contain}.zzx-expanded .zx-note{font-size:.75rem;opacity:.85}.zzx-expanded [hidden]{display:none!important}
+/* __partials/widgets/_shared/zzx-expanded.css — v2
+ * Scoped presentation for ZZXExpanded v2 and historical .zx-* markup.
+ * Imported by widget-core.css. No font-face declarations, network requests,
+ * or global form resets. Explicit shared controls retain their own geometry.
+ */
+@layer components {
+  .zzx-expanded {
+    --zx-gap: var(--zzx-theme-gap, var(--zzx-gap, .45rem));
+    --zx-radius: var(--zzx-theme-radius, var(--zzx-r-sm, 8px));
+    --zx-panel: var(--zzx-bg, var(--surface-3, #0b0b0b));
+    --zx-surface: var(--zzx-bg-soft, var(--surface, #1f1f1f));
+    --zx-line: var(--zzx-border, var(--line-soft, #444));
+    --zx-strong-line: var(--zzx-border-strong, var(--line, #505050));
+    --zx-ink: var(--zzx-accent, var(--brand-green, #c0d674));
+    --zx-action: var(--zzx-accent-alt, var(--brand-amber, #e6a42b));
+    --zx-muted: var(--text-mute, var(--zzx-dim, #9a9a9a));
+    --zx-focus: var(--focus, var(--zx-action));
+    box-sizing: border-box;
+    display: grid;
+    align-content: start;
+    gap: var(--zx-gap);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    inline-size: 100%;
+    min-block-size: 0;
+    background: var(--zx-panel);
+    color: var(--zx-ink);
+    font: 400 .85rem/1.45 var(--zzx-theme-font-mono, var(--font-mono, var(--zzx-font-mono, IBMPlexMono, monospace)));
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .zzx-expanded > * { min-inline-size: 0; max-inline-size: 100%; }
+  .zzx-expanded :where(header, .zx-controls, .zx-actions, .zzx-visualizer-toolbar) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--zx-gap);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  .zzx-expanded :where(header) { justify-content: space-between; }
+  .zzx-expanded :where(.zx-controls, .zx-actions) { justify-content: flex-start; }
+  .zzx-expanded :where(header, .zx-controls, .zx-actions, .zzx-visualizer-toolbar) > * {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  .zzx-expanded :where(header h2, header h3, header h4, .zx-title) {
+    margin: 0;
+    color: var(--zx-action);
+    font: 400 1.05rem/1.25 var(--zzx-theme-font-display, var(--font-display, var(--zzx-font-display, AdultSwimFont, monospace)));
+  }
+
+  /* Legacy controls only. Knobs, faders, switches, media skins and custom
+   * controls are intentionally excluded from the generic box treatment. */
+  .zzx-expanded :where(button, select, textarea, input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="hidden"])):not(:where(
+    .zzx-knob-dial, .zzx-knob-input, .zzx-fader-input, .zzx-switch-input,
+    .zzx-visualizer-action, .audio-btn, .video-btn, .video-play-btn, .audio-range, .video-range,
+    .btn, .btn-secondary, .btn-outline, .btn-ghost, .btn-danger,
+    [data-control-style="custom"], [data-control-style="custom"] *,
+    [data-form-style="custom"], [data-form-style="custom"] *
+  )) {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+    padding: .375rem .5rem;
+    border: 1px solid var(--zx-strong-line);
+    border-radius: var(--zx-radius);
+    background: var(--zx-surface);
+    color: inherit;
+    font: inherit;
+  }
+  .zzx-expanded :where(input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="hidden"]), select, textarea):not(:where([data-control-style="custom"], [data-control-style="custom"] *, [data-form-style="custom"], [data-form-style="custom"] *)) {
+    inline-size: 100%; min-inline-size: 0;
+    font-size: max(1rem, 16px);
+    background: var(--zx-panel);
+    color: var(--text, var(--zx-ink));
+  }
+  .zzx-expanded :where(.zx-controls, .zx-actions) > :where(input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="hidden"]), select):not(:where([data-control-style="custom"], [data-form-style="custom"])) {
+    flex: 1 1 8rem;
+    inline-size: auto;
+    min-inline-size: min(100%, 6rem);
+  }
+  .zzx-expanded :where(textarea):not(:where([data-form-style="custom"], [data-form-style="custom"] *, [data-control-style="custom"])) { min-block-size: 4.5rem; resize: vertical; }
+  .zzx-expanded :where(input[type="file"]):not(:where([data-form-style="custom"], [data-control-style="custom"])) { overflow: hidden; }
+  .zzx-expanded :where(input[type="file"])::file-selector-button {
+    font: inherit; color: var(--zx-ink); background: var(--zx-surface);
+    border: 1px solid var(--zx-line); border-radius: 4px; padding: .25rem .4rem; margin-inline-end: .4rem; cursor: pointer;
+  }
+  .zzx-expanded :where(input, textarea)::placeholder { color: var(--zx-muted); opacity: 1; }
+  .zzx-expanded :where(option) { background: var(--zx-panel); color: var(--text, var(--zx-ink)); }
+  .zzx-expanded :where(input[type="range"], input[type="checkbox"], input[type="radio"]):not(:where(.zzx-knob-input, .zzx-fader-input, .zzx-switch-input, .audio-range, .video-range, [data-control-style="custom"])) { accent-color: var(--zx-action); max-inline-size: 100%; }
+  .zzx-expanded :where(button):not(:where(.zzx-knob-dial, .zzx-visualizer-action, .audio-btn, .video-btn, .video-play-btn, [data-control-style="custom"], [data-control-style="custom"] *)) {
+    min-inline-size: 44px; cursor: pointer; white-space: normal; overflow-wrap: anywhere; touch-action: manipulation;
+  }
+  .zzx-expanded :where(button, input, select, textarea, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--zx-focus); outline-offset: 2px; }
+  .zzx-expanded :where(button, select, input, textarea):disabled { opacity: .55; cursor: not-allowed; }
+  .zzx-expanded :where(button[aria-disabled="true"]) { opacity: .55; cursor: not-allowed; }
+  .zzx-expanded :where(button[aria-pressed="true"]):not(:where(.zzx-knob-dial, [data-control-style="custom"])) { border-color: var(--zx-action); box-shadow: inset 0 0 0 1px var(--zx-action); }
+  @media (hover: hover) and (pointer: fine) {
+    .zzx-expanded :where(button):not(:where(:disabled, [aria-disabled="true"], .zzx-knob-dial, [data-control-style="custom"])):hover { border-color: var(--zx-action); }
+  }
+
+  /* Use native details/summary when supplied. Do not manufacture hidden
+   * settings or override a user's open/closed preference. */
+  .zzx-expanded :where(details.zx-settings, details.zzx-widget-settings, details[data-widget-settings]) {
+    min-inline-size: 0; border: 1px solid var(--zx-line); border-radius: var(--zx-radius); background: var(--zx-surface);
+  }
+  .zzx-expanded :where(details.zx-settings, details.zzx-widget-settings, details[data-widget-settings]) > summary {
+    box-sizing: border-box; min-block-size: 44px; padding: .65rem .55rem; cursor: pointer; color: var(--zx-action); overflow-wrap: anywhere;
+  }
+  .zzx-expanded :where(details.zx-settings, details.zzx-widget-settings, details[data-widget-settings])[open] > summary { border-block-end: 1px solid var(--zx-line); }
+  .zzx-expanded :where(.zx-settings-body, .zzx-widget-settings-body) { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--zx-gap); padding: .45rem; min-inline-size: 0; }
+
+  /* Status, provenance, and textual output. State text remains visible;
+   * color reinforces status rather than replacing its accessible label. */
+  .zzx-expanded :where(.zx-status, [data-zx="status"]) { color: var(--zx-action); font-size: .75rem; overflow-wrap: anywhere; min-inline-size: 0; }
+  .zzx-expanded :where(.zx-status, [data-zx="status"]):is([data-status="online"], [data-status="live"], [data-status="ok"]) { color: var(--success, var(--zzx-theme-success, var(--zx-ink))); }
+  .zzx-expanded :where(.zx-status, [data-zx="status"]):is([data-status="stale"], [data-status="loading"], [data-status="partial"], [data-status="degraded"]) { color: var(--warning, var(--zx-action)); }
+  .zzx-expanded :where(.zx-status, [data-zx="status"]):is([data-status="error"], [data-status="offline"]) { color: var(--danger, var(--zzx-error, #d67474)); }
+  .zzx-expanded :where(.zx-status, [data-zx="status"]):is([data-status="unavailable"], [data-status="disabled"], [data-status="paused"]) { color: var(--zx-muted); }
+  .zzx-expanded :where(.zx-note, [data-zx="meta"], [data-zx="count"]) { color: var(--zx-muted); font-size: .75rem; margin: 0; overflow-wrap: anywhere; }
+  .zzx-expanded :where(pre, [data-zx="output"]):not(:where(input, textarea, canvas)) {
+    white-space: pre-wrap; overflow-wrap: anywhere; max-block-size: var(--zzx-widget-list-height, min(60vh, 320px));
+    overflow: auto; overscroll-behavior: contain; margin: 0; font: inherit; min-inline-size: 0;
+  }
+
+  /* Continuous list (feed, media library, agent conversation). No fixed
+   * pages, ellipses, row clipping, or CSS-hidden records. JS appends chunks. */
+  .zzx-expanded :where(.zx-list, [data-zx="list"]) {
+    box-sizing: border-box;
+    display: grid; align-content: start; gap: 0;
+    inline-size: 100%; min-inline-size: 0; min-block-size: 0;
+    max-block-size: var(--zzx-widget-list-height, min(60vh, 320px));
+    overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+    border: 1px solid var(--zx-line); border-radius: var(--zx-radius);
+    background: var(--zx-panel);
+    padding: .25rem .5rem;
+    overflow-wrap: anywhere;
+  }
+  .zzx-expanded :where(.zx-list, [data-zx="list"]) > article {
+    display: grid; gap: .25rem; min-inline-size: 0; margin: 0; padding: .5rem 0;
+    border-block-start: 1px solid var(--zx-line); white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .zzx-expanded :where(.zx-list, [data-zx="list"]) > article:first-child { border-block-start: 0; }
+  .zzx-expanded :where(.zx-list, [data-zx="list"]) > article > strong { color: var(--zx-ink); font-weight: 600; }
+  .zzx-expanded :where(.zx-list, [data-zx="list"]) > article > div { color: var(--text, var(--zx-ink)); }
+  .zzx-expanded :where(.zx-list, [data-zx="list"]) > button { justify-self: stretch; margin-block: .25rem; }
+  .zzx-expanded :where(a) { color: var(--zx-action); text-decoration: underline; text-underline-offset: .15em; overflow-wrap: anywhere; }
+  .zzx-expanded :where(.zx-list, [data-zx="list"]) > article > a { justify-self: start; padding-block: .25rem; }
+
+  /* Standalone expanded visualizers keep explicit CSS dimensions, separate
+   * from their canvas backing store. Shared stage controls retain geometry. */
+  .zzx-expanded :where(canvas):not(:where(.zzx-visualizer-stage *, [data-control-style="custom"])) {
+    box-sizing: border-box; display: block; inline-size: 100%; max-inline-size: 100%; min-inline-size: 0;
+    block-size: var(--zzx-expanded-canvas-height, 180px);
+    background: var(--zzx-bg-deep, var(--surface-3, #080808));
+    border: 1px solid var(--zx-line); border-radius: var(--zx-radius);
+  }
+  /* The controller may create its toolbar directly on the outer core root. */
+  :is(.zzx-expanded, [data-expanded-mounted="1"]) > .zzx-visualizer-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--zzx-theme-gap, .45rem); min-inline-size: 0; max-inline-size: 100%; }
+  :is(.zzx-expanded, [data-expanded-mounted="1"]) :where(.zzx-visualizer-action) {
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    min-block-size: 44px; min-inline-size: 44px; max-inline-size: 100%; padding: .375rem .5rem;
+    border: 1px solid var(--line, #505050); border-radius: var(--zzx-theme-radius, 6px);
+    background: var(--surface-2, #333); color: var(--text, #d1d1d1);
+    font: 500 .8rem/1.3 var(--font-mono, IBMPlexMono, monospace); white-space: normal; overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation;
+  }
+  :is(.zzx-expanded, [data-expanded-mounted="1"]) :where(.zzx-visualizer-action[aria-pressed="true"]) { border-color: var(--brand-amber, #e6a42b); box-shadow: inset 0 0 0 1px var(--brand-amber, #e6a42b); }
+  :is(.zzx-expanded, [data-expanded-mounted="1"]) :where(.zzx-visualizer-action):focus-visible { outline: 2px solid var(--focus, #e6a42b); outline-offset: 2px; }
+  :is(.zzx-expanded, [data-expanded-mounted="1"]) :where(.zzx-visualizer-action):disabled { opacity: .55; cursor: not-allowed; }
+  /* JS owns crop visibility, including restoration of pre-existing hidden
+   * metadata. Do not hide arbitrary siblings or remove the recovery toolbar. */
+  :is(.zzx-expanded, [data-expanded-mounted="1"])[data-visualizer-only="true"] :where(canvas[data-zx="canvas"]):not(:where(.zzx-visualizer-stage *)) { block-size: var(--zzx-expanded-only-height, var(--zzx-expanded-canvas-height, 180px)); }
+  :is(.zzx-expanded, [data-expanded-mounted="1"]):fullscreen {
+    box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; gap: var(--zzx-theme-gap, .45rem);
+    inline-size: 100%; max-inline-size: none; block-size: 100%; max-block-size: none;
+    margin: 0; padding: var(--zzx-theme-padding, .75rem); border: 0; border-radius: 0;
+    overflow: auto; background: var(--surface-3, #080808);
+  }
+  [data-expanded-mounted="1"]:fullscreen > .zzx-expanded { flex: 1 1 auto; display: flex; flex-direction: column; min-block-size: 0; }
+  :is(.zzx-expanded, [data-expanded-mounted="1"]):fullscreen :where(canvas[data-zx="canvas"]):not(:where(.zzx-visualizer-stage *)) { flex: 1 1 0; block-size: auto; min-block-size: 96px; }
+  :is(.zzx-expanded, [data-expanded-mounted="1"]):fullscreen :where(.zzx-visualizer-stage) { flex: 1 1 0; min-block-size: 96px; aspect-ratio: auto; }
+  :is(.zzx-expanded, [data-expanded-mounted="1"]):fullscreen::backdrop { background: var(--surface-3, #080808); }
+
+  /* Native media controls remain native; no stretching of aspect ratio. */
+  .zzx-expanded :where(audio, video, img) { max-inline-size: 100%; min-inline-size: 0; }
+  .zzx-expanded :where(audio, video, img[data-zx="player"]) { display: block; inline-size: 100%; }
+  .zzx-expanded :where(video, img) { block-size: auto; max-block-size: var(--zzx-expanded-media-height, 320px); object-fit: contain; }
+  .zzx-expanded :where(video, img[data-zx="player"]) { border-radius: var(--zx-radius); background: var(--zzx-bg-deep, var(--surface-3, #080808)); }
+  .zzx-expanded :where(audio) { min-block-size: 44px; }
+  .zzx-expanded :where([data-zx="title"]) { overflow-wrap: anywhere; }
+
+  .zzx-expanded[hidden]:not([hidden="until-found"]),
+  .zzx-expanded :where([hidden]:not([hidden="until-found"])),
+  [data-expanded-mounted="1"] :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .zzx-expanded :where(button, a, summary, .zx-list, [data-zx="list"]) { transition: none; scroll-behavior: auto; }
+  }
+  @media (forced-colors: active) {
+    .zzx-expanded :where(button[aria-pressed="true"]), [data-expanded-mounted="1"] :where(.zzx-visualizer-action[aria-pressed="true"]) { border: 2px solid Highlight; }
+    .zzx-expanded :where(button, input, select, textarea, a, summary):focus-visible { outline-color: Highlight; }
+  }
+}
