@@ -8,118 +8,149 @@
 // - Waiting a beat for partials injection before calling autoInit (race hardening)
 
 (function () {
+  "use strict";
+
   const W = window;
+  const D = document;
+  const owner = D.currentScript;
+  const ownURL = new URL(owner.src);
+  const isStatic = ownURL.pathname.endsWith("/static/script.js");
+  const root = new URL(isStatic ? "../" : "./", ownURL);
 
-  // prevent double-boot
-  if (W.__ZZX_STATIC_BOOTED) return;
-  W.__ZZX_STATIC_BOOTED = true;
+  W.ZZX_BASE = W.ZZX_BASE || root.href;
 
-  function resolveBaseFromCurrentScript() {
-    // Works with relative includes like ../static/script.js and absolute /static/script.js
-    const s = document.currentScript;
-    if (!s || !s.src) return "/static";
-    try {
-      const url = new URL(s.src, location.href);
-      // strip filename
-      url.pathname = url.pathname.replace(/\/[^/]*$/, "");
-      // normalize: if it ends with "/static", good. Otherwise fall back.
-      return url.pathname || "/static";
-    } catch (_) {
-      return "/static";
-    }
-  }
+  if (!W.ZZXAssets) {
+    const jobs = new Map();
 
-  // best-effort meta version passthrough
-  function assetVersion() {
-    const el = document.querySelector('meta[name="asset-version"]');
-    const v = el ? (el.getAttribute("content") || "").trim() : "";
-    return v;
-  }
-
-  function withBust(src) {
-    const v = assetVersion();
-    if (!v) return src;
-    try {
-      const u = new URL(src, location.href);
-      if (!u.searchParams.has("v")) u.searchParams.set("v", v);
-      return u.href;
-    } catch (_) {
-      return src;
-    }
-  }
-
-  function alreadyLoaded(srcAbs) {
-    return Array.from(document.scripts).some((s) => {
-      try {
-        return s.src && new URL(s.src, location.href).pathname === new URL(srcAbs, location.href).pathname;
-      } catch (_) {
-        return s.src === srcAbs;
+    D.addEventListener("load", event => {
+      if (event.target.tagName === "SCRIPT") {
+        event.target.dataset.zzxLoaded = "1";
       }
-    });
-  }
+    }, true);
 
-  function loadScript(src, { fatal = false } = {}) {
-    const href = withBust(src);
-    if (alreadyLoaded(href)) return Promise.resolve(true);
-
-    return new Promise((resolve) => {
-      const el = document.createElement("script");
-      el.src = href;
-      el.defer = true;
-      el.onload = () => resolve(true);
-      el.onerror = () => {
-        // NON-FATAL by default: do NOT break partials/nav on the whole site
-        console.warn("[/static/script.js] failed to load:", href);
-        if (fatal) resolve(false);
-        else resolve(false);
-      };
-      document.head.appendChild(el);
-    });
-  }
-
-  function wait(ms) {
-    return new Promise((r) => setTimeout(r, ms));
-  }
-
-  async function tryAutoInit(retries = 6, delayMs = 80) {
-    for (let i = 0; i < retries; i++) {
-      if (W.ZZXSite && typeof W.ZZXSite.autoInit === "function") {
-        try { W.ZZXSite.autoInit(); } catch (e) { console.warn("[ZZXSite.autoInit] error:", e); }
-        return true;
+    D.addEventListener("error", event => {
+      if (event.target.tagName === "SCRIPT") {
+        event.target.dataset.zzxFailed = "1";
       }
-      await wait(delayMs);
-      delayMs = Math.min(400, Math.round(delayMs * 1.4));
+    }, true);
+
+    W.ZZXAssets = {
+      loadScript(source, attributes = {}) {
+        const url = new URL(source, root);
+        const key = url.origin + url.pathname;
+
+        if (jobs.has(key)) return jobs.get(key);
+
+        const version = D.querySelector(
+          'meta[name="asset-version"]'
+        )?.content.trim();
+
+        if (version && !url.searchParams.has("v")) {
+          url.searchParams.set("v", version);
+        }
+
+        let script = [...D.scripts].find(element => {
+          if (!element.src) return false;
+          const existing = new URL(element.src);
+          return existing.origin + existing.pathname === key;
+        });
+
+        if (script?.dataset.zzxFailed === "1") {
+          script.remove();
+          script = null;
+        }
+
+        if (script?.dataset.zzxLoaded === "1") {
+          return Promise.resolve(true);
+        }
+
+        const existing = Boolean(script);
+        script = script || D.createElement("script");
+
+        const promise = new Promise(resolve => {
+          let timer;
+
+          function finish(ok) {
+            clearTimeout(timer);
+            script.removeEventListener("load", loaded);
+            script.removeEventListener("error", failed);
+            script.dataset.zzxLoaded = ok ? "1" : "0";
+            script.dataset.zzxFailed = ok ? "0" : "1";
+
+            if (!ok) console.warn("[ZZX assets]", url.href);
+            resolve(ok);
+          }
+
+          function loaded() { finish(true); }
+          function failed() { finish(false); }
+
+          script.addEventListener("load", loaded, { once: true });
+          script.addEventListener("error", failed, { once: true });
+          timer = setTimeout(failed, 15000);
+
+          if (!existing) {
+            script.src = url.href;
+            script.async = false;
+
+            const nonce = owner.nonce || D.querySelector(
+              'meta[name="csp-nonce"]'
+            )?.content;
+
+            if (nonce) script.nonce = nonce;
+
+            for (const [name, value] of Object.entries(attributes)) {
+              script.setAttribute(name, value);
+            }
+
+            D.head.appendChild(script);
+          }
+        });
+
+        jobs.set(key, promise);
+        promise.then(ok => {
+          if (!ok) jobs.delete(key);
+        });
+
+        return promise;
+      }
+    };
+  }
+
+  const ownKey = isStatic
+    ? "__ZZX_STATIC_READY"
+    : "__ZZX_ROOT_READY";
+
+  if (W[ownKey]) return;
+
+  const next = new URL(
+    isStatic ? "static/js/script.js" : "static/script.js",
+    root
+  );
+
+  const nextReady = () => isStatic
+    ? W.ZZXSite?.ready
+    : W.__ZZX_STATIC_READY;
+
+  W[ownKey] = (async () => {
+    if (!nextReady()) {
+      const ok = await W.ZZXAssets.loadScript(next);
+      if (!ok) throw new Error("Failed to load " + next.href);
     }
-    return false;
-  }
 
-  async function boot() {
-    const base = resolveBaseFromCurrentScript();      // usually "/static"
-    const sitewide = `${base}/js/script.js`;          // "/static/js/script.js"
-
-    // 1) Load the real sitewide logic (partials-loader, ticker-loader, etc.)
-    await loadScript(sitewide, { fatal: false });
-
-    // 2) Give partials-loader a moment to inject header/footer on slower pages
-    // (prevents some race cases where autoInit runs before DOM is ready)
-    await wait(0);
-
-    // 3) Call autoInit (idempotent)
-    await tryAutoInit();
-
-    // Optional: also listen for partials-ready event (if your partials-loader emits it)
-    // and run autoInit again (safe).
-    if (!W.__ZZX_STATIC_PARTIALS_LISTENER) {
-      W.__ZZX_STATIC_PARTIALS_LISTENER = true;
-      W.addEventListener("zzx:partials-ready", () => {
-        try { W.ZZXSite?.autoInit?.(); } catch (_) {}
-      });
+    const ready = nextReady();
+    if (!ready) {
+      throw new Error("Wrapper did not initialize: " + next.href);
     }
-  }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot, { once: true });
-  } else {
-    boot();
-  }
+    await ready;
+
+    if (!isStatic) {
+      D.querySelector("body.home .hero")
+        ?.classList.add("scroll-animation");
+    }
+
+    W.ZZXSite?.autoInit?.();
+  })();
+
+  W[ownKey].catch(error => console.warn("[ZZX bootstrap]", error));
 })();
