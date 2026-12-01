@@ -1,1514 +1,259 @@
-// /static/js/modules/partials-loader.js
-// ZZX Partials Loader
-// DEPTH-SAFE + FRAME-FIRST + HUD-SAFE + RETRY-SAFE
-//
-// FRAME-FIRST ORDER:
-//   1) header + nav
-//   2) footer
-//   3) credits controller
-//   4) runtime LAST
-//   5) readiness events
-//   6) legacy ticker fallback ONLY if canonical HUD did not claim the mount
-//
-// PUBLIC EVENTS:
-//   zzx:frame:ready
-//   zzx:frame-ready
-//   zzx:partials:ready
-//   zzx:partials-ready
-//
-// IMPORTANT:
-// - Does NOT remove any existing widget.
-// - Does NOT replace clock-drift, tip-drift, drift, runtime, etc.
-// - Does NOT inject credits UI.
-// - Does NOT load runtime.js directly.
-// - Does NOT let "." or "./" escape into window.ZZX.PREFIX.
-// - Preserves legacy /bitcoin/ticker/ as fallback only.
-// - Canonical ticker-loader/widget-core always wins.
-
+// ZZX frame loader + single navigation controller. No widget/runtime JS replacement.
 (function () {
-  "use strict";
-
-  const W = window;
-  const D = document;
-
+  'use strict';
+  const W = window, D = document;
   if (W.__ZZX_PARTIALS_LOADER_BOOTED) return;
   W.__ZZX_PARTIALS_LOADER_BOOTED = true;
-
-  const PARTIALS_DIR = "__partials";
-  const PREFIX_KEY = "zzx.partials.prefix";
-
-  /*
-    IMPORTANT:
-
-    "" replaces the historical "." candidate.
-
-    That means:
-
-      ""      current directory
-      ".."    one directory up
-      "../.." two directories up
-      ...
-      "/"     actual domain root
-
-    "." and "./" are accepted from old sessionStorage values,
-    but normalized to "" before publication.
-  */
-  const PATHS = [
-    "",
-    "..",
-    "../..",
-    "../../..",
-    "../../../..",
-    "../../../../..",
-    "../../../../../..",
-    "../../../../../../..",
-    "/"
-  ];
-
-
-  // ===========================================================================
-  // PREFIX NORMALIZATION
-  // ===========================================================================
-
-  function normalizeProbePrefix(value) {
-    let p = String(value || "").trim();
-
-    if (
-      p === "." ||
-      p === "./"
-    ) {
-      p = "";
-    }
-
-    if (p === "/") {
-      return "/";
-    }
-
-    return p.replace(/\/+$/g, "");
+  const owner = D.currentScript;
+  const scriptRoot = owner && owner.src ? new URL('../../../', owner.src) : new URL('/', location.href);
+  const P = W.ZZXPartials = W.ZZXPartials || {};
+  const mq = W.matchMedia('(min-width: 769px)');
+  const controllers = new Map();
+  let uid = 0;
+  function assignId(el, stem) {
+    if (el.id && D.getElementById(el.id) === el) return el.id;
+    do { el.id = 'zzx-' + stem + '-' + (++uid); } while (D.getElementById(el.id) !== el);
+    return el.id;
   }
-
-
-  /*
-    Public ZZX prefix contract.
-
-    "/" means the site was found at actual domain root.
-
-    Other modules work with root-relative URLs when PREFIX is "",
-    so publish "" for that case.
-
-    Relative depth prefixes such as "../.." remain intact.
-  */
-  function publicPrefix(probePrefix) {
-    const p =
-      normalizeProbePrefix(probePrefix);
-
-    if (
-      p === "" ||
-      p === "/"
-    ) {
-      return "";
-    }
-
-    return p;
-  }
-
-
-  // ===========================================================================
-  // STORAGE
-  // ===========================================================================
-
-  function sessionGet(key) {
-    try {
-      return W.sessionStorage.getItem(key);
-    } catch (_) {
-      return null;
-    }
-  }
-
-
-  function sessionSet(key, value) {
-    try {
-      W.sessionStorage.setItem(
-        key,
-        value
-      );
-    } catch (_) {}
-  }
-
-
-  function sessionDel(key) {
-    try {
-      W.sessionStorage.removeItem(key);
-    } catch (_) {}
-  }
-
-
-  // ===========================================================================
-  // PATH JOIN
-  // ===========================================================================
-
-  /*
-    Do not use a generic Array.join("/") here.
-
-    The historical implementation could turn a "/" prefix into
-    a malformed "//__partials/..." URL.
-
-    This helper deliberately understands the prefix position.
-  */
-  function joinPrefix(prefix, ...parts) {
-    const p =
-      normalizeProbePrefix(prefix);
-
-    const tail = parts
-      .filter(
-        part =>
-          part !== null &&
-          part !== undefined &&
-          String(part) !== ""
-      )
-      .map(
-        part =>
-          String(part)
-            .replace(/^\/+/g, "")
-            .replace(/\/+$/g, "")
-      )
-      .filter(Boolean)
-      .join("/");
-
-    if (p === "/") {
-      return "/" + tail;
-    }
-
-    if (!p) {
-      return tail;
-    }
-
-    if (!tail) {
-      return p;
-    }
-
-    return (
-      p.replace(/\/+$/g, "") +
-      "/" +
-      tail
-    );
-  }
-
-
-  // ===========================================================================
-  // PROBE
-  // ===========================================================================
-
-  async function probe(url) {
-    try {
-      const response =
-        await fetch(
-          url,
-          {
-            method: "GET",
-            cache: "no-store"
-          }
-        );
-
-      return response.ok;
-    } catch (_) {
-      return false;
-    }
-  }
-
-
-  async function validateOrRecomputePrefix(cached) {
-    if (cached !== null) {
-      const normalized =
-        normalizeProbePrefix(cached);
-
-      const testURL =
-        joinPrefix(
-          normalized,
-          PARTIALS_DIR,
-          "header/header.html"
-        );
-
-      if (await probe(testURL)) {
-        sessionSet(
-          PREFIX_KEY,
-          normalized
-        );
-
-        return normalized;
+  function pathKey(url) { return url.pathname.replace(/\/index\.html?$/i, '/').replace(/\/+$/, '') || '/'; }
+  function markActive(links) {
+    const here = pathKey(new URL(location.href));
+    let best = '', candidates = [];
+    links.querySelectorAll('a[href]').forEach(a => {
+      a.classList.remove('active'); a.removeAttribute('aria-current'); a.removeAttribute('data-zzx-current-section');
+      const raw = a.getAttribute('href');
+      if (!raw || /^[#?]/.test(raw)) return;
+      let url; try { url = new URL(raw, D.baseURI); } catch (_) { return; }
+      if (url.origin !== location.origin || !/^https?:$/.test(url.protocol)) return;
+      const key = pathKey(url);
+      if (key === here) { a.classList.add('active'); a.setAttribute('aria-current','page'); }
+      else if (key !== '/' && key !== scriptRoot.pathname.replace(/\/$/, '') && here.startsWith(key + '/')) {
+        if (key.length > best.length) { best = key; candidates = []; }
+        if (key === best) candidates.push(a);
       }
-
-      sessionDel(PREFIX_KEY);
+    });
+    if (!links.querySelector('[aria-current="page"]')) candidates.forEach(a => a.setAttribute('data-zzx-current-section',''));
+    links.querySelectorAll('[aria-current="page"],[data-zzx-current-section]').forEach(a => {
+      const sub = a.closest('.submenu');
+      if (sub) { const parent = sub.parentElement.querySelector(':scope > a'); if (parent) parent.setAttribute('data-zzx-current-section',''); }
+    });
+  }
+  function syncLock() { if (D.body) D.body.classList.toggle('zzx-nav-scroll-lock', !mq.matches && [...controllers.values()].some(c => c.links.classList.contains('open') && c.nav.isConnected)); }
+  function makeNav(nav, toggle, links) {
+    const ac = new AbortController(), signal = ac.signal;
+    const on = (el, event, fn, opts = {}) => el.addEventListener(event, fn, {...opts, signal});
+    const records = [], timers = new Map();
+    let drawer = false, raf = 0;
+    if (toggle.tagName === 'BUTTON') toggle.type = 'button';
+    toggle.setAttribute('aria-controls', assignId(links, 'nav-links'));
+    if (!toggle.getAttribute('aria-label') && !toggle.textContent.trim()) toggle.setAttribute('aria-label','Toggle navigation');
+    links.querySelectorAll('.submenu-toggle').forEach(button => {
+      const parent = button.closest('li'); if (!parent) return;
+      const sibling = button.nextElementSibling;
+      const sub = sibling?.classList.contains('submenu') ? sibling : parent.querySelector(':scope > .submenu');
+      if (!sub || records.some(r => r.sub === sub)) return;
+      sub.setAttribute('data-zzx-submenu-controlled','');
+      parent.setAttribute('data-zzx-submenu-parent','');
+      if (button.tagName === 'BUTTON') button.type = 'button';
+      button.setAttribute('aria-controls', assignId(sub, 'submenu'));
+      if (!button.getAttribute('aria-label')) button.setAttribute('aria-label', 'Toggle ' + (parent.querySelector(':scope > a')?.textContent.trim() || 'submenu') + ' submenu');
+      records.push({button, parent, sub, hover: false});
+    });
+    function clearTimer(r) { clearTimeout(timers.get(r)); timers.delete(r); }
+    function visible(el, yes) { el.hidden = !yes; el.setAttribute('aria-hidden', String(!yes)); if ('inert' in el) el.inert = !yes; }
+    function place(r) {
+      if (!mq.matches || r.parent.parentElement !== links || !r.sub.classList.contains('open')) return;
+      const rect = r.parent.getBoundingClientRect(), width = r.sub.getBoundingClientRect().width;
+      const vw = D.documentElement.clientWidth, vh = W.innerHeight;
+      const below = Math.max(0, vh - rect.bottom - 8), above = Math.max(0, rect.top - 8);
+      const natural = r.sub.scrollHeight + 2, up = below < Math.min(natural, 180) && above > below;
+      const max = Math.max(0, up ? above : below);
+      r.sub.style.setProperty('--zzx-drop-height', max + 'px');
+      const height = r.sub.getBoundingClientRect().height;
+      r.sub.style.setProperty('--zzx-drop-top', Math.max(8, up ? rect.top - height + 1 : rect.bottom - 1) + 'px');
+      r.sub.style.setProperty('--zzx-drop-left', Math.max(8, Math.min(rect.left, vw - width - 8)) + 'px');
     }
-
-    for (const candidate of PATHS) {
-      const p =
-        normalizeProbePrefix(candidate);
-
-      const testURL =
-        joinPrefix(
-          p,
-          PARTIALS_DIR,
-          "header/header.html"
-        );
-
-      if (await probe(testURL)) {
-        sessionSet(
-          PREFIX_KEY,
-          p
-        );
-
-        return p;
+    function setSub(r, open, mode = '') {
+      clearTimer(r);
+      if (open) records.filter(other => other !== r && other.parent.parentElement === r.parent.parentElement).forEach(other => setSub(other, false));
+      else records.filter(other => other !== r && r.sub.contains(other.parent) && other.sub.classList.contains('open')).forEach(other => setSub(other, false));
+      r.hover = open && mode === 'hover';
+      r.sub.classList.toggle('open', open); r.button.classList.toggle('open', open);
+      r.button.setAttribute('aria-expanded', String(open)); visible(r.sub, open);
+      if (open) place(r);
+    }
+    function positionDrawer() { if (!mq.matches && drawer) nav.style.setProperty('--zzx-nav-top', Math.max(0, Math.min(W.innerHeight - 60, toggle.getBoundingClientRect().bottom + 6)) + 'px'); }
+    function setDrawer(open, focus = false) {
+      drawer = !mq.matches && open;
+      links.classList.toggle('open', drawer);
+      toggle.setAttribute('aria-expanded', String(drawer));
+      visible(links, mq.matches || drawer);
+      if (!drawer) records.forEach(r => setSub(r,false));
+      if (drawer) positionDrawer();
+      syncLock();
+      if (focus && !mq.matches && toggle.isConnected) toggle.focus();
+    }
+    function reposition() { if (raf) return; raf = W.requestAnimationFrame(() => { raf = 0; positionDrawer(); records.forEach(place); }); }
+    function reset() { const focused = D.activeElement; const restore = !mq.matches && links.contains(focused); const sub = records.find(r => r.sub.contains(focused)); setDrawer(false, restore); if (mq.matches && sub) sub.button.focus(); else if (mq.matches && focused === toggle) links.querySelector('a[href]')?.focus(); }
+    on(toggle,'click', e => { e.preventDefault(); setDrawer(!drawer); });
+    records.forEach(r => {
+      on(r.button,'click', e => { e.preventDefault(); const open = r.sub.classList.contains('open'); setSub(r, !open || r.hover, 'click'); });
+      on(r.button,'keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setSub(r,true); const items = [...r.sub.querySelectorAll('a[href],button:not([disabled])')].filter(el => !el.closest('[hidden]')); items[e.key === 'ArrowUp' ? items.length - 1 : 0]?.focus(); } });
+      on(r.parent,'pointerenter', e => { if (mq.matches && e.pointerType === 'mouse' && r.parent.parentElement === links) { clearTimer(r); if (!r.sub.classList.contains('open')) setSub(r,true,'hover'); } });
+      on(r.parent,'pointerleave', e => { if (mq.matches && e.pointerType === 'mouse' && r.hover) { clearTimer(r); timers.set(r, setTimeout(() => { if (!r.parent.contains(D.activeElement)) setSub(r,false); }, 180)); } });
+    });
+    on(nav,'keydown', e => {
+      if (e.key !== 'Escape') return;
+      const open = records.filter(r => r.sub.classList.contains('open'));
+      const relevant = open.reverse().find(r => r.parent.contains(e.target)) || open[0];
+      if (relevant) { e.preventDefault(); setSub(relevant,false); relevant.button.focus(); }
+      else if (drawer) { e.preventDefault(); setDrawer(false,true); }
+    });
+    on(D,'pointerdown', e => { if (!nav.contains(e.target)) setDrawer(false); });
+    on(nav,'focusout', e => { if (e.relatedTarget && !nav.contains(e.relatedTarget)) setDrawer(false); });
+    on(links,'click', e => { const a = e.target.closest('a[href]'); if (a && links.contains(a) && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) setDrawer(false); });
+    on(mq,'change',reset); on(W,'resize',reposition,{passive:true}); on(W,'scroll',reposition,{passive:true});
+    if (W.visualViewport) on(W.visualViewport,'resize',reposition,{passive:true});
+    on(W,'pageshow', () => { reset(); markActive(links); });
+    on(W,'popstate', () => markActive(links));
+    nav.setAttribute('data-zzx-nav-ready','');
+    toggle.hidden = false; toggle.__bound_click = true; records.forEach(r => { r.button.__bound_click = true; });
+    setDrawer(false); markActive(links);
+    return {nav, links, toggle, destroy() { ac.abort(); timers.forEach(clearTimeout); if (raf) W.cancelAnimationFrame(raf); nav.removeAttribute('data-zzx-nav-ready'); }};
+  }
+  function initNav(scope = D) {
+    for (const [nav,c] of controllers) if (!nav.isConnected || !nav.contains(c.links) || !nav.contains(c.toggle)) { c.destroy(); controllers.delete(nav); }
+    const navs = [...scope.querySelectorAll('.navbar')]; if (scope.matches?.('.navbar')) navs.unshift(scope);
+    for (const nav of navs) {
+      if (controllers.has(nav)) continue;
+      const toggle = nav.querySelector('#navbar-toggle,.menu-button'), links = nav.querySelector('#navbar-links,.nav-links');
+      if (!toggle || !links) continue;
+      controllers.set(nav, makeNav(nav,toggle,links));
+    }
+    syncLock();
+  }
+  W.ZZXNav = {init: initNav};
+  // Actual site root is resolved from this module, not the current page depth.
+  const basePath = scriptRoot.pathname.replace(/\/$/, '');
+  function siteURL(path, root = scriptRoot) { return new URL(String(path).replace(/^\/+/, ''), root).href; }
+  function rewrite(root, siteRoot) {
+    const prefix = siteRoot.pathname.replace(/\/$/, '');
+    root.querySelectorAll('[href^="/"],[src^="/"]').forEach(el => {
+      for (const attr of ['href','src']) {
+        const value = el.getAttribute(attr);
+        if (!value || !value.startsWith('/') || value.startsWith('//')) continue;
+        if (prefix && (value === prefix || value.startsWith(prefix + '/'))) continue;
+        el.setAttribute(attr, prefix + value);
       }
-    }
-
-    /*
-      Safe fallback.
-
-      Historical code returned "." here, which is precisely the
-      prefix value the HUD loaders reject.
-
-      Empty prefix represents current-directory resolution.
-    */
-    return "";
+    });
   }
-
-
-  async function findPrefix() {
-    return await validateOrRecomputePrefix(
-      sessionGet(PREFIX_KEY)
-    );
-  }
-
-
-  function publishPrefix(probePrefix) {
-    const p =
-      publicPrefix(probePrefix);
-
-    W.ZZX = Object.assign(
-      {},
-      W.ZZX || {},
-      {
-        PREFIX: p
-      }
-    );
-
-    if (D.documentElement) {
-      try {
-        D.documentElement.setAttribute(
-          "data-zzx-prefix",
-          p
-        );
-      } catch (_) {}
-    }
-
-    return p;
-  }
-
-
-  // ===========================================================================
-  // ABSOLUTE URL REWRITE
-  // ===========================================================================
-
-  function absToPrefix(url, probePrefix) {
-    if (!url) return url;
-
-    const p =
-      normalizeProbePrefix(probePrefix);
-
-    /*
-      If discovery genuinely resolved against domain root,
-      preserve ordinary root-absolute URLs.
-    */
-    if (p === "/") {
-      return url;
-    }
-
-    if (!url.startsWith("/")) {
-      return url;
-    }
-
-    /*
-      Current-directory prefix on the root page.
-
-      Leave root-absolute site URLs alone.
-    */
-    if (!p) {
-      return url;
-    }
-
-    return (
-      p.replace(/\/+$/g, "") +
-      url
-    );
-  }
-
-
-  function rewriteAbsoluteURLs(
-    root,
-    probePrefix
-  ) {
-    if (!root) return;
-
-    root
-      .querySelectorAll('[href^="/"]')
-      .forEach(anchor => {
-        const value =
-          anchor.getAttribute("href");
-
-        if (value) {
-          anchor.setAttribute(
-            "href",
-            absToPrefix(
-              value,
-              probePrefix
-            )
-          );
-        }
-      });
-
-    root
-      .querySelectorAll('[src^="/"]')
-      .forEach(element => {
-        const value =
-          element.getAttribute("src");
-
-        if (value) {
-          element.setAttribute(
-            "src",
-            absToPrefix(
-              value,
-              probePrefix
-            )
-          );
-        }
-      });
-  }
-
-
-  // ===========================================================================
-  // HTML
-  // ===========================================================================
-
   async function loadHTML(url) {
-    const response =
-      await fetch(
-        url,
-        {
-          cache: "no-store"
-        }
-      );
-
-    if (!response.ok) {
-      throw new Error(
-        `Failed to fetch ${url}: ${response.status}`
-      );
-    }
-
-    return await response.text();
-  }
-
-
-  // ===========================================================================
-  // HEADER + NAV
-  // ===========================================================================
-
-  function injectNavIntoHeader(
-    headerHTML,
-    navHTML
-  ) {
-    const marker =
-      "<!-- navbar Here -->";
-
-    if (headerHTML.includes(marker)) {
-      return headerHTML.replace(
-        marker,
-        navHTML
-      );
-    }
-
-    const index =
-      headerHTML.lastIndexOf(
-        "</div>"
-      );
-
-    if (index !== -1) {
-      return (
-        headerHTML.slice(
-          0,
-          index
-        ) +
-        "\n" +
-        navHTML +
-        "\n" +
-        headerHTML.slice(index)
-      );
-    }
-
-    return (
-      headerHTML +
-      "\n" +
-      navHTML
-    );
-  }
-
-
-  // ===========================================================================
-  // NAV UX FALLBACK
-  // ===========================================================================
-
-  function initNavUX(
-    scope = D
-  ) {
-    const toggle =
-      scope.querySelector(
-        "#navbar-toggle"
-      );
-
-    const links =
-      scope.querySelector(
-        "#navbar-links"
-      );
-
-    const body =
-      D.body;
-
-    if (
-      toggle &&
-      links &&
-      !toggle.__bound_click
-    ) {
-      toggle.__bound_click =
-        true;
-
-      toggle.addEventListener(
-        "click",
-        () => {
-          const isOpen =
-            links.classList.toggle(
-              "open"
-            );
-
-          toggle.setAttribute(
-            "aria-expanded",
-            isOpen
-              ? "true"
-              : "false"
-          );
-
-          links.setAttribute(
-            "aria-hidden",
-            isOpen
-              ? "false"
-              : "true"
-          );
-
-          if (body) {
-            body.classList.toggle(
-              "no-scroll",
-              isOpen
-            );
-          }
-        }
-      );
-    }
-
-    scope
-      .querySelectorAll(
-        ".submenu-toggle"
-      )
-      .forEach(button => {
-        if (
-          button.__bound_click
-        ) {
-          return;
-        }
-
-        button.__bound_click =
-          true;
-
-        button.addEventListener(
-          "click",
-          () => {
-            const list =
-              button.nextElementSibling;
-
-            if (
-              list &&
-              list.classList.contains(
-                "submenu"
-              )
-            ) {
-              list.classList.toggle(
-                "open"
-              );
-
-              button.classList.toggle(
-                "open"
-              );
-            }
-          }
-        );
-      });
-  }
-
-
-  async function waitForSitewideInit(
-    timeoutMs = 1200,
-    intervalMs = 60
-  ) {
-    return new Promise(resolve => {
-      const started =
-        performance.now();
-
-      (function poll() {
-        if (
-          W.ZZXSite &&
-          typeof W.ZZXSite.initNav ===
-            "function"
-        ) {
-          resolve(true);
-          return;
-        }
-
-        if (
-          performance.now() -
-            started >=
-          timeoutMs
-        ) {
-          resolve(false);
-          return;
-        }
-
-        W.setTimeout(
-          poll,
-          intervalMs
-        );
-      })();
-    });
-  }
-
-
-  // ===========================================================================
-  // SCRIPT LOADER
-  // ===========================================================================
-
-  function scriptPath(src) {
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(),8000);
     try {
-      return new URL(
-        src,
-        location.href
-      ).pathname;
-    } catch (_) {
-      return String(src || "");
-    }
+      const response = await fetch(url,{cache:'no-cache',signal:ac.signal});
+      if (!response.ok) throw Error('HTTP ' + response.status + ': ' + url);
+      const html = await response.text();
+      if (/^\s*(?:<!doctype\s+html|<html[\s>])/i.test(html)) throw Error('Expected fragment: ' + url);
+      return html;
+    } finally { clearTimeout(timer); }
   }
-
-
-  function findExistingScript(
-    src,
-    dataAttr
-  ) {
-    if (dataAttr) {
-      const marked =
-        D.querySelector(
-          `script[${dataAttr}="1"]`
-        );
-
-      if (marked) {
-        return marked;
-      }
-    }
-
-    const wantedPath =
-      scriptPath(src);
-
-    for (
-      const script
-      of Array.from(D.scripts)
-    ) {
-      try {
-        if (
-          scriptPath(script.src) ===
-          wantedPath
-        ) {
-          return script;
-        }
-      } catch (_) {}
-    }
-
-    return null;
+  function fragment(html, root) { const t = D.createElement('template'); t.innerHTML = html; rewrite(t.content,root); return t.content; }
+  function host(id, first = false) { let el = D.getElementById(id); if (!el) { el = D.createElement('div'); el.id = id; D.body[first ? 'prepend' : 'append'](el); } return el; }
+  function compose(header, nav, root) {
+    if (header.includes('<!-- navbar Here -->')) return fragment(header.replace('<!-- navbar Here -->', () => nav),root);
+    const f = fragment(header,root), existing = f.querySelector('.navbar');
+    if (existing) { if (!existing.querySelector('.nav-links,#navbar-links')) { const n = fragment(nav,root); const inner = n.querySelector('.navbar'); existing.replaceWith(inner || n); } return f; }
+    const dest = f.querySelector('.header .container,header .container') || f.querySelector('header,.header') || f;
+    dest.append(fragment(nav,root)); return f;
   }
-
-
-  function loadScriptOnce(
-    src,
-    dataAttr
-  ) {
-    return new Promise(resolve => {
-      const abs =
-        new URL(
-          src,
-          location.href
-        ).href;
-
-      let existing =
-        findExistingScript(
-          abs,
-          dataAttr
-        );
-
-      /*
-        A failed script must not permanently poison dedupe.
-      */
-      if (
-        existing &&
-        existing.dataset.zzxFailed ===
-          "1"
-      ) {
-        try {
-          existing.remove();
-        } catch (_) {}
-
-        existing = null;
-      }
-
-      if (existing) {
-        if (
-          existing.dataset.zzxLoaded ===
-            "1"
-        ) {
-          resolve({
-            ok: true,
-            deduped: true
-          });
-
-          return;
-        }
-
-        let settled = false;
-
-        const finish = result => {
-          if (settled) return;
-          settled = true;
-          resolve(result);
-        };
-
-        existing.addEventListener(
-          "load",
-          () => {
-            existing.dataset.zzxLoaded =
-              "1";
-
-            existing.dataset.zzxFailed =
-              "0";
-
-            finish({
-              ok: true,
-              deduped: true
-            });
-          },
-          {
-            once: true
-          }
-        );
-
-        existing.addEventListener(
-          "error",
-          () => {
-            existing.dataset.zzxFailed =
-              "1";
-
-            finish({
-              ok: false,
-              deduped: true
-            });
-          },
-          {
-            once: true
-          }
-        );
-
-        /*
-          Existing static scripts may already have executed
-          before this controller attached.
-        */
-        W.setTimeout(
-          () => {
-            if (
-              existing.dataset.zzxFailed !==
-              "1"
-            ) {
-              existing.dataset.zzxLoaded =
-                "1";
-
-              finish({
-                ok: true,
-                deduped: true
-              });
-            }
-          },
-          1000
-        );
-
-        return;
-      }
-
-      const script =
-        D.createElement("script");
-
-      script.src = abs;
-      script.defer = true;
-
-      if (dataAttr) {
-        script.setAttribute(
-          dataAttr,
-          "1"
-        );
-      }
-
-      script.addEventListener(
-        "load",
-        () => {
-          script.dataset.zzxLoaded =
-            "1";
-
-          script.dataset.zzxFailed =
-            "0";
-
-          resolve({
-            ok: true
-          });
-        },
-        {
-          once: true
-        }
-      );
-
-      script.addEventListener(
-        "error",
-        () => {
-          script.dataset.zzxFailed =
-            "1";
-
-          resolve({
-            ok: false
-          });
-        },
-        {
-          once: true
-        }
-      );
-
-      (
-        D.head ||
-        D.documentElement
-      ).appendChild(script);
+  const scriptJobs = new Map();
+  function loadScriptOnce(src, attr) {
+    const url = new URL(src,location.href).href;
+    if (scriptJobs.has(url)) return scriptJobs.get(url);
+    const job = new Promise(resolve => {
+      let el = [...D.scripts].find(s => s.src === url || (attr && s.getAttribute(attr) === '1'));
+      if (el?.dataset.zzxFailed === '1') { el.remove(); el = null; }
+      if (el?.dataset.zzxLoaded === '1') { resolve({ok:true,deduped:true}); return; }
+      const existing = !!el;
+      if (!el) { el = D.createElement('script'); el.src = url; el.async = false; if (attr) el.setAttribute(attr,'1'); }
+      let settled = false, timer;
+      const finish = (ok, reason) => { if (settled) return; settled = true; clearTimeout(timer); el.removeEventListener('load',loaded); el.removeEventListener('error',failed); if (ok) el.dataset.zzxLoaded = '1'; else if (!existing || reason === 'error') el.dataset.zzxFailed = '1'; resolve({ok,deduped:existing,reason}); };
+      const loaded = () => finish(true,'loaded'), failed = () => finish(false,'error');
+      el.addEventListener('load',loaded,{once:true}); el.addEventListener('error',failed,{once:true});
+      timer = setTimeout(() => finish(false,existing ? 'existing_unconfirmed' : 'timeout'), existing ? 1500 : 8000);
+      if (!existing) D.head.append(el);
     });
+    scriptJobs.set(url,job); job.then(r => { if (!r.ok) scriptJobs.delete(url); }); return job;
   }
-
-
-  // ===========================================================================
-  // RUNTIME
-  // ===========================================================================
-
-  async function loadRuntime(
-    probePrefix
-  ) {
-    const candidates = [
-      joinPrefix(
-        probePrefix,
-        PARTIALS_DIR,
-        "runtime/runtime.html"
-      ),
-
-      joinPrefix(
-        probePrefix,
-        PARTIALS_DIR,
-        "runtime.html"
-      ),
-
-      joinPrefix(
-        probePrefix,
-        "runtime.html"
-      )
-    ];
-
-    let runtimeHost =
-      D.getElementById(
-        "zzx-runtime"
-      );
-
-    if (!runtimeHost) {
-      runtimeHost =
-        D.createElement("div");
-
-      runtimeHost.id =
-        "zzx-runtime";
-
-      (
-        D.body ||
-        D.documentElement
-      ).appendChild(runtimeHost);
+  async function loadRuntime(root) {
+    const el = host('zzx-runtime');
+    if (el.dataset.runtimeSource && el.childNodes.length) return {ok:true,url:el.dataset.runtimeSource,deduped:true};
+    if (el.childNodes.length && el.querySelector('[data-hud-root],.btc-rail')) return {ok:true,deduped:true};
+    for (const path of ['__partials/runtime/runtime.html','__partials/runtime.html','runtime.html']) {
+      const url = siteURL(path,root);
+      try { el.replaceChildren(fragment(await loadHTML(url),root)); el.dataset.runtimeSource = url; return {ok:true,url}; } catch (_) {}
     }
-
-    for (const url of candidates) {
-      try {
-        const html =
-          await loadHTML(url);
-
-        const wrap =
-          D.createElement("div");
-
-        wrap.innerHTML =
-          html;
-
-        rewriteAbsoluteURLs(
-          wrap,
-          probePrefix
-        );
-
-        runtimeHost.replaceChildren(
-          ...wrap.childNodes
-        );
-
-        runtimeHost.setAttribute(
-          "data-runtime-source",
-          url
-        );
-
-        return {
-          ok: true,
-          url
-        };
-
-      } catch (_) {}
-    }
-
-    return {
-      ok: false,
-      reason: "fetch_failed"
-    };
+    return {ok:false,reason:'fetch_failed'};
   }
-
-
-  // ===========================================================================
-  // CANONICAL HUD DETECTION
-  // ===========================================================================
-
+  function claimed(el) { return !!el?.querySelector('[data-hud-root],.btc-rail'); }
   function canonicalHUDPresent() {
-    const tickerContainer =
-      D.getElementById(
-        "ticker-container"
-      );
-
-    if (
-      tickerContainer &&
-      (
-        tickerContainer.querySelector(
-          "[data-hud-root]"
-        ) ||
-        tickerContainer.querySelector(
-          ".btc-rail"
-        )
-      )
-    ) {
-      return true;
-    }
-
-    return Boolean(
-      W.__ZZX_TICKER_LOADER_BOOTED ||
-      W.ZZXWidgetsCore ||
-      D.querySelector(
-        'script[data-zzx-ticker-loader="1"]'
-      ) ||
-      D.querySelector(
-        'script[src*="/static/js/modules/ticker-loader.js"]'
-      )
-    );
+    if (W.__ZZX_TICKER_LOADER_BOOTED || W.ZZXWidgetsCore || W.ZZXSite?.tickerRequested) return true;
+    if (W.ZZXSite?.tickerLoadResult === false) return false;
+    return !!D.querySelector('script[data-zzx-ticker-loader="1"],script[src*="/static/js/modules/ticker-loader.js"]');
   }
-
-
-  async function waitForCanonicalHUD(
-    timeoutMs = 1800
-  ) {
-    const started =
-      performance.now();
-
-    return await new Promise(resolve => {
-      (function poll() {
-        const container =
-          D.getElementById(
-            "ticker-container"
-          );
-
-        if (
-          container &&
-          (
-            container.querySelector(
-              "[data-hud-root]"
-            ) ||
-            container.querySelector(
-              ".btc-rail"
-            )
-          )
-        ) {
-          resolve(true);
-          return;
-        }
-
-        if (
-          performance.now() -
-            started >=
-          timeoutMs
-        ) {
-          resolve(false);
-          return;
-        }
-
-        W.setTimeout(
-          poll,
-          60
-        );
-      })();
-    });
-  }
-
-
-  // ===========================================================================
-  // LEGACY TICKER FALLBACK
-  // ===========================================================================
-
-  async function maybeLoadTickerFallback(
-    probePrefix
-  ) {
-    const tc =
-      D.getElementById(
-        "ticker-container"
-      );
-
-    if (!tc) {
-      return {
-        ok: false,
-        skipped: true,
-        reason: "no_mount"
-      };
+  async function maybeLoadTickerFallback(root) {
+    const el = D.getElementById('ticker-container');
+    if (!el) return {ok:false,skipped:true,reason:'no_mount'};
+    // Allow an explicitly failed canonical load to fall back, never preempt a pending one.
+    if (W.ZZXSite?.tickerRequested && W.ZZXSite.tickerLoadResult === undefined && !claimed(el)) {
+      const until = performance.now() + 1800;
+      while (W.ZZXSite.tickerLoadResult === undefined && !claimed(el) && performance.now() < until) await new Promise(resolve => setTimeout(resolve,60));
     }
-
-    /*
-      Canonical HUD already owns the mount.
-    */
-    if (
-      tc.querySelector(
-        "[data-hud-root]"
-      ) ||
-      tc.querySelector(
-        ".btc-rail"
-      )
-    ) {
-      return {
-        ok: true,
-        skipped: true,
-        reason: "canonical_hud"
-      };
-    }
-
-    /*
-      If canonical infrastructure exists or is expected,
-      give it time to claim the container.
-    */
-    if (canonicalHUDPresent()) {
-      const claimed =
-        await waitForCanonicalHUD();
-
-      if (claimed) {
-        return {
-          ok: true,
-          skipped: true,
-          reason: "canonical_hud"
-        };
-      }
-    }
-
-    /*
-      Another legacy ticker loader may already own this.
-    */
-    if (
-      W.__ZZX_TICKER_LOADED ||
-      tc.dataset.tickerLoaded === "1" ||
-      D.querySelector(
-        'script[data-zzx-ticker="1"]'
-      )
-    ) {
-      return {
-        ok: true,
-        skipped: true,
-        reason: "legacy_deduped"
-      };
-    }
-
+    if (claimed(el) || canonicalHUDPresent()) return {ok:true,skipped:true,reason:'canonical_hud'};
+    if (W.__ZZX_TICKER_LOADED || el.dataset.tickerLoaded === '1' || D.querySelector('script[data-zzx-ticker="1"]')) return {ok:true,skipped:true,reason:'legacy_deduped'};
     try {
-      const tickerHTML =
-        joinPrefix(
-          probePrefix,
-          "bitcoin/ticker/ticker.html"
-        );
-
-      const tickerJS =
-        joinPrefix(
-          probePrefix,
-          "bitcoin/ticker/ticker.js"
-        );
-
-      const html =
-        await loadHTML(
-          tickerHTML
-        );
-
-      /*
-        Canonical HUD may have claimed the mount while
-        ticker.html was being fetched.
-      */
-      if (
-        tc.querySelector(
-          "[data-hud-root]"
-        ) ||
-        tc.querySelector(
-          ".btc-rail"
-        )
-      ) {
-        return {
-          ok: true,
-          skipped: true,
-          reason: "canonical_claimed_during_fetch"
-        };
-      }
-
-      tc.innerHTML =
-        html;
-
-      const result =
-        await loadScriptOnce(
-          tickerJS,
-          "data-zzx-ticker"
-        );
-
-      if (!result.ok) {
-        throw new Error(
-          "ticker.js failed"
-        );
-      }
-
-      W.__ZZX_TICKER_LOADED =
-        true;
-
-      tc.dataset.tickerLoaded =
-        "1";
-
-      return {
-        ok: true,
-        fallback: true
-      };
-
-    } catch (error) {
-      console.warn(
-        "[partials-loader] legacy ticker fallback failed:",
-        error
-      );
-
-      return {
-        ok: false,
-        reason: "fetch_failed"
-      };
-    }
+      const html = await loadHTML(siteURL('bitcoin/ticker/ticker.html',root));
+      if (claimed(el) || canonicalHUDPresent()) return {ok:true,skipped:true,reason:'canonical_claimed_during_fetch'};
+      if (el.children.length) return {ok:true,skipped:true,reason:'existing_mount'};
+      el.append(fragment(html,root));
+      const r = await loadScriptOnce(siteURL('bitcoin/ticker/ticker.js',root),'data-zzx-ticker');
+      if (!r.ok) return r;
+      W.__ZZX_TICKER_LOADED = true; el.dataset.tickerLoaded = '1'; return {ok:true,fallback:true};
+    } catch (e) { console.warn('[ZZX legacy ticker]',e); return {ok:false,reason:'fetch_failed'}; }
   }
-
-
-  // ===========================================================================
-  // EVENTS
-  // ===========================================================================
-
-  function dispatch(
-    name,
-    detail
-  ) {
-    try {
-      W.dispatchEvent(
-        new CustomEvent(
-          name,
-          {
-            detail
-          }
-        )
-      );
-    } catch (_) {}
+  function dispatch(name,detail) { W.dispatchEvent(new CustomEvent(name,{detail})); }
+  let job = null, completed = false;
+  async function run() {
+    const root = scriptRoot, prefix = basePath, probePrefix = prefix || '/';
+    W.ZZX = W.ZZX || {}; W.ZZX.PREFIX = prefix;
+    W.ZZX_BASE = root.href; D.documentElement.setAttribute('data-zzx-prefix',prefix);
+    try { W.sessionStorage.setItem('zzx.partials.prefix',probePrefix); } catch (_) {}
+    const header = host('zzx-header',true), footer = host('zzx-footer');
+    const [h,n,f] = await Promise.allSettled(['__partials/header/header.html','__partials/nav/nav.html','__partials/footer/footer.html'].map(path => loadHTML(siteURL(path,root))));
+    const frame = {header:false,nav:false,footer:false};
+    if (h.status === 'fulfilled' && n.status === 'fulfilled') { header.replaceChildren(compose(h.value,n.value,root)); frame.header = true; frame.nav = true; }
+    else if (h.status === 'fulfilled') { if (!header.querySelector('.navbar')) header.replaceChildren(fragment(h.value,root)); frame.header = true; frame.nav = !!header.querySelector('.navbar .nav-links'); }
+    else if (n.status === 'fulfilled' && !header.querySelector('.navbar')) { header.append(fragment(n.value,root)); frame.nav = true; }
+    if (f.status === 'fulfilled') { footer.replaceChildren(fragment(f.value,root)); frame.footer = true; }
+    initNav(header); W.ZZXSite?.autoInit?.();
+    const credits = await loadScriptOnce(siteURL('__partials/credits/credits.js',root),'data-zzx-credits');
+    const detail = {prefix,probePrefix,credits,frame};
+    W.__zzx_frame_ready = true; P.frameDetail = detail;
+    dispatch('zzx:frame:ready',detail); dispatch('zzx:frame-ready',detail);
+    const runtime = await loadRuntime(root);
+    const partial = {...detail,runtime}; P.partialDetail = partial; W.__zzx_partials_ready = true;
+    dispatch('zzx:partials:ready',partial); dispatch('zzx:partials-ready',partial);
+    const ticker = await maybeLoadTickerFallback(root);
+    P.lastResults = {...partial,ticker}; P.prefix = prefix; P.probePrefix = probePrefix;
+    completed = frame.header && frame.nav && frame.footer && runtime.ok;
+    return P.lastResults;
   }
-
-
-  function emitFrameReady(
-    detail
-  ) {
-    dispatch(
-      "zzx:frame:ready",
-      detail
-    );
-
-    // Historical compatibility alias.
-    dispatch(
-      "zzx:frame-ready",
-      detail
-    );
+  function boot(options = {}) {
+    if (job) return job;
+    if (completed && !options.force) return Promise.resolve(P.lastResults);
+    job = run().catch(error => { console.warn('[ZZX partials]',error); return {ok:false,error}; }).finally(() => { job = null; });
+    return job;
   }
-
-
-  function emitPartialsReady(
-    detail
-  ) {
-    W.__zzx_partials_ready =
-      true;
-
-    dispatch(
-      "zzx:partials:ready",
-      detail
-    );
-
-    /*
-      Several existing HUD files deliberately listen for
-      this historical spelling as well.
-    */
-    dispatch(
-      "zzx:partials-ready",
-      detail
-    );
-  }
-
-
-  // ===========================================================================
-  // HOSTS
-  // ===========================================================================
-
-  function ensureHost(
-    id,
-    placement
-  ) {
-    let host =
-      D.getElementById(id);
-
-    if (host) {
-      return host;
-    }
-
-    host =
-      D.createElement("div");
-
-    host.id =
-      id;
-
-    if (placement === "prepend") {
-      (
-        D.body ||
-        D.documentElement
-      ).prepend(host);
-    } else {
-      (
-        D.body ||
-        D.documentElement
-      ).appendChild(host);
-    }
-
-    return host;
-  }
-
-
-  // ===========================================================================
-  // BOOT
-  // ===========================================================================
-
-  let booting = false;
-
-  async function boot() {
-    if (booting) {
-      return;
-    }
-
-    booting = true;
-
-    try {
-      const probePrefix =
-        await findPrefix();
-
-      const prefix =
-        publishPrefix(
-          probePrefix
-        );
-
-
-      // -----------------------------------------------------------------------
-      // Hosts
-      // -----------------------------------------------------------------------
-
-      const headerHost =
-        ensureHost(
-          "zzx-header",
-          "prepend"
-        );
-
-      const footerHost =
-        ensureHost(
-          "zzx-footer",
-          "append"
-        );
-
-
-      // -----------------------------------------------------------------------
-      // 1) HEADER + NAV + FOOTER
-      // -----------------------------------------------------------------------
-
-      const [
-        headerHTML,
-        navHTML,
-        footerHTML
-      ] = await Promise.all([
-        loadHTML(
-          joinPrefix(
-            probePrefix,
-            PARTIALS_DIR,
-            "header/header.html"
-          )
-        ),
-
-        loadHTML(
-          joinPrefix(
-            probePrefix,
-            PARTIALS_DIR,
-            "nav/nav.html"
-          )
-        ),
-
-        loadHTML(
-          joinPrefix(
-            probePrefix,
-            PARTIALS_DIR,
-            "footer/footer.html"
-          )
-        )
-      ]);
-
-
-      // -----------------------------------------------------------------------
-      // Header + nav composition
-      // -----------------------------------------------------------------------
-
-      const composedHeader =
-        injectNavIntoHeader(
-          headerHTML,
-          navHTML
-        );
-
-      const headerWrap =
-        D.createElement("div");
-
-      headerWrap.innerHTML =
-        composedHeader;
-
-      rewriteAbsoluteURLs(
-        headerWrap,
-        probePrefix
-      );
-
-      headerHost.replaceChildren(
-        ...headerWrap.childNodes
-      );
-
-
-      // -----------------------------------------------------------------------
-      // Footer
-      // -----------------------------------------------------------------------
-
-      const footerWrap =
-        D.createElement("div");
-
-      footerWrap.innerHTML =
-        footerHTML;
-
-      rewriteAbsoluteURLs(
-        footerWrap,
-        probePrefix
-      );
-
-      footerHost.replaceChildren(
-        ...footerWrap.childNodes
-      );
-
-
-      // -----------------------------------------------------------------------
-      // 2) CREDITS CONTROLLER
-      // -----------------------------------------------------------------------
-
-      const creditsSrc =
-        joinPrefix(
-          probePrefix,
-          PARTIALS_DIR,
-          "credits/credits.js"
-        );
-
-      const creditsLoad =
-        await loadScriptOnce(
-          creditsSrc,
-          "data-zzx-credits"
-        );
-
-
-      // -----------------------------------------------------------------------
-      // NAV UX
-      // -----------------------------------------------------------------------
-
-      const hasSitewide =
-        await waitForSitewideInit();
-
-      if (hasSitewide) {
-        try {
-          W.ZZXSite.initNav(
-            headerHost
-          );
-
-          if (
-            typeof W.ZZXSite.autoInit ===
-              "function"
-          ) {
-            W.ZZXSite.autoInit();
-          }
-        } catch (_) {
-          initNavUX(
-            headerHost
-          );
-        }
-
-      } else {
-        initNavUX(
-          headerHost
-        );
-      }
-
-
-      // -----------------------------------------------------------------------
-      // FRAME READY
-      // -----------------------------------------------------------------------
-
-      const frameDetail = {
-        prefix,
-        probePrefix,
-        credits: creditsLoad
-      };
-
-      emitFrameReady(
-        frameDetail
-      );
-
-
-      // -----------------------------------------------------------------------
-      // 3) RUNTIME LAST
-      // -----------------------------------------------------------------------
-
-      const runtime =
-        await loadRuntime(
-          probePrefix
-        );
-
-
-      // -----------------------------------------------------------------------
-      // PARTIALS READY
-      // -----------------------------------------------------------------------
-
-      const partialDetail = {
-        prefix,
-        probePrefix,
-        runtime
-      };
-
-      emitPartialsReady(
-        partialDetail
-      );
-
-
-      // -----------------------------------------------------------------------
-      // 4) LEGACY TICKER FALLBACK
-      //
-      // Canonical ticker-loader has now received partials-ready.
-      // Only use old /bitcoin/ticker/ if canonical mounting fails.
-      // -----------------------------------------------------------------------
-
-      const ticker =
-        await maybeLoadTickerFallback(
-          probePrefix
-        );
-
-
-      // -----------------------------------------------------------------------
-      // DEBUG / STATUS SURFACE
-      // -----------------------------------------------------------------------
-
-      W.ZZXPartials =
-        W.ZZXPartials || {};
-
-      W.ZZXPartials.lastResults = {
-        prefix,
-        probePrefix,
-        credits: creditsLoad,
-        runtime,
-        ticker
-      };
-
-      W.ZZXPartials.prefix =
-        prefix;
-
-      W.ZZXPartials.probePrefix =
-        probePrefix;
-
-      W.ZZXPartials.boot =
-        boot;
-
-    } catch (error) {
-      console.warn(
-        "[partials-loader] boot failed:",
-        error
-      );
-
-    } finally {
-      booting = false;
-    }
-  }
-
-
-  // ===========================================================================
-  // PUBLIC SURFACE
-  // ===========================================================================
-
-  W.ZZXPartials =
-    W.ZZXPartials || {};
-
-  W.ZZXPartials.boot =
-    boot;
-
-
-  // ===========================================================================
-  // START
-  // ===========================================================================
-
-  if (
-    D.readyState === "loading"
-  ) {
-    D.addEventListener(
-      "DOMContentLoaded",
-      () => {
-        boot();
-      },
-      {
-        once: true
-      }
-    );
-  } else {
-    boot();
-  }
-
+  P.boot = boot;
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', () => boot(),{once:true}); else boot();
 })();
