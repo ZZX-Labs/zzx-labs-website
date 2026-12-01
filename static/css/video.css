@@ -1,251 +1,368 @@
-/* static/css/video.css
-   Video players, streams, and embeds (media layer)
-   - Token-driven
-   - Works standalone or alongside media.css
-*/
+/* static/css/video.css — ZZX-Labs video presentation (media layer).
+ * Native playback remains available; custom controls are presentation hooks
+ * for the existing player controller. No external assets or runtime imports.
+ */
 
-/* ========== NATIVE VIDEO BASELINE ========== */
-video {
+:where(video, .video-player, .video-poster, .video-stage, .video-controls,
+       .video-grid, .video-playlist, .video-caption, .video-credit) {
+  --zzx-video-surface: var(--surface, #262626);
+  --zzx-video-raised: var(--surface-2, #3e3e3e);
+  --zzx-video-deep: var(--surface-3, #111);
+  --zzx-video-line: var(--line-soft, #3a3a3a);
+  --zzx-video-text: var(--text, #d1d1d1);
+  --zzx-video-muted: var(--text-mute, #9a9a9a);
+  --zzx-video-amber: var(--brand-amber, var(--accent, #e6a42b));
+  --zzx-video-green: var(--brand-green, var(--accent-2, #c0d674));
+  --zzx-video-on-amber: var(--zzx-theme-on-secondary, #000);
+  --zzx-video-on-green: var(--zzx-theme-on-primary, #000);
+  --zzx-video-focus: var(--focus, var(--zzx-video-amber));
+  --zzx-video-font: var(--font-body, IBMPlexMono, "IBM Plex Mono", monospace);
+}
+
+/* Native and embedded media retain their intrinsic proportions. */
+:where(video) {
+  box-sizing: border-box;
   display: block;
   inline-size: 100%;
+  max-inline-size: 100%;
   block-size: auto;
-  background: var(--surface-3, #111);
-  border: 1px solid var(--line-soft, #3a3a3a);
-  border-radius: 12px;
-  outline: none;
+  object-fit: contain;
+  background: var(--zzx-video-deep);
+  border: 1px solid var(--zzx-video-line);
+  border-radius: var(--zzx-video-radius, var(--zzx-theme-radius, 12px));
 }
-video:focus-visible {
-  outline: 2px solid var(--accent, #e6a42b);
+:where(video, .video-btn, .video-play-btn, .video-range, .video-rail,
+       .video-volume-rail, .video-playlist, .video-list):focus-visible {
+  outline: 2px solid var(--zzx-video-focus, var(--focus, #e6a42b));
   outline-offset: 2px;
 }
-
-/* Poster-only shell (if you need an image placeholder) */
-.video-poster {
+.video-player, .video-poster, .video-stage {
   position: relative;
+  box-sizing: border-box;
   inline-size: 100%;
-  aspect-ratio: 16 / 9;
-  background: var(--surface-3, #111) center / cover no-repeat;
-  border: 1px solid var(--line-soft, #3a3a3a);
-  border-radius: 12px;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+.video-poster, .video-stage {
+  aspect-ratio: var(--zzx-video-aspect, 16 / 9);
+  isolation: isolate;
   overflow: hidden;
 }
-
-/* ========== PLAYER SHELL (custom skin optional) ========== */
+.video-poster {
+  background: var(--zzx-video-deep) center / cover no-repeat;
+  border: 1px solid var(--zzx-video-line);
+  border-radius: var(--zzx-video-radius, var(--zzx-theme-radius, 12px));
+}
 .video-player {
-  position: relative;
-  inline-size: 100%;
-  background: var(--surface, #262626);
-  border: 1px solid var(--line-soft, #3a3a3a);
-  border-radius: 12px;
-  overflow: clip;
-  box-shadow: 0 6px 16px var(--elev-1, rgba(0,0,0,0.2));
+  background: var(--zzx-video-surface);
+  color: var(--zzx-video-text);
+  border: 1px solid var(--zzx-video-line);
+  border-radius: var(--zzx-video-radius, var(--zzx-theme-radius, 12px));
+  box-shadow: 0 6px 16px var(--elev-1, rgba(0,0,0,.2));
+  /* Clip the stage, not player-owned menus or focus outlines. */
+  container: zzx-video-player / inline-size;
 }
-
-.video-stage {
-  position: relative;
-  inline-size: 100%;
-  aspect-ratio: 16 / 9;  /* override via .video-4x3 etc. */
-  background: #000;
+.video-stage { background: #000; }
+.video-player > .video-stage:first-child {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
 }
-.video-stage > video,
-.video-stage > iframe {
-  position: absolute; inset: 0;
-  inline-size: 100%; block-size: 100%;
-  object-fit: cover;
+.video-stage > :is(video, iframe), .video-poster > img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: 100%;
   border: 0;
   border-radius: inherit;
 }
+.video-stage > video { object-fit: var(--zzx-video-fit, contain); }
+.video-poster > img { object-fit: cover; }
+.video-stage > :is(video, iframe):focus-visible { outline-offset: -3px; }
+.video-stage > video:is(.object-cover, .img-cover),
+.video-cover .video-stage > video, .video-stage.video-cover > video { object-fit: cover; }
+.video-stage > video:is(.object-contain, .img-contain),
+.video-contain .video-stage > video, .video-stage.video-contain > video { object-fit: contain; }
 
-/* Optional big center Play button (for posters/paused state) */
+/* Overlay never intercepts native controls except for its explicit button. */
 .video-play-overlay {
-  position: absolute; inset: 0;
-  display: grid; place-items: center;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
   z-index: 2;
-  pointer-events: none; /* toggle pointer-events via JS if needed */
+  pointer-events: none;
+}
+.video-play-btn, .video-btn {
+  box-sizing: border-box;
+  appearance: none;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  max-inline-size: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  border: 1px solid var(--zzx-video-line, var(--line-soft, #3a3a3a));
+  cursor: pointer;
+  font: 600 .95rem/1.3 var(--zzx-video-font, var(--font-body, monospace));
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
 }
 .video-play-btn {
   pointer-events: auto;
-  appearance: none;
-  display: inline-grid; place-items: center;
-  inline-size: 72px; block-size: 72px;
+  inline-size: var(--zzx-video-play-size, 72px);
+  block-size: var(--zzx-video-play-size, 72px);
+  padding: .5rem;
   border-radius: 50%;
-  border: 1px solid var(--line-soft, #3a3a3a);
-  background: rgba(0,0,0,0.35);
-  color: var(--accent, #e6a42b);
+  background: rgba(0,0,0,.55);
+  color: var(--zzx-video-overlay-foreground, #e6a42b);
   font-size: 1.6rem;
-  cursor: pointer;
-  transform: scale(1);
-  transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
-.video-play-btn:hover { transform: scale(1.06); background: rgba(0,0,0,0.5); }
-.video-play-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.video-btn {
+  background: transparent;
+  color: var(--zzx-video-text, var(--text, #d1d1d1));
+  padding: .35rem .55rem;
+  border-radius: var(--zzx-video-control-radius, var(--zzx-theme-radius, 8px));
+}
+.video-btn.primary, .video-btn[aria-pressed="true"] {
+  background: var(--zzx-video-amber, var(--brand-amber, #e6a42b));
+  color: var(--zzx-video-on-amber, #000);
+  border-color: var(--zzx-video-amber, var(--brand-amber, #e6a42b));
+}
+@media (hover: hover) and (pointer: fine) {
+  .video-play-btn:not(:disabled, [aria-disabled="true"]):hover { background: rgba(0,0,0,.8); }
+  .video-btn:not(:disabled, [aria-disabled="true"]):hover {
+    background: var(--zzx-video-raised, var(--surface-2, #3e3e3e));
+    color: var(--zzx-video-amber, var(--brand-amber, #e6a42b));
+  }
+  .video-btn.primary:not(:disabled, [aria-disabled="true"]):hover,
+  .video-btn[aria-pressed="true"]:not(:disabled, [aria-disabled="true"]):hover {
+    background: var(--zzx-video-green, var(--brand-green, #c0d674));
+    color: var(--zzx-video-on-green, #000);
+    border-color: var(--zzx-video-green, var(--brand-green, #c0d674));
+  }
+}
+:is(.video-btn, .video-play-btn):not(:disabled, [aria-disabled="true"]):active {
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.25);
+}
+:is(.video-btn, .video-play-btn):is(:disabled, [aria-disabled="true"]) {
+  opacity: .55;
+  cursor: not-allowed;
+}
+/* Respect explicit visibility toggles on controller-owned elements. */
+:is(.video-play-overlay, .video-play-btn, .video-btn, .video-controls, .video-overlay,
+    .video-badge, .video-caption, .video-credit, .video-playlist, .video-stage)[hidden]:not([hidden="until-found"]) { display: none; }
 
-/* ========== CONTROLS BAR (custom) ========== */
+/* Flexible layout also works outside a named player container. Wide players
+ * use the original five areas; narrow players wrap without losing controls. */
 .video-controls {
   position: relative;
+  box-sizing: border-box;
   z-index: 3;
-  display: grid;
-  grid-template-columns: auto 1fr auto auto auto;
-  grid-template-areas: "transport rail time volume extra";
-  gap: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  padding: 0.6rem 0.8rem;
-  background: linear-gradient(180deg, rgba(0,0,0,0.35), rgba(0,0,0,0.15));
-  border-top: 1px solid var(--line-soft, #3a3a3a);
+  gap: var(--zzx-video-gap, var(--zzx-theme-gap, .75rem));
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: var(--zzx-video-controls-padding, .6rem .8rem);
+  background: var(--zzx-video-surface);
+  color: var(--zzx-video-text);
+  border-block-start: 1px solid var(--zzx-video-line);
+  font-family: var(--zzx-video-font);
 }
-
-.video-transport { grid-area: transport; display: inline-flex; gap: 0.5rem; align-items: center; }
-.video-btn {
-  appearance: none;
-  background: transparent;
-  border: 1px solid var(--line-soft, #3a3a3a);
-  color: var(--text, #d1d1d1);
-  padding: 0.35rem 0.55rem;
-  border-radius: 8px;
-  font: 600 0.95rem var(--font-body, 'IBM Plex Mono', monospace);
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+.video-controls > * { min-inline-size: 0; max-inline-size: 100%; }
+.video-transport, .video-volume, .video-extra {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
-.video-btn:hover { background: var(--surface-2, #3e3e3e); color: var(--accent, #e6a42b); }
-.video-btn:active { transform: translateY(1px); }
-.video-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.video-btn.primary {
-  background: var(--accent, #e6a42b); color: #000; border-color: var(--accent, #e6a42b);
+.video-transport { grid-area: transport; }
+.video-volume { grid-area: volume; }
+.video-extra { grid-area: extra; }
+.video-time {
+  grid-area: time;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .25rem .5rem;
+  min-inline-size: 0;
+  font: 500 .85rem/1.4 var(--zzx-video-font, var(--font-body, monospace));
+  font-variant-numeric: tabular-nums;
+  color: var(--zzx-video-muted, var(--text-mute, #9a9a9a));
+  overflow-wrap: anywhere;
 }
-.video-btn.primary:hover { background: var(--accent-2, #c0d674); border-color: var(--accent-2); }
-
-/* Timeline rail (shares look with media.css but namespaced) */
-.video-rail {
-  grid-area: rail;
+.video-rail, .video-volume-rail {
   position: relative;
-  inline-size: 100%;
-  block-size: 8px;
-  background: #0f0f0f;
-  border: 1px solid var(--line-soft, #3a3a3a);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  background: var(--zzx-video-deep, var(--surface-3, #111));
+  border: 1px solid var(--zzx-video-line, var(--line-soft, #3a3a3a));
   border-radius: 999px;
   overflow: hidden;
 }
-.video-rail .video-buffered {
-  position: absolute; inset-block: 0; inset-inline-start: 0;
-  inline-size: 0%; background: linear-gradient(90deg, #2a2a2a, #3a3a3a);
+.video-rail {
+  grid-area: rail;
+  flex: 1 1 100%;
+  inline-size: 100%;
+  block-size: var(--zzx-video-rail-height, 8px);
 }
-.video-rail .video-played {
-  position: absolute; inset-block: 0; inset-inline-start: 0;
-  inline-size: 0%; background: var(--accent, #e6a42b);
-}
-
-/* Time labels */
-.video-time {
-  grid-area: time;
-  min-inline-size: 110px;
-  display: inline-flex; gap: 0.5rem; justify-content: flex-end;
-  font: 500 0.85rem var(--font-body, 'IBM Plex Mono', monospace);
-  color: var(--text-mute, #9a9a9a);
-}
-
-/* Volume */
-.video-volume {
-  grid-area: volume;
-  display: inline-flex; align-items: center; gap: 0.5rem;
-}
-.video-volume-rail {
-  inline-size: 100px; block-size: 6px;
-  background: #0f0f0f;
-  border: 1px solid var(--line-soft, #3a3a3a);
-  border-radius: 999px;
-  position: relative; overflow: hidden;
-}
-.video-volume-level {
-  position: absolute; inset-block: 0; inset-inline-start: 0;
-  inline-size: 60%; background: var(--accent-2, #c0d674);
-}
-
-/* Extra actions (pip, settings, captions, download) */
-.video-extra { grid-area: extra; display: inline-flex; align-items: center; gap: 0.5rem; }
-
-/* ========== OVERLAYS & STATES ========== */
-.video-overlay {
-  position: absolute; inset: 0; z-index: 2;
+.video-volume-rail { inline-size: var(--zzx-video-volume-width, 100px); block-size: 6px; }
+.video-rail :is(.video-buffered, .video-played), .video-volume-level {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  max-inline-size: 100%;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(0,0,0,0.0), rgba(0,0,0,0.25));
+}
+.video-rail .video-buffered { inline-size: var(--zzx-video-buffered, 0%); background: var(--zzx-video-raised, #3a3a3a); }
+.video-rail .video-played { inline-size: var(--zzx-video-played, 0%); background: var(--zzx-video-amber, var(--accent, #e6a42b)); }
+.video-volume-level { inline-size: var(--zzx-video-volume, 60%); background: var(--zzx-video-green, var(--accent-2, #c0d674)); }
+/* Native range inputs remain keyboard-operable; decorative rails alone do
+ * not implement seeking. Existing scripts can still set inline widths. */
+.video-range {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  inline-size: 100%;
+  min-block-size: 44px;
+  margin: 0;
+  accent-color: var(--zzx-video-amber, var(--accent, #e6a42b));
+}
+.video-controls > .video-range { grid-area: rail; flex: 1 1 100%; }
+.video-volume .video-range { inline-size: var(--zzx-video-volume-width, 100px); accent-color: var(--zzx-video-green, var(--accent-2, #c0d674)); }
+@container zzx-video-player (min-width: 960px) {
+  .video-controls {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) auto auto auto;
+    grid-template-areas: "transport rail time volume extra";
+  }
+}
+@container zzx-video-player (max-width: 480px) {
+  .video-controls { padding: .55rem .65rem; gap: .5rem; }
+  .video-volume-rail { inline-size: var(--zzx-video-volume-width, 80px); }
+}
+
+/* Stream state and metadata. Decorative layers cannot block pointer input. */
+.video-overlay {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(0,0,0,.25));
 }
 .video-badge {
-  position: absolute; top: 10px; left: 10px; z-index: 3;
-  display: inline-flex; gap: 0.45rem; align-items: center;
-  padding: 0.2rem 0.6rem; border-radius: 999px;
-  font: 700 0.75rem var(--font-body, 'IBM Plex Mono', monospace);
-  background: var(--surface-2, #3e3e3e); color: var(--text, #d1d1d1);
-  border: 1px solid var(--line-soft, #3a3a3a);
+  position: absolute; inset-block-start: 10px; inset-inline-start: 10px; z-index: 3;
+  display: inline-flex; align-items: center; gap: .45rem;
+  box-sizing: border-box; max-inline-size: calc(100% - 20px);
+  padding: .2rem .6rem; border-radius: 999px;
+  font: 700 .75rem/1.4 var(--zzx-video-font, var(--font-body, monospace));
+  background: var(--zzx-video-raised, var(--surface-2, #3e3e3e));
+  color: var(--zzx-video-text, var(--text, #d1d1d1));
+  border: 1px solid var(--zzx-video-line, var(--line-soft, #3a3a3a));
+  overflow-wrap: anywhere;
+  pointer-events: none;
 }
 .video-badge.live { background: #9b2226; color: #fff; border-color: #9b2226; }
 .video-badge .dot {
-  inline-size: 8px; block-size: 8px; border-radius: 50%;
-  background: #ff4d4f; box-shadow: 0 0 0 0 rgba(255,77,79,0.8);
-  animation: livePulse 1.4s ease-out infinite;
+  flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%;
+  background: #ff4d4f;
+  animation: zzx-video-live-pulse 1.4s ease-out 3;
 }
-@keyframes livePulse {
-  0% { box-shadow: 0 0 0 0 rgba(255,77,79,0.8); }
-  70%{ box-shadow: 0 0 0 8px rgba(255,77,79,0); }
-  100%{ box-shadow: 0 0 0 0 rgba(255,77,79,0); }
+@keyframes zzx-video-live-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255,77,79,.8); }
+  70%,100% { box-shadow: 0 0 0 8px rgba(255,77,79,0); }
 }
-
-/* ========== CAPTIONS & TRACKS ========== */
-.video-caption,
-.video-credit {
-  font: 500 0.9rem var(--font-body, 'IBM Plex Mono', monospace);
-  color: var(--text-mute, #9a9a9a);
-  text-align: center;
-  margin-top: 0.6rem;
+.video-caption, .video-credit {
+  font: 500 .9rem/1.5 var(--zzx-video-font);
+  color: var(--zzx-video-muted);
+  text-align: center; margin-block-start: .6rem;
+  overflow-wrap: anywhere;
 }
-video::-webkit-media-text-track-display { background: rgba(0,0,0,0.35); }
+.video-credit a, .video-caption a { color: inherit; text-decoration: underline; }
+video::cue { color: white; background-color: rgba(0,0,0,.8); }
 
-/* ========== ASPECT-RATIO HELPERS ========== */
-.video-1x1  .video-stage { aspect-ratio: 1 / 1; }
-.video-4x3  .video-stage { aspect-ratio: 4 / 3; }
-.video-3x2  .video-stage { aspect-ratio: 3 / 2; }
-.video-16x9 .video-stage { aspect-ratio: 16 / 9; }
-.video-21x9 .video-stage { aspect-ratio: 21 / 9; }
-.video-gold .video-stage { aspect-ratio: 1.618 / 1; }
-
-/* ========== GRID & GALLERY (for lists of videos) ========== */
+/* Ratio presets work on the stage itself or its existing parent. */
+.video-1x1 { --zzx-video-aspect: 1 / 1; }
+.video-4x3 { --zzx-video-aspect: 4 / 3; }
+.video-3x2 { --zzx-video-aspect: 3 / 2; }
+.video-16x9 { --zzx-video-aspect: 16 / 9; }
+.video-21x9 { --zzx-video-aspect: 21 / 9; }
+.video-gold { --zzx-video-aspect: 1.618 / 1; }
+.video-9x16 { --zzx-video-aspect: 9 / 16; }
 .video-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0,1fr));
-  gap: 1.25rem;
+  display: grid; grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: var(--zzx-video-grid-gap, var(--zzx-theme-gap, 1.25rem));
+  min-inline-size: 0;
 }
-@media (max-width: 992px) { .video-grid { grid-template-columns: repeat(2,1fr); } }
-@media (max-width: 640px) { .video-grid { grid-template-columns: 1fr; } }
+.video-grid > * { min-inline-size: 0; max-inline-size: 100%; }
+@media (max-width: 992px) { .video-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 640px) { .video-grid { grid-template-columns: minmax(0,1fr); } }
+.video-gallery-container { container: zzx-video-gallery / inline-size; min-inline-size: 0; }
+@container zzx-video-gallery (max-width: 992px) { .video-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@container zzx-video-gallery (max-width: 640px) { .video-grid { grid-template-columns: minmax(0,1fr); } }
+.video-grid.video-grid--auto { grid-template-columns: repeat(auto-fit,minmax(min(100%,var(--zzx-video-grid-min,240px)),1fr)); }
 
-/* ========== BUFFERING / SKELETON ========== */
-.video-buffering { position: relative; overflow: hidden; }
+/* Optional continuous playlist, independent of player-owned media-list. */
+.video-playlist, .video-list {
+  box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%;
+  max-block-size: var(--zzx-video-list-height, 360px);
+  overflow: auto; overscroll-behavior: contain;
+  scrollbar-width: thin;
+  margin: 0; padding: 0; list-style: none;
+  background: var(--surface, #262626); color: var(--text, #d1d1d1);
+  border: 1px solid var(--line-soft, #3a3a3a);
+  border-radius: var(--zzx-video-control-radius, var(--zzx-theme-radius, 8px));
+}
+.video-track {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+  padding: .5rem .75rem; border-block-end: 1px solid var(--line-soft, #3a3a3a);
+  min-inline-size: 0; overflow-wrap: anywhere;
+}
+.video-track:last-child { border-block-end: 0; }
+.video-track:is(.is-active, [aria-current="true"]) { border-inline-start: 3px solid var(--brand-green,#c0d674); }
+
+/* Buffering shimmer is bounded and non-interactive, even over controls. */
+.video-buffering { position: relative; }
 .video-buffering::after {
-  content: "";
-  position: absolute; inset: 0;
-  background: linear-gradient(110deg, #0000 0%, rgba(255,255,255,0.06) 20%, #0000 40%);
-  transform: translateX(-100%);
-  animation: shimmer 1.2s linear infinite;
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  border-radius: inherit;
+  background: linear-gradient(110deg,transparent 0%,rgba(255,255,255,.06) 20%,transparent 40%);
+  background-size: 200% 100%;
+  animation: zzx-video-shimmer 1.2s linear 3;
 }
-@keyframes shimmer { 100% { transform: translateX(100%); } }
+@keyframes zzx-video-shimmer { to { background-position: -200% 0; } }
 
-/* ========== MOBILE TWEAKS ========== */
-@media (max-width: 768px) {
-  .video-controls {
-    grid-template-columns: auto 1fr auto;
-    grid-template-areas: "transport rail extra" "time volume extra";
-    gap: 0.6rem;
-    padding: 0.55rem 0.65rem;
-  }
-  .video-volume-rail { inline-size: 80px; }
+/* Fullscreen is entered by native controls or existing JS, not CSS. */
+:is(video, .video-player, .video-stage):fullscreen {
+  box-sizing: border-box; inline-size: 100%; block-size: 100%;
+  max-inline-size: none; max-block-size: none; margin: 0; border: 0;
+  border-radius: 0; background: #000;
 }
-
-/* ========== REDUCED MOTION ========== */
+.video-player:fullscreen { display: flex; flex-direction: column; overflow: auto; }
+.video-player:fullscreen > .video-stage { flex: 1 1 0; min-block-size: 0; aspect-ratio: auto; border-radius: 0; }
+.video-player:fullscreen > .video-controls { flex: 0 0 auto; }
+video:fullscreen, :is(.video-player, .video-stage):fullscreen video { object-fit: contain; }
 @media (prefers-reduced-motion: reduce) {
-  .video-play-btn,
-  .video-btn,
-  .video-buffering::after,
-  .video-badge .dot {
-    transition: none !important;
-    animation: none !important;
-    transform: none !important;
-  }
+  .video-play-btn, .video-btn { transition: none; }
+  .video-buffering::after, .video-badge .dot { animation: none; }
+  .video-buffering::after { background: none; }
+}
+@media (forced-colors: active) {
+  :is(.video-btn, .video-play-btn, .video-badge) { border: 1px solid ButtonText; }
+  .video-btn[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+  .video-rail .video-played, .video-volume-level { background: Highlight; forced-color-adjust: none; }
+  .video-rail .video-buffered { background: GrayText; forced-color-adjust: none; }
+  .video-badge .dot { background: Highlight; }
+}
+@media print {
+  .video-controls, .video-play-overlay, .video-overlay { display: none; }
+  .video-buffering::after, .video-badge .dot { animation: none; }
+  .video-player { box-shadow: none; break-inside: avoid; }
+  .video-playlist, .video-list { max-block-size: none; overflow: visible; }
 }
