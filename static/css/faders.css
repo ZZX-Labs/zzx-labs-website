@@ -1,0 +1,73 @@
+/* static/css/faders.css — shared native range controls, components layer.
+ * Horizontal and vertical faders work with HTML alone. Native slider semantics
+ * retain keyboard, touch, pointer and form behavior. JS may consume input/change
+ * and update output labels; this CSS never invents a signal or volume value.
+ */
+.zzx-fader {
+    display: grid;
+    gap: .25rem;
+    align-items: center;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    color: var(--text, #d1d1d1);
+    font: 500 .8rem/1.35 var(--font-mono, IBMPlexMono, monospace);
+}
+.zzx-fader-label, .zzx-fader-value { font: inherit; margin: 0; overflow-wrap: anywhere; }
+.zzx-fader-value { color: var(--brand-green, #c0d674); font-variant-numeric: tabular-nums; }
+.zzx-fader-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .5rem; min-inline-size: 0; }
+input[type="range"].zzx-fader-input {
+    appearance: auto;
+    box-sizing: border-box;
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    block-size: 44px;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    color: var(--text, #d1d1d1);
+    accent-color: var(--zzx-fader-accent, var(--brand-amber, #e6a42b));
+    direction: ltr;
+    cursor: pointer;
+}
+.zzx-fader--green { --zzx-fader-accent: var(--brand-green, #c0d674); }
+/* Writing-mode avoids rotated input hitboxes and preserves native semantics.
+ * In supporting browsers, bottom is minimum; top is maximum. Older browsers
+ * retain the horizontal range instead of a visually rotated broken slider. */
+@supports (writing-mode: vertical-lr) {
+    .zzx-fader--vertical { justify-items: center; text-align: center; }
+    .zzx-fader--vertical input[type="range"].zzx-fader-input,
+    input[type="range"].zzx-fader-input--vertical.zzx-fader-input {
+        writing-mode: vertical-lr;
+        direction: rtl;
+        inline-size: var(--zzx-fader-height, 112px);
+        block-size: 44px;
+        max-inline-size: none;
+    }
+}
+input[type="range"].zzx-fader-input:focus-visible { outline: 2px solid var(--focus, #e6a42b); outline-offset: 2px; border-radius: 4px; }
+input[type="range"].zzx-fader-input:disabled { opacity: .5; cursor: not-allowed; }
+.zzx-fader-bank {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--zzx-fader-bank-min, 56px)), 1fr));
+    align-items: start;
+    gap: var(--zzx-theme-gap, .5rem);
+    min-inline-size: 0;
+}
+/* Read-only meter: separate from the interactive slider. Native progress/meter
+ * elements retain their real value/max attributes and accessibility semantics. */
+:is(progress,meter).zzx-fader-meter {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    block-size: .65rem;
+    accent-color: var(--zzx-fader-accent, var(--brand-green, #c0d674));
+}
+.zzx-fader[hidden], .zzx-fader [hidden], .zzx-fader-bank[hidden] { display: none !important; }
+@media (forced-colors: active) {
+    input[type="range"].zzx-fader-input:focus-visible { outline-color: Highlight; }
+    input[type="range"].zzx-fader-input:disabled { opacity: 1; }
+}
+@media print { .zzx-fader-input { print-color-adjust: economy; } }
