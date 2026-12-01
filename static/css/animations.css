@@ -1,75 +1,107 @@
-/* static/css/animations.css
-   Scroll-triggered animations (utilities layer)
-   Requires JS observer to toggle `.in-view`
-*/
+/* static/css/animations.css — ZZX-Labs R&D scroll reveal utilities.
+ * Loaded in the utilities cascade layer by static/styles.css.
+ * Content is visible by default. JS may add .in-view to request an
+ * entrance animation; a missing observer must never hide page content.
+ * No persistent transforms, opacity changes or GPU allocation hints.
+ */
 
-/* ========== Base Animation Pattern ========== */
-.scroll-animation {
-    opacity: 0;
-    transform: translateY(20px);
-    transition: opacity 0.6s ease-out, transform 0.6s ease-out;
-    will-change: opacity, transform; /* hint GPU accel */
-}
-.scroll-animation.in-view {
-    opacity: 1;
-    transform: translateY(0);
-}
-
-/* ========== Variants ========== */
-
-/* Fade In */
-.scroll-fade-in {
-    opacity: 0;
-    transition: opacity 0.6s ease-out;
-    will-change: opacity;
-}
-.scroll-fade-in.in-view { opacity: 1; }
-
-/* Slide Up */
-.scroll-slide-up {
-    opacity: 0;
-    transform: translateY(40px);
-    transition: opacity 0.8s ease-out, transform 0.8s ease-out;
-    will-change: opacity, transform;
-}
-.scroll-slide-up.in-view {
-    opacity: 1;
-    transform: translateY(0);
-}
-
-/* Slide Left */
-.scroll-slide-left {
-    opacity: 0;
-    transform: translateX(-40px);
-    transition: opacity 0.8s ease-out, transform 0.8s ease-out;
-    will-change: opacity, transform;
-}
-.scroll-slide-left.in-view {
-    opacity: 1;
-    transform: translateX(0);
-}
-
-/* Slide Right */
+/* Existing public classes and distances. Local custom properties keep
+ * reveal settings independent of component, widget and theme transforms. */
+.scroll-animation,
+.scroll-fade-in,
+.scroll-slide-up,
+.scroll-slide-left,
 .scroll-slide-right {
-    opacity: 0;
-    transform: translateX(40px);
-    transition: opacity 0.8s ease-out, transform 0.8s ease-out;
-    will-change: opacity, transform;
-}
-.scroll-slide-right.in-view {
-    opacity: 1;
-    transform: translateX(0);
+    --zzx-reveal-x: 0px;
+    --zzx-reveal-y: 0px;
+    --zzx-reveal-duration: 600ms;
+    --zzx-reveal-easing: ease-out;
 }
 
-/* ========== Reduced Motion Support ========== */
-@media (prefers-reduced-motion: reduce) {
-    .scroll-animation,
-    .scroll-fade-in,
-    .scroll-slide-up,
-    .scroll-slide-left,
-    .scroll-slide-right {
-        transition: none !important;
-        transform: none !important;
-        opacity: 1 !important;
+.scroll-animation {
+    --zzx-reveal-y: 20px;
+}
+
+.scroll-fade-in {
+    --zzx-reveal-x: 0px;
+    --zzx-reveal-y: 0px;
+}
+
+.scroll-slide-up {
+    --zzx-reveal-y: 40px;
+    --zzx-reveal-duration: 800ms;
+}
+
+.scroll-slide-left {
+    --zzx-reveal-x: -40px;
+    --zzx-reveal-duration: 800ms;
+}
+
+.scroll-slide-right {
+    --zzx-reveal-x: 40px;
+    --zzx-reveal-duration: 800ms;
+}
+
+/* Fade-only fallback for browsers without independent translation.
+ * No fill mode: completed animations relinquish all animated properties.
+ * Horizontal translation is disabled on narrow viewports so the reveal
+ * cannot introduce avoidable horizontal document overflow there.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    :is(.scroll-animation, .scroll-fade-in, .scroll-slide-up,
+        .scroll-slide-left, .scroll-slide-right).in-view {
+        animation-name: zzx-scroll-reveal-fade;
+        animation-duration: var(--zzx-scroll-duration, var(--zzx-reveal-duration, 600ms));
+        animation-timing-function: var(--zzx-scroll-easing, var(--zzx-reveal-easing, ease-out));
+        animation-delay: 0s;
+        animation-iteration-count: 1;
+        animation-direction: normal;
+        animation-fill-mode: none;
+        animation-play-state: running;
+    }
+
+    @supports (translate: 0px 0px) {
+        :is(.scroll-animation, .scroll-fade-in, .scroll-slide-up,
+            .scroll-slide-left, .scroll-slide-right).in-view {
+            animation-name: zzx-scroll-reveal-motion;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .scroll-slide-left,
+        .scroll-slide-right {
+            --zzx-reveal-x: 0px;
+        }
+    }
+}
+
+@keyframes zzx-scroll-reveal-fade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes zzx-scroll-reveal-motion {
+    from {
+        opacity: 0;
+        translate: var(--zzx-reveal-x, 0px) var(--zzx-reveal-y, 0px);
+    }
+    to {
+        opacity: 1;
+        translate: 0px 0px;
+    }
+}
+
+/* Keyboard users should not wait for focused content to become visible. */
+:is(.scroll-animation, .scroll-fade-in, .scroll-slide-up,
+    .scroll-slide-left, .scroll-slide-right).in-view:focus-within {
+    animation: none;
+}
+
+/* Only suppress reveal animations; do not reset unrelated transforms,
+ * opacity, transitions or global widget animations. */
+@media (prefers-reduced-motion: reduce), print {
+    :is(.scroll-animation, .scroll-fade-in, .scroll-slide-up,
+        .scroll-slide-left, .scroll-slide-right).in-view {
+        animation: none !important;
     }
 }
