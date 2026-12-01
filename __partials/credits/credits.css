@@ -1,265 +1,241 @@
-/* __partials/credits/credits.css */
-/* DROP-IN REPLACEMENT — Modal-only, footer-safe, non-invasive
-   - Styles ONLY the footer credits button + credits modal
-   - Does NOT affect HUD / widgets / header / layout
-   - NO bullets inside credits modal (even if HTML contains <ul>)
-*/
+/* __partials/credits/credits.css — ZZX credits presentation.
+ * Local, theme-aware and isolated from navigation, HUD and widget styling.
+ * The credits controller owns visibility, focus, loading and retry behavior.
+ */
+#zzx-credits-modal,
+#footer-credits-btn {
+  --zc-bg: var(--zzx-theme-bg0, var(--bg0, #0b0b0b));
+  --zc-panel: var(--zzx-theme-panel, var(--panel, #161616));
+  --zc-line: var(--zzx-theme-line, var(--line, #393939));
+  --zc-text: var(--zzx-theme-text, var(--text, #d1d1d1));
+  --zc-muted: var(--zzx-theme-muted, var(--muted, #b7bf9a));
+  --zc-green: var(--zzx-theme-green, var(--brand-green, #c0d674));
+  --zc-accent: var(--zzx-theme-ochre, var(--brand-amber, #e6a42b));
+  --zc-font: var(--zzx-theme-font-mono, var(--zzx-font-mono, "IBMPlexMono", "IBM Plex Mono", ui-monospace, monospace));
+  --zc-radius: var(--zzx-theme-radius, 10px);
+  --zc-gap: var(--zzx-theme-gap, .75rem);
+}
 
-/* ----------------------------
-   Footer credits button
------------------------------ */
-.footer-credits-btn {
+/* Footer control and legacy footer topline hooks. */
+#footer-credits-btn,
+#zzx-credits-modal :is(.footer-credits-btn,.zzx-credits__close,.zzx-credits-close,.zzx-credits-x) {
   appearance: none;
-  border: 1px solid rgba(255,255,255,.16);
-  background: rgba(0,0,0,.18);
-  color: #c0d674;
-  border-radius: 10px;
-  padding: 0.35rem 0.6rem;
-
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-               "Liberation Mono", monospace;
-  font-size: 0.85rem;
-  line-height: 1;
-
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  padding: .45rem .75rem;
+  margin: 0;
+  border: 1px solid var(--zc-line);
+  border-radius: var(--zc-radius);
+  background: var(--zc-panel);
+  color: var(--zc-green);
+  font: 600 .85rem/1.35 var(--zc-font);
+  text-align: center;
+  overflow-wrap: anywhere;
   cursor: pointer;
+  touch-action: manipulation;
   user-select: none;
+  box-shadow: none;
 }
-
-.footer-credits-btn:hover {
-  border-color: #e6a42b;
-  color: #e6a42b;
+#footer-credits-btn:is(:hover,[aria-expanded="true"]),
+#zzx-credits-modal :is(.footer-credits-btn,.zzx-credits__close,.zzx-credits-close,.zzx-credits-x):hover {
+  color: var(--zc-accent);
+  border-color: var(--zc-accent);
 }
-
-.footer-credits-btn:focus-visible {
-  outline: 2px solid #e6a42b;
+#footer-credits-btn:focus-visible,
+#zzx-credits-modal :is(a,button,summary,[tabindex]):focus-visible {
+  outline: 2px solid var(--zc-accent);
   outline-offset: 2px;
 }
-
-/* Footer topline layout (reinforce only) */
-.footer-topline {
+#zzx-credits-modal :is(button,[role="button"]):disabled,
+#footer-credits-btn:disabled { opacity: .6; cursor: not-allowed; }
+:where(.footer,#zzx-footer) .footer-topline {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
   flex-wrap: wrap;
+  gap: .75rem;
   text-align: center;
+  min-inline-size: 0;
+}
+:where(.footer,#zzx-footer) .footer-topline .footer-copy {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
-.footer-copy { margin: 0; }
-
-@media (min-width: 900px) {
-  .footer-credits-btn { margin-left: 1.25rem; }
-}
-
-/* ----------------------------
-   Credits modal overlay
------------------------------ */
-#zzx-credits-modal[hidden] { display: none !important; }
-
+/* Only the credits controller adds/removes this modal state class.
+ * Avoid touching body overflow unless the credits overlay is open. */
+html.zzx-modal-open:has(#zzx-credits-modal:not([hidden])),
+body.zzx-modal-open:has(#zzx-credits-modal:not([hidden])) { overflow: hidden; }
+#zzx-credits-modal[hidden], #zzx-credits-modal [hidden] { display: none !important; }
 #zzx-credits-modal {
   position: fixed;
   inset: 0;
-  z-index: 100000; /* above HUD handle */
+  z-index: var(--zzx-credits-z-index, 100000);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   place-items: end center;
-  padding: 1rem;
   box-sizing: border-box;
-
+  padding: 1rem;
+  padding-block-start: max(.75rem, env(safe-area-inset-top, 0px));
+  padding-block-end: max(.75rem, env(safe-area-inset-bottom, 0px));
+  padding-inline-start: max(.75rem, env(safe-area-inset-left, 0px));
+  padding-inline-end: max(.75rem, env(safe-area-inset-right, 0px));
   background: rgba(0,0,0,.62);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  overscroll-behavior: contain;
+  color: var(--zc-text);
+  font: 400 .92rem/1.6 var(--zc-font);
+}
+#zzx-credits-modal *, #zzx-credits-modal *::before, #zzx-credits-modal *::after { box-sizing: border-box; }
+@supports ((backdrop-filter: blur(3px)) or (-webkit-backdrop-filter: blur(3px))) {
+  #zzx-credits-modal { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
 }
 
-/* ----------------------------
-   Modal dialog
------------------------------ */
+/* A flexible dialog with a fixed header and one independently scrolling body.
+ * No assumed header height: wrapped titles and larger fonts remain usable. */
 #zzx-credits-dialog {
-  width: 100%;
-  max-width: min(var(--header-rail, 1100px), 96vw);
-  max-height: min(70vh, 680px);
-
-  background: #0b0b0b;
-  border: 1px solid rgba(255,255,255,.14);
-  border-radius: 14px;
-  box-shadow: 0 18px 60px rgba(0,0,0,.55);
-
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  max-inline-size: min(var(--zzx-theme-header-rail, var(--header-rail, 1100px)), 100%);
+  max-block-size: min(70vh, 680px, 100%);
+  max-block-size: min(70dvh, 680px, 100%);
   overflow: hidden;
-  color: #c0d674;
-
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-               "Liberation Mono", monospace;
+  background: var(--zc-bg);
+  border: 1px solid var(--zc-line);
+  border-radius: var(--zc-radius);
+  box-shadow: 0 18px 60px rgba(0,0,0,.55);
+  color: var(--zc-text);
+  font-family: var(--zc-font);
 }
-
-/* Header row */
-.zzx-credits-head,
-.zzx-credits__head {
+#zzx-credits-modal :is(.zzx-credits-head,.zzx-credits__head) {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-inline-size: 0;
   gap: .75rem;
-
-  padding: .75rem .9rem;
-  border-bottom: 1px solid rgba(255,255,255,.10);
+  padding: .65rem .9rem;
+  border-block-end: 1px solid var(--zc-line);
+  background: var(--zc-panel);
 }
-
-#zzx-credits-title,
-.zzx-credits-head h2,
-.zzx-credits__title {
+#zzx-credits-modal :is(#zzx-credits-modal-title,#zzx-credits-title,.zzx-credits-head h2,.zzx-credits__title) {
+  min-inline-size: 0;
   margin: 0;
-  font-size: 1.05rem;
-  line-height: 1.2;
-  color: #e6a42b;
+  font: 600 1.05rem/1.3 var(--zc-font);
+  color: var(--zc-accent);
+  overflow-wrap: anywhere;
 }
-
-/* Close button (support ALL historical classnames) */
-.zzx-credits__close,
-.zzx-credits-close,
-.zzx-credits-x {
-  appearance: none;
-  border: 1px solid rgba(255,255,255,.16);
-  background: rgba(0,0,0,.18);
-  color: #c0d674;
-
-  border-radius: 10px;
-  padding: .35rem .6rem;
-  cursor: pointer;
-  line-height: 1;
-}
-
-.zzx-credits__close:hover,
-.zzx-credits-close:hover,
-.zzx-credits-x:hover {
-  border-color: #e6a42b;
-  color: #e6a42b;
-}
-
-.zzx-credits__close:focus-visible,
-.zzx-credits-close:focus-visible,
-.zzx-credits-x:focus-visible {
-  outline: 2px solid #e6a42b;
-  outline-offset: 2px;
-}
-
-/* ----------------------------
-   Modal body
------------------------------ */
+#zzx-credits-modal :is(.zzx-credits__close,.zzx-credits-close,.zzx-credits-x) { font-size: 1.1rem; }
 #zzx-credits-body {
-  padding: .85rem .95rem 1rem;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding: var(--zzx-theme-padding, .85rem .95rem 1rem);
   overflow: auto;
-  max-height: calc(min(70vh, 680px) - 56px);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--zc-muted) var(--zc-bg);
+  scrollbar-gutter: stable;
+  overflow-wrap: anywhere;
+  -webkit-overflow-scrolling: touch;
 }
-
-/* Typography inside modal */
-#zzx-credits-body h1,
-#zzx-credits-body h2,
-#zzx-credits-body h3,
-#zzx-credits-body h4 {
-  color: #e6a42b;
-  margin: .35rem 0 .55rem;
-  line-height: 1.2;
-}
-
-#zzx-credits-body p {
-  margin: .4rem 0 .75rem;
-  color: #b7bf9a;
-}
-
-#zzx-credits-body a {
-  color: #c0d674;
-  text-decoration: none;
-}
-
-#zzx-credits-body a:hover {
-  color: #e6a42b;
-  text-decoration: underline;
-}
-
-#zzx-credits-body hr {
+#zzx-credits-body .zzx-credits.notice {
+  margin: 0;
+  padding: 0;
   border: 0;
-  border-top: 1px solid rgba(255,255,255,.10);
-  margin: 1rem 0;
+  background: transparent;
+  box-shadow: none;
+  font-style: normal;
+  text-align: start;
+  max-inline-size: 100%;
 }
+#zzx-credits-body :is(h1,h2,h3,h4,h5,h6) {
+  color: var(--zc-accent);
+  font-family: var(--zc-font);
+  margin: .35rem 0 .55rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+#zzx-credits-body h3 { font-size: 1.1rem; }
+#zzx-credits-body h4 { font-size: 1rem; }
+#zzx-credits-body p { margin: .4rem 0 .75rem; color: var(--zc-text); font: inherit; }
+#zzx-credits-body a { color: var(--zc-green); text-decoration: underline; text-underline-offset: .16em; overflow-wrap: anywhere; }
+#zzx-credits-body a:is(:hover,:focus-visible) { color: var(--zc-accent); }
+#zzx-credits-body hr { border: 0; border-block-start: 1px solid var(--zc-line); margin: .65rem 0; }
+#zzx-credits-body :is(img,svg,video) { max-inline-size: 100%; block-size: auto; }
+#zzx-credits-body pre { max-inline-size: 100%; overflow: auto; }
+#zzx-credits-body code { overflow-wrap: anywhere; }
 
-/* ✅ NO BULLETS anywhere inside credits modal */
-#zzx-credits-body ul,
-#zzx-credits-body ol {
-  list-style: none;
+/* No bullets or generated list markers, including historical fragments. */
+#zzx-credits-body :is(ul,ol) {
+  list-style: none !important;
   margin: .35rem 0 .9rem;
   padding: 0;
   display: grid;
   gap: .35rem;
+  min-inline-size: 0;
 }
-
-#zzx-credits-body li {
-  margin: 0;
-  padding: 0;
-  color: #c0d674;
-}
-
-/* ----------------------------
-   Credits content helpers (NO bullets)
------------------------------ */
-#zzx-credits-body .zzx-credits-sections { display: grid; gap: .75rem; }
-#zzx-credits-body .zzx-credits-section h4 { margin: .15rem 0 .35rem; color: #e6a42b; }
-
-#zzx-credits-body .zzx-credits-muted { opacity: .65; }
-
-#zzx-credits-body .zzx-credits-block { display: grid; gap: .85rem; }
-#zzx-credits-body .zzx-credits-block p { margin: .35rem 0 .75rem; color: #b7bf9a; }
-
+#zzx-credits-body li { list-style: none !important; margin: 0; padding: 0; min-inline-size: 0; color: var(--zc-green); }
+#zzx-credits-body li::marker { content: none !important; }
+#zzx-credits-body li::before { content: none !important; }
+#zzx-credits-body .zzx-credits-sections { display: grid; gap: var(--zc-gap); }
+#zzx-credits-body :is(.zzx-credits-section,[data-credits-slot]) { min-inline-size: 0; }
+#zzx-credits-body .zzx-credits-section h4 { margin: .15rem 0 .35rem; }
+#zzx-credits-body :is(.zzx-credits-muted,.zzx-credits-loading) { color: var(--zc-muted); opacity: 1; }
+#zzx-credits-body .zzx-credits-block { display: grid; gap: .85rem; min-inline-size: 0; }
+#zzx-credits-body .zzx-credits-block p { margin: .35rem 0 .75rem; }
 #zzx-credits-body .zzx-credits-lines { display: grid; gap: .55rem; }
-#zzx-credits-body .zzx-credits-line {
-  display: grid;
-  grid-template-columns: 180px 1fr;
-  gap: .6rem;
-  align-items: start;
-}
-@media (max-width: 640px) {
-  #zzx-credits-body .zzx-credits-line { grid-template-columns: 1fr; }
-}
-#zzx-credits-body .zzx-credits-k { color: #c0d674; opacity: .95; }
-#zzx-credits-body .zzx-credits-v { color: #b7bf9a; }
-
-/* Chips: single definition (no duplicate/conflict) */
-#zzx-credits-body .zzx-credits-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .45rem;
-  margin-top: .5rem;
-}
-
+#zzx-credits-body .zzx-credits-line { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr); gap: .6rem; align-items: start; }
+#zzx-credits-body .zzx-credits-k { color: var(--zc-green); }
+#zzx-credits-body .zzx-credits-v { color: var(--zc-muted); min-inline-size: 0; }
+#zzx-credits-body .zzx-credits-grid { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .5rem; min-inline-size: 0; }
 #zzx-credits-body .zzx-credits-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: .35rem .55rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 36px;
+  padding: .35rem .6rem;
+  border: 1px solid var(--zc-line);
   border-radius: 999px;
-  border: 1px solid rgba(255,255,255,.14);
-  background: rgba(255,255,255,.03);
-  color: #c0d674;
+  background: var(--zc-panel);
+  color: var(--zc-green);
   text-decoration: none;
-  line-height: 1;
-}
-
-#zzx-credits-body .zzx-credits-chip:hover {
-  border-color: #e6a42b;
-  color: #e6a42b;
-  text-decoration: none;
-}
-
-#zzx-credits-body .zzx-credits-fineprint {
-  margin-top: .9rem;
-  color: #8a8f98;
-  font-size: .85rem;
   line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
+#zzx-credits-body .zzx-credits-chip:is(:hover,:focus-visible) { border-color: var(--zc-accent); color: var(--zc-accent); text-decoration: none; }
+#zzx-credits-body .zzx-credits-fineprint { margin-top: .9rem; color: var(--zc-muted); font-size: .85rem; line-height: 1.5; }
+#zzx-credits-body .zzx-credits-retry { margin-inline-start: .35rem; }
 
-/* ----------------------------
-   Reduced motion
------------------------------ */
+@media (max-width: 640px) {
+  #zzx-credits-dialog { max-block-size: min(90vh, 100%); max-block-size: min(90dvh, 100%); }
+  #zzx-credits-body .zzx-credits-line { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
+  #zzx-credits-body .zzx-credits-chip { min-block-size: 44px; }
+  #zzx-credits-modal :is(.zzx-credits-head,.zzx-credits__head) { padding: .5rem .65rem; }
+}
+@media (max-height: 480px) {
+  #zzx-credits-dialog { max-block-size: 100%; }
+  #zzx-credits-modal :is(.zzx-credits-head,.zzx-credits__head) { padding-block: .35rem; }
+}
 @media (prefers-reduced-motion: reduce) {
-  #zzx-credits-modal {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
+  #zzx-credits-modal { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #zzx-credits-modal *, #zzx-credits-modal *::before, #zzx-credits-modal *::after, #footer-credits-btn { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (forced-colors: active) {
+  #zzx-credits-modal { background: Canvas; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #zzx-credits-dialog, #footer-credits-btn, #zzx-credits-modal :is(button,.zzx-credits-chip) { border: 1px solid ButtonText; }
+  #zzx-credits-modal :is(a,button,summary,[tabindex]):focus-visible, #footer-credits-btn:focus-visible { outline-color: Highlight; }
 }
