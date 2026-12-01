@@ -1,16 +1,19 @@
-<!-- /bitcoin/ticker/ticker.embed.html -->
-<div class="ticker-shell">
+<!-- /bitcoin/ticker/ticker.embed.html — identical embed markup. -->
+<div class="ticker-shell" data-zzx-legacy-ticker role="region" aria-label="Bitcoin price in US dollars">
   <div id="ticker">
     <div id="btc">
-      [BTC]: $<span id="btc-value">0.00</span> (USD)
+      <span>[BTC]:</span> <span class="ticker-quote">$<span id="btc-value" data-ticker-value="btc">—</span></span> <span class="ticker-currency">(USD)</span>
     </div>
-
     <div id="subunits">
-      <div class="unit">[mBTC]: $<span id="mbtc-value">0.00</span> (USD)</div>
-      <div class="unit">[μBTC]: $<span id="ubtc-value">0.00</span> (USD)</div>
-      <div class="unit">[sat]: $<span id="sats-value">0.00</span> (USD)</div>
+      <div class="unit"><span>[mBTC]:</span> <span class="ticker-quote">$<span id="mbtc-value" data-ticker-value="mbtc">—</span></span> <span class="ticker-currency">(USD)</span></div>
+      <div class="unit"><span>[μBTC]:</span> <span class="ticker-quote">$<span id="ubtc-value" data-ticker-value="ubtc">—</span></span> <span class="ticker-currency">(USD)</span></div>
+      <div class="unit"><span>[sat]:</span> <span class="ticker-quote">$<span id="sats-value" data-ticker-value="sat">—</span></span> <span class="ticker-currency">(USD)</span></div>
     </div>
-
+    <div class="ticker-meta">
+      <span class="ticker-status" data-ticker-status data-status="loading" role="status">Awaiting ZZX BPI</span>
+      <time class="ticker-received" data-ticker-received hidden></time>
+      <button type="button" class="ticker-refresh" data-ticker-refresh aria-label="Refresh Bitcoin price">Refresh</button>
+    </div>
     <div class="credit"><u>Made by:</u> <i>[0xdeadbeef]</i></div>
   </div>
 </div>
