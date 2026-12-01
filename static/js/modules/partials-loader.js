@@ -1,11 +1,13 @@
-// ZZX frame loader + single navigation controller. No widget/runtime JS replacement.
+// ZZX frame loader + single navigation controller — Pass 11.
+// Frame DOM first; runtime fragment mounted before readiness notifies HUD consumers.
+// No widget/runtime JS replacement. All historic readiness aliases retained.
 (function () {
   'use strict';
   const W = window, D = document;
   if (W.__ZZX_PARTIALS_LOADER_BOOTED) return;
   W.__ZZX_PARTIALS_LOADER_BOOTED = true;
   const owner = D.currentScript;
-  const scriptRoot = owner && owner.src ? new URL('../../../', owner.src) : new URL('/', location.href);
+  const scriptRoot = owner && owner.src ? new URL('../../../', owner.src) : new URL(W.ZZX_BASE || '/', location.href);
   const P = W.ZZXPartials = W.ZZXPartials || {};
   const mq = W.matchMedia('(min-width: 769px)');
   const controllers = new Map();
@@ -45,6 +47,9 @@
         if (!slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug)) continue;
         if (parts.length > 1 && !categories.has(slug)) categories.set(slug,slug.replace(/-/g,' ').replace(/\b[a-z]/g,c=>c.toUpperCase()));
         if (parts.length === 1 && categories.has(slug)) known.set(slug,link.getAttribute('href'));
+      }
+      if (known.size === categories.size && sub.querySelectorAll('a[href]').length === categories.size) {
+        sub.dataset.zzxProjectCategories = '1'; continue;
       }
       const items = [...categories].map(([slug,label]) => {
         const item = D.createElement('li'), link = D.createElement('a');
@@ -134,6 +139,7 @@
     }
     function setSub(r,open,mode='') {
       clearTimer(r);
+      if (!open && r.sub.contains(D.activeElement) && r.button.isConnected && !r.button.closest('[hidden]')) r.button.focus({preventScroll:true});
       if (open) records.filter(o => o!==r && o.parent.parentElement===r.parent.parentElement).forEach(o=>setSub(o,false));
       else records.filter(o => o!==r && r.sub.contains(o.parent) && o.sub.classList.contains('open')).forEach(o=>setSub(o,false));
       const floating = topLayer && mq.matches && r.parent.parentElement === links;
@@ -178,6 +184,7 @@
     records.forEach(r=>{
       on(r.button,'keydown',e=>{ if (e.key==='ArrowDown'||e.key==='ArrowUp') { e.preventDefault();setSub(r,true); const items=[...r.sub.querySelectorAll('a[href],button:not([disabled])')].filter(el=>!el.closest('[hidden]'));items[e.key==='ArrowUp'?items.length-1:0]?.focus(); } });
       on(r.parent,'pointerenter',e=>{if(mq.matches && e.pointerType==='mouse' && r.parent.parentElement===links){clearTimer(r);if(!r.sub.classList.contains('open'))setSub(r,true,'hover');}});
+      on(r.sub,'pointerenter',e=>{if(mq.matches && e.pointerType==='mouse')clearTimer(r);});
       on(r.parent,'pointerleave',e=>{if(mq.matches && e.pointerType==='mouse' && r.hover){clearTimer(r);timers.set(r,setTimeout(()=>{if(!r.parent.contains(D.activeElement))setSub(r,false);},180));}});
     });
     on(nav,'keydown',e=>{if(e.key!=='Escape')return;const open=records.filter(r=>r.sub.classList.contains('open'));const relevant=open.reverse().find(r=>r.parent.contains(e.target))||open[0];if(relevant){e.preventDefault();setSub(relevant,false);relevant.button.focus();}else if(drawer){e.preventDefault();setDrawer(false,true);}});
@@ -189,7 +196,7 @@
     on(W,'pageshow',()=>{reset();markActive(links);});on(W,'popstate',()=>markActive(links));
     nav.setAttribute('data-zzx-nav-ready',''); toggle.hidden=false; toggle.__bound_click=true; records.forEach(r=>{r.button.__bound_click=true;});
     setDrawer(false);markActive(links);
-    return {nav,links,toggle,destroy(){setDrawer(false);ac.abort();timers.forEach(clearTimeout);if(raf)W.cancelAnimationFrame(raf);nav.removeAttribute('data-zzx-nav-ready');}};
+    return {nav,links,toggle,destroy(){setDrawer(false);ac.abort();timers.forEach(timer=>clearTimeout(timer));if(raf)W.cancelAnimationFrame(raf);nav.removeAttribute('data-zzx-nav-ready');}};
   }
   function initNav(scope = D) {
     for (const [nav,c] of controllers) if (!nav.isConnected || !nav.contains(c.links) || !nav.contains(c.toggle)) { c.destroy(); controllers.delete(nav); }
@@ -202,7 +209,7 @@
     }
     syncLock();
   }
-  W.ZZXNav = {init: initNav};
+  W.ZZXNav = Object.assign(W.ZZXNav || {}, {init: initNav});
   // Actual site root is resolved from this module, not the current page depth.
   const basePath = scriptRoot.pathname.replace(/\/$/, '');
   function siteURL(path, root = scriptRoot) { return new URL(String(path).replace(/^\/+/, ''), root).href; }
@@ -217,13 +224,16 @@
       }
     });
   }
-  async function loadHTML(url) {
-    const ac = new AbortController(), timer = setTimeout(() => ac.abort(),8000);
+  async function loadHTML(url, timeout = 8000) {
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(),timeout);
     try {
-      const response = await fetch(url,{cache:'no-cache',signal:ac.signal});
+      const request = new URL(url);
+      const version = D.querySelector('meta[name="asset-version"]')?.content.trim();
+      if (version && !request.searchParams.has('v')) request.searchParams.set('v',version);
+      const response = await fetch(request,{cache:'no-cache',signal:ac.signal});
       if (!response.ok) throw Error('HTTP ' + response.status + ': ' + url);
       const html = await response.text();
-      if (/^\s*(?:<!doctype\s+html|<html[\s>])/i.test(html)) throw Error('Expected fragment: ' + url);
+      if (!html.trim() || /^(?:\s|<!--[\s\S]*?-->)*(?:<!doctype\s+html|<html[\s>])/i.test(html)) throw Error('Expected fragment: ' + url);
       return html;
     } finally { clearTimeout(timer); }
   }
@@ -232,36 +242,64 @@
   function compose(header, nav, root) {
     if (header.includes('<!-- navbar Here -->')) return fragment(header.replace('<!-- navbar Here -->', () => nav),root);
     const f = fragment(header,root), existing = f.querySelector('.navbar');
-    if (existing) { if (!existing.querySelector('.nav-links,#navbar-links')) { const n = fragment(nav,root); const inner = n.querySelector('.navbar'); existing.replaceWith(inner || n); } return f; }
+    if (existing) { const n = fragment(nav,root); const inner = n.querySelector('.navbar'); if (inner) existing.replaceWith(inner); return f; }
     const dest = f.querySelector('.header .container,header .container') || f.querySelector('header,.header') || f;
     dest.append(fragment(nav,root)); return f;
   }
   const scriptJobs = new Map();
   function loadScriptOnce(src, attr) {
-    const url = new URL(src,location.href).href;
-    if (scriptJobs.has(url)) return scriptJobs.get(url);
-    const job = new Promise(resolve => {
-      let el = [...D.scripts].find(s => s.src === url || (attr && s.getAttribute(attr) === '1'));
-      if (el?.dataset.zzxFailed === '1') { el.remove(); el = null; }
-      if (el?.dataset.zzxLoaded === '1') { resolve({ok:true,deduped:true}); return; }
-      const existing = !!el;
-      if (!el) { el = D.createElement('script'); el.src = url; el.async = false; if (attr) el.setAttribute(attr,'1'); }
-      let settled = false, timer;
-      const finish = (ok, reason) => { if (settled) return; settled = true; clearTimeout(timer); el.removeEventListener('load',loaded); el.removeEventListener('error',failed); if (ok) el.dataset.zzxLoaded = '1'; else if (!existing || reason === 'error') el.dataset.zzxFailed = '1'; resolve({ok,deduped:existing,reason}); };
-      const loaded = () => finish(true,'loaded'), failed = () => finish(false,'error');
-      el.addEventListener('load',loaded,{once:true}); el.addEventListener('error',failed,{once:true});
-      timer = setTimeout(() => finish(false,existing ? 'existing_unconfirmed' : 'timeout'), existing ? 1500 : 8000);
-      if (!existing) D.head.append(el);
-    });
-    scriptJobs.set(url,job); job.then(r => { if (!r.ok) scriptJobs.delete(url); }); return job;
+    const url = new URL(src, location.href);
+    const key = url.origin + url.pathname;
+    if (scriptJobs.has(key)) return scriptJobs.get(key);
+    const job = Promise.resolve().then(async () => {
+      if (W.ZZXAssets?.loadScript) {
+        const ok = await W.ZZXAssets.loadScript(url, attr ? {[attr]:'1'} : {});
+        return {ok:!!ok, reason:ok?'loaded':'load_failed'};
+      }
+      const version = D.querySelector('meta[name="asset-version"]')?.content.trim();
+      if (version && !url.searchParams.has('v')) url.searchParams.set('v',version);
+      return new Promise(resolve => {
+        let el = [...D.scripts].find(s => s.src && new URL(s.src).origin + new URL(s.src).pathname === key);
+        if (el?.dataset.zzxFailed === '1') { el.remove(); el = null; }
+        if (el?.dataset.zzxLoaded === '1') { resolve({ok:true,deduped:true}); return; }
+        const existing = !!el;
+        if (!el) {
+          el = D.createElement('script'); el.src = url.href; el.async = false;
+          if (attr) el.setAttribute(attr,'1');
+          const nonce = owner?.nonce || D.querySelector('meta[name="csp-nonce"]')?.content;
+          if (nonce) el.nonce = nonce;
+        }
+        let settled = false, timer;
+        const finish = (ok, reason) => {
+          if (settled) return; settled = true; clearTimeout(timer);
+          el.removeEventListener('load',loaded); el.removeEventListener('error',failed);
+          if (ok) el.dataset.zzxLoaded = '1';
+          else if (reason === 'error') el.dataset.zzxFailed = '1';
+          // A timeout is not evidence that the script cannot execute later.
+          resolve({ok,deduped:existing,reason});
+        };
+        const loaded = () => finish(true,'loaded'), failed = () => finish(false,'error');
+        el.addEventListener('load',loaded,{once:true}); el.addEventListener('error',failed,{once:true});
+        timer = setTimeout(() => finish(false,'unconfirmed'),8000);
+        if (!existing) D.head.append(el);
+      });
+    }).catch(error => ({ok:false,reason:'load_failed',error}));
+    scriptJobs.set(key,job); job.then(r => { if (!r.ok && scriptJobs.get(key) === job) scriptJobs.delete(key); });
+    return job;
   }
   async function loadRuntime(root) {
     const el = host('zzx-runtime');
     if (el.dataset.runtimeSource && el.childNodes.length) return {ok:true,url:el.dataset.runtimeSource,deduped:true};
     if (el.childNodes.length && el.querySelector('[data-hud-root],.btc-rail')) return {ok:true,deduped:true};
+    const deadline = performance.now() + 5000;
     for (const path of ['__partials/runtime/runtime.html','__partials/runtime.html','runtime.html']) {
       const url = siteURL(path,root);
-      try { el.replaceChildren(fragment(await loadHTML(url),root)); el.dataset.runtimeSource = url; return {ok:true,url}; } catch (_) {}
+      const remaining = deadline - performance.now(); if (remaining <= 0) break;
+      try {
+        const content = fragment(await loadHTML(url,Math.min(remaining,2500)),root);
+        if (el.querySelector('[data-hud-root],.btc-rail')) return {ok:true,deduped:true};
+        el.replaceChildren(content); el.dataset.runtimeSource = url; return {ok:true,url};
+      } catch (_) {}
     }
     return {ok:false,reason:'fetch_failed'};
   }
@@ -269,59 +307,125 @@
   function canonicalHUDPresent() {
     if (W.__ZZX_TICKER_LOADER_BOOTED || W.ZZXWidgetsCore || W.ZZXSite?.tickerRequested) return true;
     if (W.ZZXSite?.tickerLoadResult === false) return false;
-    return !!D.querySelector('script[data-zzx-ticker-loader="1"],script[src*="/static/js/modules/ticker-loader.js"]');
+    return [...D.scripts].some(s => (s.hasAttribute('data-zzx-ticker-loader') || s.src.includes('/static/js/modules/ticker-loader.js')) && s.dataset.zzxFailed !== '1');
   }
-  async function maybeLoadTickerFallback(root) {
+  // A canonical reservation is not a failure. Wait for a result, and retry
+  // after sitewide readiness if the request is still pending at the deadline.
+  let fallbackJob = null, deferredFallback = false;
+  function maybeLoadTickerFallback(root) {
+    if (fallbackJob) return fallbackJob;
+    fallbackJob = runFallback(root).finally(() => { fallbackJob = null; });
+    return fallbackJob;
+  }
+  async function runFallback(root) {
     const el = D.getElementById('ticker-container');
     if (!el) return {ok:false,skipped:true,reason:'no_mount'};
-    // Allow an explicitly failed canonical load to fall back, never preempt a pending one.
     if (W.ZZXSite?.tickerRequested && W.ZZXSite.tickerLoadResult === undefined && !claimed(el)) {
       const until = performance.now() + 1800;
-      while (W.ZZXSite.tickerLoadResult === undefined && !claimed(el) && performance.now() < until) await new Promise(resolve => setTimeout(resolve,60));
+      while (W.ZZXSite.tickerRequested && W.ZZXSite.tickerLoadResult === undefined && !claimed(el) && performance.now() < until) await new Promise(resolve => setTimeout(resolve,60));
+      if (W.ZZXSite.tickerRequested && W.ZZXSite.tickerLoadResult === undefined && !claimed(el)) {
+        if (!deferredFallback && W.ZZXSite.ready) {
+          deferredFallback = true;
+          Promise.resolve(W.ZZXSite.ready).catch(()=>{}).then(async () => {
+            if (fallbackJob) await fallbackJob;
+            if (W.ZZXSite?.tickerLoadResult === false) {
+              const result = await maybeLoadTickerFallback(root);
+              if (P.lastResults) P.lastResults.ticker = result;
+            }
+          });
+        }
+        return {ok:true,skipped:true,reason:'canonical_pending'};
+      }
     }
     if (claimed(el) || canonicalHUDPresent()) return {ok:true,skipped:true,reason:'canonical_hud'};
-    if (W.__ZZX_TICKER_LOADED || el.dataset.tickerLoaded === '1' || D.querySelector('script[data-zzx-ticker="1"]')) return {ok:true,skipped:true,reason:'legacy_deduped'};
+    if (W.__ZZX_TICKER_LOADED || el.dataset.tickerLoaded === '1' || D.querySelector('script[data-zzx-ticker="1"]:not([data-zzx-failed="1"])')) return {ok:true,skipped:true,reason:'legacy_deduped'};
+    // The homepage intentionally ships an empty #btc-ticker placeholder.
+    // Do not treat that placeholder as an already functioning ticker.
+    const placeholder = el.querySelector(':scope > #btc-ticker');
+    const empty = node => !node.children.length && !node.textContent.trim();
+    const available = () => el.isConnected && [...el.children].every(child => child === placeholder && empty(child)) && ![...el.childNodes].some(n=>n.nodeType===3 && n.textContent.trim());
+    if (!available()) return {ok:true,skipped:true,reason:'existing_mount'};
+    let inserted = [], replaced = false;
+    function rollback() {
+      if (claimed(el) || canonicalHUDPresent()) return;
+      inserted.forEach(node => { if (node.parentNode === el || node.parentNode === placeholder) node.remove(); });
+      if (replaced && !el.querySelector('#btc-ticker')) el.append(placeholder);
+    }
     try {
       const html = await loadHTML(siteURL('bitcoin/ticker/ticker.html',root));
-      if (claimed(el) || canonicalHUDPresent()) return {ok:true,skipped:true,reason:'canonical_claimed_during_fetch'};
-      if (el.children.length) return {ok:true,skipped:true,reason:'existing_mount'};
-      el.append(fragment(html,root));
+      if (claimed(el) || canonicalHUDPresent() || !available()) return {ok:true,skipped:true,reason:'claimed_during_fetch'};
+      const content = fragment(html,root); inserted = [...content.childNodes];
+      if (placeholder && content.querySelector('#btc-ticker')) { placeholder.replaceWith(content); replaced = true; }
+      else (placeholder || el).append(content);
       const r = await loadScriptOnce(siteURL('bitcoin/ticker/ticker.js',root),'data-zzx-ticker');
-      if (!r.ok) return r;
+      if (!r.ok) { rollback(); return r; }
       W.__ZZX_TICKER_LOADED = true; el.dataset.tickerLoaded = '1'; return {ok:true,fallback:true};
-    } catch (e) { console.warn('[ZZX legacy ticker]',e); return {ok:false,reason:'fetch_failed'}; }
+    } catch (e) { rollback(); console.warn('[ZZX legacy ticker]',e); return {ok:false,reason:'fetch_failed'}; }
   }
   function dispatch(name,detail) { W.dispatchEvent(new CustomEvent(name,{detail})); }
   let job = null, completed = false;
-  async function run() {
+  const mounted = {header:false,nav:false,footer:false};
+  const hasNav = el => !!el.querySelector('.navbar .nav-links,.navbar #navbar-links');
+  async function loadNav(root) {
+    const home = pathKey(new URL(location.href)) === pathKey(root);
+    const files = home ? ['index-nav.html','nav.html'] : ['nav.html','index-nav.html'];
+    let last;
+    for (const file of files) {
+      try {
+        const html = await loadHTML(siteURL('__partials/nav/'+file,root),6000);
+        if (!hasNav(fragment(html,root))) throw Error('Navigation fragment missing list');
+        return html;
+      } catch (error) { last = error; }
+    }
+    throw last;
+  }
+  async function run(options) {
     const root = scriptRoot, prefix = basePath, probePrefix = prefix || '/';
     W.ZZX = W.ZZX || {}; W.ZZX.PREFIX = prefix;
     W.ZZX_BASE = root.href; D.documentElement.setAttribute('data-zzx-prefix',prefix);
     try { W.sessionStorage.setItem('zzx.partials.prefix',probePrefix); } catch (_) {}
     const header = host('zzx-header',true), footer = host('zzx-footer');
-    const [h,n,f] = await Promise.allSettled(['__partials/header/header.html','__partials/nav/nav.html','__partials/footer/footer.html'].map(path => loadHTML(siteURL(path,root))));
-    const frame = {header:false,nav:false,footer:false};
-    if (h.status === 'fulfilled' && n.status === 'fulfilled') { header.replaceChildren(compose(h.value,n.value,root)); frame.header = true; frame.nav = true; }
-    else if (h.status === 'fulfilled') { if (!header.querySelector('.navbar')) header.replaceChildren(fragment(h.value,root)); frame.header = true; frame.nav = !!header.querySelector('.navbar .nav-links'); }
-    else if (n.status === 'fulfilled' && !header.querySelector('.navbar')) { header.append(fragment(n.value,root)); frame.nav = true; }
-    if (f.status === 'fulfilled') { footer.replaceChildren(fragment(f.value,root)); frame.footer = true; }
-    initNav(header); W.ZZXSite?.autoInit?.();
-    const credits = await loadScriptOnce(siteURL('__partials/credits/credits.js',root),'data-zzx-credits');
-    const detail = {prefix,probePrefix,credits,frame};
+    const refreshHeader = options.force || !mounted.header || !mounted.nav || !hasNav(header);
+    const refreshFooter = options.force || !mounted.footer || !footer.childNodes.length;
+    const [h,n,f] = await Promise.allSettled([
+      refreshHeader ? loadHTML(siteURL('__partials/header/header.html',root)) : Promise.resolve(null),
+      refreshHeader ? loadNav(root) : Promise.resolve(null),
+      refreshFooter ? loadHTML(siteURL('__partials/footer/footer.html',root)) : Promise.resolve(null)
+    ]);
+    const hOK = h.status === 'fulfilled' && h.value !== null;
+    const nOK = n.status === 'fulfilled' && n.value !== null;
+    if (hOK && nOK) {
+      const content = compose(h.value,n.value,root);
+      if (hasNav(content)) { header.replaceChildren(content); mounted.header = mounted.nav = true; }
+    } else if (hOK && !hasNav(header)) {
+      header.replaceChildren(fragment(h.value,root)); mounted.header = true; mounted.nav = hasNav(header);
+    } else if (nOK && !hasNav(header)) {
+      header.append(fragment(n.value,root)); mounted.nav = hasNav(header);
+    }
+    if (f.status === 'fulfilled' && f.value !== null) { footer.replaceChildren(fragment(f.value,root)); mounted.footer = true; }
+    const frame = {header:mounted.header,nav:hasNav(header),footer:mounted.footer};
+    initNav(header);
+    try { W.ZZXSite?.autoInit?.(); } catch (error) { console.warn('[ZZX autoInit]',error); }
+    // Runtime markup follows the frame DOM. Pass 06 starts the HUD on the
+    // frame event, so settle runtime before publishing readiness to consumers.
+    // Credits are optional and run concurrently rather than blocking the HUD.
+    const creditsJob = loadScriptOnce(siteURL('__partials/credits/credits.js',root),'data-zzx-credits');
+    const runtime = await loadRuntime(root);
+    const detail = {prefix,probePrefix,credits:{ok:null,pending:true},frame};
     W.__zzx_frame_ready = true; P.frameDetail = detail;
     dispatch('zzx:frame:ready',detail); dispatch('zzx:frame-ready',detail);
-    const runtime = await loadRuntime(root);
     const partial = {...detail,runtime}; P.partialDetail = partial; W.__zzx_partials_ready = true;
     dispatch('zzx:partials:ready',partial); dispatch('zzx:partials-ready',partial);
-    const ticker = await maybeLoadTickerFallback(root);
+    const [credits,ticker] = await Promise.all([creditsJob,maybeLoadTickerFallback(root)]);
+    detail.credits = partial.credits = credits;
     P.lastResults = {...partial,ticker}; P.prefix = prefix; P.probePrefix = probePrefix;
-    completed = frame.header && frame.nav && frame.footer && runtime.ok;
+    completed = frame.header && frame.nav && frame.footer && runtime.ok && (ticker.ok || ticker.skipped);
     return P.lastResults;
   }
   function boot(options = {}) {
     if (job) return job;
     if (completed && !options.force) return Promise.resolve(P.lastResults);
-    job = run().catch(error => { console.warn('[ZZX partials]',error); return {ok:false,error}; }).finally(() => { job = null; });
+    job = Promise.resolve().then(()=>run(options)).catch(error => { console.warn('[ZZX partials]',error); return {ok:false,error}; }).finally(() => { job = null; });
     return job;
   }
   P.boot = boot;
