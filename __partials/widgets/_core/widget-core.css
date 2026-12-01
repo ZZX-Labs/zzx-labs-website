@@ -1,388 +1,216 @@
 @import url("../_shared/zzx-expanded.css");
 @import url("../_shared/zzx-widget-controls.css");
 /* __partials/widgets/_core/widget-core.css
-   Shared visual primitives for all ZZX-Labs Bitcoin HUD widgets.
-   Outer rail/slot geometry belongs to ../../bitcoin-ticker-widget.css.
-*/
-
-:root {
-  --zzx-accent: #c0d674;
-  --zzx-accent-alt: #e6a42b;
-  --zzx-bg: #0b0b0b;
-  --zzx-bg-deep: #070707;
-  --zzx-bg-soft: #111;
-  --zzx-muted: #b7bf9a;
-  --zzx-dim: #777;
-  --zzx-error: #d67474;
-  --zzx-border: rgba(255, 255, 255, 0.14);
-  --zzx-border-soft: rgba(255, 255, 255, 0.07);
-  --zzx-border-strong: #2a2a2a;
-  --zzx-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-  --zzx-font-mono: "IBMPlexMono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-}
-
-.zzx-widget,
-[data-widget-root] {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  min-height: 0;
-  box-sizing: border-box;
-}
-
-/* Explicit hidden state must survive shared flex/control rules. */
-.zzx-widget[hidden],
-[data-widget-root][hidden],
-.btc-rail [hidden] {
-  display: none !important;
-}
-
-/* HUD toolbar inserted by hud-state.js. */
-.zzx-widgets__bar {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  width: 100%;
-  min-width: 0;
-  padding: 0.15rem 0 0.25rem;
-  box-sizing: border-box;
-}
-
-.zzx-widgets__spacer {
-  flex: 1 1 auto;
-  min-width: 0.5rem;
-}
-
-.zzx-widgets__btn,
-.btc-card button,
-.zzx-card button {
-  min-height: 30px;
-  box-sizing: border-box;
-  background: var(--zzx-bg-soft);
-  color: var(--zzx-accent);
-  border: 1px solid var(--zzx-border);
-  border-radius: 6px;
-  padding: 0.32rem 0.55rem;
-  font: inherit;
-  font-family: var(--zzx-font-mono);
-  cursor: pointer;
-}
-
-.zzx-widgets__btn:hover:where(:not(:disabled)),
-.zzx-widgets__btn:focus-visible,
-.btc-card button:hover:where(:not(:disabled)),
-.btc-card button:focus-visible,
-.zzx-card button:hover:where(:not(:disabled)),
-.zzx-card button:focus-visible {
-  color: var(--zzx-accent-alt);
-  border-color: var(--zzx-accent-alt);
-}
-
-.zzx-widgets__btn:focus-visible,
-.btc-card button:focus-visible,
-.zzx-card button:focus-visible {
-  outline: 2px solid var(--zzx-accent-alt);
-  outline-offset: 1px;
-}
-
-.zzx-widgets__btn[aria-pressed="true"],
-.zzx-widgets__btn[data-hud-active="1"] {
-  color: var(--zzx-accent);
-  border-color: var(--zzx-accent);
-  background: rgba(192, 214, 116, 0.08);
-}
-
-.btc-card,
-.zzx-card {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  overflow: hidden;
-  padding: 0.6rem 0.7rem;
-  background: var(--zzx-bg);
-  color: var(--zzx-accent);
-  border: 1px solid var(--zzx-border-strong);
-  border-radius: 10px;
-  box-shadow: var(--zzx-shadow);
-  font-family: var(--zzx-font-mono);
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.btc-card__title,
-.zzx-card__title {
-  min-width: 0;
-  margin-bottom: 0.35rem;
-  color: var(--zzx-accent-alt);
-  font-size: 1rem;
-  line-height: 1.15;
-  white-space: normal;
-  overflow: visible;
-  overflow-wrap: anywhere;
-}
-
-.btc-card__value,
-.zzx-card__value {
-  min-width: 0;
-  margin-bottom: 0.15rem;
-  color: var(--zzx-accent);
-  font-size: 1.3rem;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-  white-space: normal;
-  overflow: visible;
-  overflow-wrap: anywhere;
-}
-
-.btc-card__sub,
-.zzx-card__sub {
-  min-width: 0;
-  color: var(--zzx-muted);
-  font-size: 0.9rem;
-  line-height: 1.3;
-  white-space: normal;
-  overflow: visible;
-  overflow-wrap: anywhere;
-}
-
-.btc-card__label,
-.zzx-card__label,
-.btc-card__metric-label,
-.btc-card__field label {
-  color: var(--zzx-dim);
-  font-size: 0.68rem;
-  line-height: 1.2;
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
-}
-
-.btc-card__muted { color: var(--zzx-muted); }
-.btc-card__accent { color: var(--zzx-accent-alt); }
-.btc-card__error { color: var(--zzx-error); white-space: normal; }
-.btc-card__mono { font-family: var(--zzx-font-mono); font-variant-numeric: tabular-nums; }
-
-.btc-card__row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.65rem;
-  width: 100%;
-  min-width: 0;
-  padding: 0.15rem 0;
-}
-
-.btc-card__row > * { min-width: 0; }
-.btc-card__row > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
-
-.btc-card__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
-  gap: 0.4rem;
-  width: 100%;
-  min-width: 0;
-}
-
-.btc-card__metric {
-  min-width: 0;
-  padding: 0.4rem;
-  background: rgba(255, 255, 255, 0.018);
-  border: 1px solid var(--zzx-border-soft);
-  border-radius: 6px;
-}
-
-.btc-card__metric-label { display: block; margin-bottom: 0.12rem; }
-.btc-card__metric-value {
-  display: block;
-  color: var(--zzx-accent);
-  font-size: 0.92rem;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-.btc-card__form { display: grid; gap: 0.45rem; width: 100%; min-width: 0; }
-.btc-card__fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
-  gap: 0.4rem;
-  min-width: 0;
-}
-.btc-card__field { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
-.btc-card__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
-
-.btc-card input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"])),
-.btc-card select,
-.btc-card textarea,
-.zzx-card input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"])),
-.zzx-card select,
-.zzx-card textarea {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  padding: 0.38rem 0.45rem;
-  background: var(--zzx-bg-deep);
-  color: var(--zzx-accent);
-  border: 1px solid var(--zzx-bg-soft, #303030);
-  border-radius: 5px;
-  font: inherit;
-}
-
-/* Native control geometries are independent of text-field styling. */
-:where(.btc-card, .zzx-card) input:where([type="checkbox"], [type="radio"]) {
-  width: auto;
-  padding: 0;
-  accent-color: var(--zzx-accent);
-}
-:where(.btc-card, .zzx-card) input:where([type="range"]) {
-  width: 100%;
-  padding: 0;
-  accent-color: var(--zzx-accent);
-}
-:where(.btc-card, .zzx-card) textarea {
-  min-height: 4.5rem;
-  resize: vertical;
-}
-:where(.btc-card, .zzx-card) :is(input, select, textarea, button, a):focus-visible {
-  outline: 2px solid var(--zzx-accent-alt);
-  outline-offset: 2px;
-}
-
-.btc-card input:focus,
-.btc-card select:focus,
-.btc-card textarea:focus,
-.zzx-card input:focus,
-.zzx-card select:focus,
-.zzx-card textarea:focus {
-  border-color: var(--zzx-accent-alt);
-}
-
-.btc-card input::placeholder,
-.btc-card textarea::placeholder,
-.zzx-card input::placeholder,
-.zzx-card textarea::placeholder {
-  color: #65695b;
-}
-
-.btc-card option,
-.zzx-card option {
-  background: var(--zzx-bg);
-  color: var(--zzx-accent);
-}
-
-/* Include toolbar buttons even when they live outside a card. */
-.zzx-widgets__btn:disabled,
-:where(.btc-card, .zzx-card) :is(button, input, select, textarea):disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.btc-card__table-wrap { width: 100%; min-width: 0; overflow-x: auto; }
-.btc-rail table { width: 100%; max-width: 100%; border-collapse: collapse; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
-.btc-rail th,
-.btc-rail td { padding: 0.25rem 0.35rem; text-align: left; border-bottom: 1px solid var(--zzx-bg-soft, #222); white-space: nowrap; }
-.btc-rail th { color: var(--zzx-accent-alt); font-weight: normal; }
-.btc-rail td { color: var(--zzx-muted); }
-
-.btc-card__badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.12rem 0.35rem;
-  background: rgba(255, 255, 255, 0.02);
-  color: var(--zzx-muted);
-  border: 1px solid var(--zzx-border-strong, #353535);
-  border-radius: 999px;
-  font-size: 0.68rem;
-  white-space: nowrap;
-}
-.btc-card__badge--accent { color: var(--zzx-accent-alt); border-color: rgba(230, 164, 43, 0.35); }
-
-.btc-card__status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--zzx-status-color, var(--zzx-muted));
-  font-size: 0.76rem;
-}
-.btc-card__status::before {
-  content: "";
-  width: 0.45rem;
-  height: 0.45rem;
-  flex: 0 0 0.45rem;
-  border-radius: 50%;
-  background: currentColor;
-}
-/* Explicit badge status overrides an inherited card status. */
-:where(.btc-card, .zzx-card, .btc-card__status):is([data-status="ok"], [data-status="live"], [data-status="online"]) {
-  --zzx-status-color: var(--zzx-accent);
-}
-:where(.btc-card, .zzx-card, .btc-card__status):is([data-status="warn"], [data-status="warning"], [data-status="stale"], [data-status="loading"], [data-status="refreshing"], [data-status="connecting"]) {
-  --zzx-status-color: var(--zzx-accent-alt);
-}
-:where(.btc-card, .zzx-card, .btc-card__status):is([data-status="error"], [data-status="failed"]) {
-  --zzx-status-color: var(--zzx-error);
-}
-:where(.btc-card, .zzx-card, .btc-card__status):is([data-status="offline"], [data-status="unknown"]) {
-  --zzx-status-color: var(--zzx-dim);
-}
-/* The ticker supplies its own dot; suppress the generic generated dot. */
-.btc-card__status.bitcoin-ticker__state::before {
-  content: none;
-  display: none;
-}
-@supports selector(:has(*)) {
-  .btc-card__status:has(> [data-state-dot], > [data-status-dot], > .bitcoin-ticker__dot)::before {
-    content: none;
-    display: none;
+ * Legacy HUD primitives and standalone fallbacks. The global components
+ * layer owns common controls, typography and chart geometry. Keep the two
+ * existing shared imports and leave local widget skins unlayered.
+ * No lifecycle, drag handling, data fetching or playback logic here.
+ */
+@layer components {
+  :root,
+  :where([data-theme], .theme-light, .theme-dark, [data-contrast="high"], .contrast-high) {
+    --zzx-accent: var(--brand-green, #c0d674);
+    --zzx-accent-alt: var(--brand-amber, #e6a42b);
+    --zzx-bg: var(--surface-3, #0b0b0b);
+    --zzx-bg-deep: var(--surface-3, #070707);
+    --zzx-bg-soft: var(--surface, #111);
+    --zzx-muted: var(--zzx-c-label, var(--text-weak, #b7bf9a));
+    --zzx-dim: var(--zzx-c-muted, var(--text-mute, #9a9a9a));
+    --zzx-error: var(--danger, #d67474);
+    --zzx-border: var(--line-soft, rgba(255,255,255,.14));
+    --zzx-border-soft: var(--line-soft, rgba(255,255,255,.07));
+    --zzx-border-strong: var(--line, #2a2a2a);
+    --zzx-shadow: 0 6px 18px var(--elev-1, rgba(0,0,0,.25));
   }
-}
 
-.btc-card__progress {
-  width: 100%;
-  height: 7px;
-  overflow: hidden;
-  background: var(--zzx-bg, #171717);
-  border: 1px solid var(--zzx-bg-soft, #292929);
-  border-radius: 999px;
-}
-.btc-card__progress-bar {
-  display: block;
-  width: var(--progress, 0%);
-  max-width: 100%;
-  height: 100%;
-  background: var(--zzx-accent);
-  transition: width 0.25s ease;
-}
-.btc-rail progress { width: 100%; accent-color: var(--zzx-accent); }
+  /* Only runtime wrappers are flex containers. An arbitrary widget root may
+   * itself be a grid, a player or a chart. Do not impose a layout on it. */
+  :where(.zzx-widget, [data-widget-root]) {
+    box-sizing: border-box;
+    inline-size: 100%; max-inline-size: 100%; min-inline-size: 0;
+    min-block-size: 0;
+  }
+  :where(.zzx-widget:not([data-widget-root])) { display: flex; }
+  :where(.zzx-widget, [data-widget-root]) > * { min-inline-size: 0; }
 
-.btc-card__divider { width: 100%; height: 1px; margin: 0.4rem 0; background: var(--zzx-bg-soft, #222); }
-.btc-card__loading { color: var(--zzx-muted); animation: zzx-widget-pulse 1.35s ease-in-out infinite; }
+  /* Toolbar: preserve hud-state.js hooks and allow wrapping at any width. */
+  .zzx-widgets__bar {
+    grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center;
+    gap: var(--zzx-gap, .45rem); inline-size: 100%; min-inline-size: 0;
+    padding-block: .15rem .25rem; box-sizing: border-box;
+  }
+  .zzx-widgets__spacer { flex: 1 1 auto; min-inline-size: .5rem; }
 
-@keyframes zzx-widget-pulse {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
-}
+  /* Low-specificity legacy buttons. Explicit shared button, rotary and
+   * visualizer controls keep their dedicated styles and interaction geometry. */
+  :where(.zzx-widgets__btn, .btc-card button, .zzx-card button):not(:where(
+    .btn, .btn-secondary, .btn-outline, .btn-ghost, .btn-danger,
+    .zzx-knob-dial, .zzx-visualizer-action, .audio-btn, .video-btn,
+    .video-play-btn, .alert-close, [data-control-style="custom"]
+  )) {
+    box-sizing: border-box; min-block-size: 44px; min-inline-size: 44px;
+    max-inline-size: 100%; padding: .32rem .55rem;
+    background-color: var(--zzx-bg-soft); color: var(--zzx-accent);
+    border: 1px solid var(--zzx-border); border-radius: var(--zzx-r-sm, 6px);
+    font: 500 .85rem/1.35 var(--zzx-theme-font-mono, var(--font-mono, var(--zzx-font-mono, IBMPlexMono, monospace)));
+    cursor: pointer; overflow-wrap: anywhere; white-space: normal;
+    transition: color .15s ease, border-color .15s ease, background-color .15s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :where(.zzx-widgets__btn, .btc-card button, .zzx-card button):not(:where(
+      .btn, .btn-secondary, .btn-outline, .btn-ghost, .btn-danger,
+      .zzx-knob-dial, .zzx-visualizer-action, .audio-btn, .video-btn,
+      .video-play-btn, .alert-close, [data-control-style="custom"], :disabled, [aria-disabled="true"]
+    )):hover { color: var(--zzx-accent-alt); border-color: currentColor; }
+  }
+  :where(.zzx-widgets__btn):is([aria-pressed="true"], [data-hud-active="1"]) {
+    color: var(--zzx-accent); border-color: currentColor;
+    background-color: var(--zzx-bg-soft);
+    background-color: color-mix(in srgb, var(--zzx-accent) 8%, var(--zzx-bg-soft));
+  }
+  :where(.zzx-widgets__btn, .btc-card button, .zzx-card button):is(:disabled, [aria-disabled="true"]) {
+    opacity: .5; cursor: not-allowed;
+  }
+  :where(.zzx-widgets__bar, .btc-card, .zzx-card, [data-widget-root]) :where(button, input, select, textarea, a, summary):focus-visible {
+    outline: 2px solid var(--focus, var(--zzx-accent-alt)); outline-offset: 2px;
+  }
 
-@media (max-width: 420px) {
-  .btc-card,
-  .zzx-card { padding: 0.5rem; }
-  .btc-card__value,
-  .zzx-card__value { font-size: 1.15rem; }
-  .btc-card__sub,
-  .zzx-card__sub { font-size: 0.82rem; }
-  .btc-card__grid,
-  .btc-card__fields { grid-template-columns: minmax(0, 1fr); }
-  .btc-card__row { align-items: flex-start; flex-wrap: wrap; }
-  .btc-card__row > :last-child { overflow-wrap: anywhere; }
+  /* Card fallbacks match widgets-uniform.css rather than reintroducing a
+   * separate geometry. No clipping of controls, dropdowns or expanded views. */
+  :where(.btc-card, .zzx-card) {
+    box-sizing: border-box; inline-size: 100%; min-inline-size: 0; max-inline-size: 100%;
+    overflow: visible; padding: var(--zzx-pad, var(--zzx-theme-padding, .75rem));
+    background-color: var(--zzx-surf, var(--zzx-bg)); color: var(--text, #d1d1d1);
+    border: 1px solid var(--zzx-line, var(--zzx-border));
+    border-radius: var(--zzx-r, var(--zzx-theme-radius, 12px));
+    font-family: var(--zzx-theme-font-mono, var(--font-mono, var(--zzx-font-mono, IBMPlexMono, monospace)));
+    font-variant-numeric: tabular-nums; font-synthesis: none;
+    overflow-wrap: anywhere; word-break: normal;
+  }
+  :where(.btc-card__title, .zzx-card__title) {
+    min-inline-size: 0; margin-block-end: .35rem;
+    color: var(--zzx-c-flow, var(--zzx-accent-alt));
+    font: 400 1.05rem/1.2 var(--zzx-font-title, var(--font-display, AdultSwimFont, monospace));
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  :where(.btc-card__value, .zzx-card__value) {
+    min-inline-size: 0; margin-block-end: .15rem;
+    color: var(--zzx-c-price, var(--zzx-accent)); font-size: 1.35rem;
+    line-height: 1.25; font-variant-numeric: tabular-nums;
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  :where(.btc-card__sub, .zzx-card__sub) {
+    min-inline-size: 0; color: var(--zzx-muted); font-size: .86rem;
+    line-height: 1.35; white-space: normal; overflow-wrap: anywhere;
+  }
+  :where(.btc-card__label, .zzx-card__label, .btc-card__metric-label, .btc-card__field label) {
+    color: var(--zzx-dim); font-size: .75rem; line-height: 1.35;
+    letter-spacing: .035em; text-transform: uppercase; overflow-wrap: anywhere;
+  }
+  .btc-card__muted { color: var(--zzx-muted); }
+  .btc-card__accent { color: var(--zzx-accent-alt); }
+  .btc-card__error { color: var(--zzx-error); white-space: normal; }
+  .btc-card__mono { font-family: var(--zzx-theme-font-mono, var(--font-mono, IBMPlexMono, monospace)); font-variant-numeric: tabular-nums; }
 
-}
+  :where(.btc-card__row) {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+    gap: .25rem .65rem; inline-size: 100%; min-inline-size: 0; padding-block: .15rem;
+  }
+  :where(.btc-card__row) > * { min-inline-size: 0; max-inline-size: 100%; }
+  :where(.btc-card__row) > :last-child { text-align: end; font-variant-numeric: tabular-nums; }
+  :where(.btc-card__grid, .btc-card__fields) {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--zzx-core-metric-min, 120px)), 1fr));
+    gap: var(--zzx-gap, .45rem); inline-size: 100%; min-inline-size: 0;
+  }
+  :where(.btc-card__fields) { --zzx-core-metric-min: 130px; }
+  :where(.btc-card__metric) {
+    box-sizing: border-box; min-inline-size: 0; padding: .4rem;
+    background-color: var(--zzx-surf-2, var(--zzx-bg-soft));
+    border: 1px solid var(--zzx-border-soft); border-radius: var(--zzx-r-sm, 10px);
+  }
+  .btc-card__metric-label { display: block; margin-block-end: .12rem; }
+  .btc-card__metric-value { display: block; color: var(--zzx-accent); font-size: .92rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  :where(.btc-card__form) { display: grid; gap: var(--zzx-gap, .45rem); inline-size: 100%; min-inline-size: 0; margin: 0; }
+  :where(.btc-card__field) { display: flex; flex-direction: column; gap: .15rem; min-inline-size: 0; }
+  :where(.btc-card__actions) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zzx-gap, .45rem); }
 
-@media (pointer: coarse) {
-  .zzx-widgets__btn { min-height: 44px; }
-}
+  /* Native text fields only. Never style hidden inputs, switches, range
+   * sliders, color pickers, file inputs or specialized exchange selectors. */
+  :where(.btc-card, .zzx-card) :where(input:not([type]), input:is([type="text"], [type="email"], [type="password"], [type="number"], [type="search"], [type="url"], [type="tel"], [type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]), select:not([data-exchange]), textarea):not(:where([data-form-style="custom"], [data-form-style="custom"] *, [data-control-style="custom"])) {
+    box-sizing: border-box; inline-size: 100%; min-inline-size: 0; max-inline-size: 100%;
+    min-block-size: 44px; padding: .38rem .45rem;
+    background-color: var(--zzx-bg-deep); color: var(--text, #d1d1d1);
+    border: 1px solid var(--zzx-border); border-radius: var(--zzx-r-sm, 6px);
+    font: inherit; font-size: max(1rem, 16px);
+  }
+  :where(.btc-card, .zzx-card) :where(input, textarea)::placeholder { color: var(--zzx-dim); opacity: 1; }
+  :where(.btc-card, .zzx-card) :where(option) { background-color: var(--zzx-bg); color: var(--text, #d1d1d1); }
+  :where(.btc-card, .zzx-card) :where(textarea):not(:where([data-form-style="custom"], [data-form-style="custom"] *, [data-control-style="custom"])) { min-block-size: 4.5rem; resize: vertical; }
+  :where(.btc-card, .zzx-card) :where(input:is([type="checkbox"], [type="radio"]):not(.zzx-switch-input), input[type="range"]:not(.zzx-knob-input, .zzx-fader-input, .audio-range, .video-range, [data-control-style="custom"])) { accent-color: var(--zzx-accent); }
+  :where(.btc-card, .zzx-card) :where(input[type="range"]:not(.zzx-knob-input, .zzx-fader-input, .audio-range, .video-range, [data-control-style="custom"])) { max-inline-size: 100%; }
+  :where(.btc-card, .zzx-card) :where(input, select, textarea):disabled { opacity: .55; cursor: not-allowed; }
 
-@media (prefers-reduced-motion: reduce) {
-  .btc-card__loading { animation: none; }
-  .btc-card__progress-bar,
-  .zzx-widgets__btn { transition: none; }
+  /* Legacy table wrappers opt into the same continuous scroll behavior as
+   * table-scroll. Semantic table groups remain intact; custom skins opt out. */
+  :where(.btc-card__table-wrap):not(:where([data-table-style="custom"], [data-table-style="custom"] *)) {
+    box-sizing: border-box; inline-size: 100%; min-inline-size: 0; max-inline-size: 100%;
+    max-block-size: var(--zzx-widget-list-height, min(60vh, 320px)); overflow: auto;
+    border: 1px solid var(--zzx-border); border-radius: var(--zzx-r-sm, 10px);
+    overscroll-behavior: contain;
+  }
+  :where(.btc-rail, .btc-card, .zzx-card) :where(table):not(:where([data-table-style="custom"], [data-table-style="custom"] *, .zzx-ui-table, .zzx-ui-table--sticky)) {
+    inline-size: 100%; margin-block: 0; font-size: .85rem; font-variant-numeric: tabular-nums;
+    --zzx-table-cell-block: .4rem; --zzx-table-cell-inline: .55rem;
+  }
+  :where(.btc-card__table-wrap) > :where(table):not(:where([data-table-style="custom"], [data-table-style="custom"] *, .zzx-ui-table, .zzx-ui-table--sticky)) { border-collapse: separate; border-spacing: 0; }
+  :where(.btc-card__table-wrap) > :where(table):not(:where([data-table-style="custom"], [data-table-style="custom"] *, .zzx-ui-table, .zzx-ui-table--sticky)) > thead {
+    position: sticky; inset-block-start: 0; z-index: 1; background-color: var(--table-header-bg, var(--zzx-bg-soft));
+  }
+  :where(.btc-card__table-wrap):focus-visible { outline: 2px solid var(--focus, var(--zzx-accent-alt)); outline-offset: 2px; }
+
+  .btc-card__badge {
+    display: inline-flex; align-items: center; max-inline-size: 100%; padding: .12rem .35rem;
+    background-color: var(--zzx-bg-soft); color: var(--zzx-muted);
+    border: 1px solid var(--zzx-border-strong); border-radius: 999px;
+    font-size: .75rem; overflow-wrap: anywhere;
+  }
+  .btc-card__badge--accent { color: var(--zzx-accent-alt); border-color: currentColor; }
+  .btc-card__status {
+    display: inline-flex; align-items: center; gap: .35rem;
+    color: var(--zzx-status-color, var(--zzx-muted)); font-size: .76rem; overflow-wrap: anywhere;
+  }
+  .btc-card__status::before { content: ""; inline-size: .45rem; block-size: .45rem; flex: 0 0 .45rem; border-radius: 50%; background: currentColor; }
+  :where(.btc-card, .zzx-card, .btc-card__status):is([data-status="ok"], [data-status="live"], [data-status="online"]) { --zzx-status-color: var(--zzx-accent); }
+  :where(.btc-card, .zzx-card, .btc-card__status):is([data-status="warn"], [data-status="warning"], [data-status="stale"], [data-status="loading"], [data-status="refreshing"], [data-status="connecting"]) { --zzx-status-color: var(--zzx-accent-alt); }
+  :where(.btc-card, .zzx-card, .btc-card__status):is([data-status="error"], [data-status="failed"]) { --zzx-status-color: var(--zzx-error); }
+  :where(.btc-card, .zzx-card, .btc-card__status):is([data-status="offline"], [data-status="unknown"]) { --zzx-status-color: var(--zzx-dim); }
+  .btc-card__status.bitcoin-ticker__state::before { content: none; display: none; }
+  @supports selector(:has(*)) {
+    .btc-card__status:has(> [data-state-dot], > [data-status-dot], > .bitcoin-ticker__dot)::before { content: none; display: none; }
+  }
+  .btc-card__progress { inline-size: 100%; block-size: 7px; box-sizing: border-box; overflow: hidden; background-color: var(--zzx-bg); border: 1px solid var(--zzx-border); border-radius: 999px; }
+  .btc-card__progress-bar { display: block; inline-size: var(--progress, 0%); max-inline-size: 100%; block-size: 100%; background-color: var(--zzx-accent); transition: inline-size .25s ease; }
+  :where(.btc-rail) :where(progress):not(.zzx-fader-meter) { inline-size: 100%; accent-color: var(--zzx-accent); }
+  .btc-card__divider { inline-size: 100%; block-size: 1px; margin-block: .4rem; background-color: var(--zzx-border); }
+  .btc-card__loading { color: var(--zzx-muted); animation: zzx-widget-pulse 1.35s ease-in-out 3; }
+  @keyframes zzx-widget-pulse { 0%,100% { opacity: 1; } 50% { opacity: .6; } }
+
+  /* Native hidden attributes remain authoritative, including mounted widgets. */
+  :where(.zzx-widget, [data-widget-root], .btc-card, .zzx-card)[hidden]:not([hidden="until-found"]),
+  :where(.btc-rail, .zzx-widget, [data-widget-root], .btc-card, .zzx-card) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .btc-card__loading { animation: none; }
+    :where(.btc-card__progress-bar, .zzx-widgets__btn, .btc-card button, .zzx-card button) { transition: none; }
+  }
+  @media (forced-colors: active) {
+    :where(.btc-card, .zzx-card, .btc-card__metric, .btc-card__badge, .btc-card__table-wrap, .zzx-widgets__btn, .btc-card__progress) { border-color: CanvasText; }
+    .btc-card__progress-bar { background-color: Highlight; }
+    :where(.zzx-widgets__btn)[aria-pressed="true"] { outline: 2px solid Highlight; }
+  }
+  @media print {
+    :where(.btc-card__table-wrap) { max-block-size: none; overflow: visible; }
+    :where(.btc-card__table-wrap) > table > thead { position: static; }
+    :where(.zzx-widgets__bar) { display: none; }
+    .btc-card__loading { animation: none; }
+  }
 }
