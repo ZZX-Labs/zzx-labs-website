@@ -4,45 +4,82 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <meta name="description" content="ZZX-Labs R&D homepage for a private technology research and development laboratory focused on Bitcoin, AI, ML, cybersecurity, OSINT, software, hardware, firmware, web systems, research, tools, services, downloads, and Bitcoin-native commerce." />
-  <title>[ZZX-Labs R&D]</title>
+  <meta name="description" content="ZZX-Labs R&amp;D homepage for a private technology research and development laboratory focused on Bitcoin, AI, ML, cybersecurity, OSINT, software, hardware, firmware, web systems, research, tools, services, downloads, and Bitcoin-native commerce." />
+  <title>[ZZX-Labs R&amp;D]</title>
+
+  <base href="/" />
 
   <link rel="icon" href="/static/icons/favicon.ico" type="image/x-icon">
   <link rel="icon" href="/static/icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="/static/icons/favicon-16.png" sizes="16x16" type="image/png">
   <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
-
-  <base href="/" />
-
   <meta name="asset-version" content="" />
 
-  <link rel="stylesheet" href="/__partials/operations-center/styles.css" />
+  <link rel="stylesheet" href="/__partials/operations-center/style.css" />
   <link rel="stylesheet" href="/static/styles.css" />
   <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/static/css/theme-controls.css" />
 
   <script src="/__partials/operations-center/script.js" defer></script>
+  <script src="/static/js/theme.js" defer></script>
+  <script src="/static/js/modules/theme-controls.js" defer></script>
   <script src="/static/script.js" defer></script>
   <script src="/script.js" defer></script>
 </head>
-
 <body class="home zzx-site-page zzx-page-home zzx-page-root-index">
 <header>
   <div id="zzx-header"></div>
 </header>
 
-<main>
+<main id="main-content">
   <br>
 
-  <section class="settings">
+  <!-- Sitewide settings and theme selection: preserve both mount IDs. -->
+  <section class="settings" aria-label="Site settings and appearance">
     <div id="settings-container">
       <div id="settings"></div>
-      <div id="themes"></div>
+      <div id="themes">
+        <aside class="zzx-theme-controls" data-zzx-theme-controls aria-label="Site appearance">
+          <div class="ztc-bar">
+            <div class="ztc-heading">
+              <span class="ztc-title">Site appearance</span>
+              <span class="ztc-current" data-ztc-current>Default branding</span>
+            </div>
+            <div class="ztc-select-group">
+              <label for="zzx-site-theme">Theme</label>
+              <select id="zzx-site-theme" data-ztc-select disabled>
+                <option value="">ZZX-Labs default</option>
+              </select>
+            </div>
+            <button type="button" data-ztc-reset disabled>Reset</button>
+            <details class="ztc-options" data-ztc-options>
+              <summary>Theme options</summary>
+              <div class="ztc-options-body">
+                <label for="zzx-theme-search">Filter themes</label>
+                <input id="zzx-theme-search" data-ztc-search type="search" placeholder="Name or filename" autocomplete="off" disabled>
+                <form data-ztc-form>
+                  <label for="zzx-theme-file">Load by filename</label>
+                  <div class="ztc-file-row">
+                    <input id="zzx-theme-file" data-ztc-file type="text" placeholder="name.theme.json" spellcheck="false" autocomplete="off" maxlength="128" required disabled>
+                    <button type="submit" data-ztc-load disabled>Apply</button>
+                  </div>
+                </form>
+                <button type="button" data-ztc-refresh disabled>Refresh theme catalog</button>
+                <p class="ztc-hint">Local themes: <code>static/colors/themes/</code>. Selection is saved by the theme controller.</p>
+              </div>
+            </details>
+          </div>
+          <p class="ztc-status" data-ztc-status role="status" aria-live="polite" aria-atomic="true">Loading theme catalog…</p>
+          <noscript><p class="ztc-status">Enable JavaScript to select a custom theme.</p></noscript>
+        </aside>
+      </div>
     </div>
-  </section
+  </section>
 
   <br>
 
-  <section class="widgets">
+  <!-- Canonical Bitcoin HUD mount; do not rename or duplicate these IDs. -->
+  <section class="widgets" aria-label="Bitcoin ticker and widgets">
     <div id="ticker-container">
       <div id="btc-ticker"></div>
     </div>
@@ -50,13 +87,13 @@
 
   <br>
 
-  <section class="hero">
-    <div class="hero-overlay"></div>
+  <section class="hero" aria-labelledby="home-title">
+    <div class="hero-overlay" aria-hidden="true"></div>
 
     <div class="hero-content">
       <p class="zzx-kicker">Private Technology Research &amp; Development Laboratory</p>
 
-      <h1>[ZZX-Labs]</h1>
+      <h1 id="home-title">[ZZX-Labs]</h1>
       <h4>A Private Technology Research &amp; Development Laboratory</h4>
 
       <ul class="areas">
@@ -94,14 +131,13 @@
         <li>Robotics</li>
         <li>DROIDS</li>
         <li>DROEDS</li>
-        <li>Detterents</li>
+        <li>Deterrents</li>
         <li>Detectors</li>
         <li>Jammers</li>
         <li>Interceptors</li>
       </ul>
 
       <br>
-
       <p class="notice">NOTICE: Site is currently undergoing maintenance &amp; under construction.</p>
 
       <div class="cta-row">
@@ -112,35 +148,23 @@
       </div>
 
       <br>
-
       <h5 class="slogan">Creatively translating imagination into functionality within technical limitations.</h5>
-
       <br>
     </div>
   </section>
 
   <br>
-
-  <section class="operations-center">
-    <div
-      id="zzx-operations-center"
-      data-include="/__partials/operations-center/index.html"
-    >
-      <noscript>
-        <p>Enable JavaScript to load the Operations Center.</p>
-      </noscript>
+  <section class="operations-center" aria-label="Operations Center">
+    <div id="zzx-operations-center" data-include="/__partials/operations-center/index.html">
+      <noscript><p>Enable JavaScript to load the Operations Center.</p></noscript>
     </div>
   </section>
- 
-
 </main>
 
 <br>
-
 <footer>
   <div id="zzx-footer"></div>
 </footer>
-
 <br>
 </body>
 </html>
