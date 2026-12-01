@@ -1,94 +1,183 @@
-/* static/css/features.css
-   Features section (components layer)
-   Grid-based, variable-driven, a11y-friendly
-*/
-
-/* ========== SECTION WRAPPER ========== */
+/* static/css/features.css — shared feature sections (components layer).
+ * Keep the original 3/2/1-column layout and 1200px content rail.
+ * Color and font policy belong to colors.css and fonts.css. Only feature
+ * components are styled here; widget-specific cards remain independent.
+ */
 .features {
-    inline-size: 100%;
-    background-color: var(--bg);
-    box-sizing: border-box;
-    padding: 4rem 2rem;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  background-color: var(--zzx-theme-features-bg, var(--bg, #282828));
+  padding-block: var(--zzx-features-section-padding, clamp(2rem, 5vw, 4rem));
+  padding-inline: var(--zzx-features-gutter, clamp(1rem, 3vw, 2rem));
 }
 
-/* Responsive grid: 3 -> 2 -> 1 columns */
 .features-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2rem;
-    margin-inline: auto;
-    max-width: 1200px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--zzx-features-gap, var(--zzx-theme-gap, 2rem));
+  inline-size: 100%;
+  max-inline-size: var(--zzx-features-width, 1200px);
+  min-inline-size: 0;
+  margin-inline: auto;
+  align-items: stretch;
 }
+.features-grid > * { min-inline-size: 0; max-inline-size: 100%; }
 
+/* Preserve the established viewport breakpoints. */
 @media (max-width: 992px) {
-    .features-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .features-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 768px) {
-    .features-grid { grid-template-columns: 1fr; }
+  .features-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--zzx-features-gap, var(--zzx-theme-gap, 1.25rem));
+  }
+}
+/* Also respond to narrow embedded sections on wide desktop viewports.
+ * Browsers without container queries retain the viewport fallback above.
+ */
+@supports (container-type: inline-size) {
+  .features { container: zzx-features / inline-size; }
+  @container zzx-features (max-width: 760px) {
+    .features-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container zzx-features (max-width: 520px) {
+    .features-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 768px) {
+    .features-grid { grid-template-columns: minmax(0, 1fr); }
+  }
 }
 
-/* ========== FEATURE CARD ========== */
+/* Feature cards. Alias through the color registry to retain light and
+ * high-contrast scopes; local overrides do not change other cards.
+ */
 .feature {
-    background-color: var(--card-bg, #333);
-    color: var(--card-fg, var(--text));
-    border-radius: 8px;
-    padding: 2rem 1.25rem;
-    text-align: center;
-    box-shadow: 0 4px 8px var(--elev-1, rgba(0,0,0,0.3));
-    transition: transform 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
-    position: relative;
-    overflow: hidden;
+  --zzx-feature-surface: var(--card-bg, var(--zzx-theme-panel, #333));
+  --zzx-feature-hover: var(--card-bg-hover, #1f1f1f);
+  --zzx-feature-text: var(--card-fg, var(--text, #d1d1d1));
+  --zzx-feature-amber: var(--brand-amber, var(--accent, #e6a42b));
+  --zzx-feature-green: var(--brand-green, var(--accent-2, #c0d674));
+  --zzx-feature-focus: var(--focus, var(--zzx-feature-amber));
+  --zzx-feature-radius: var(--zzx-theme-radius, 8px);
+  --zzx-feature-shadow: 0 4px 8px var(--elev-1, rgba(0,0,0,.3));
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  position: relative;
+  background-color: var(--zzx-feature-surface);
+  color: var(--zzx-feature-text);
+  border-radius: var(--zzx-feature-radius);
+  padding: var(--zzx-feature-padding, var(--zzx-theme-padding, 2rem 1.25rem));
+  text-align: center;
+  box-shadow: var(--zzx-feature-shadow);
+  overflow: visible;
+  overflow-wrap: anywhere;
+  transition: background-color .25s ease, box-shadow .25s ease;
 }
 
-.feature:hover,
-.feature:focus-within {
-    transform: translateY(-6px);
-    background-color: var(--card-bg-hover, #1f1f1f);
-    box-shadow: 0 6px 16px var(--elev-2, rgba(0,0,0,0.4));
-    cursor: pointer;
+/* Only actual controls or explicitly interactive cards imply activation.
+ * The modifier is visual only: use native links/buttons for semantics.
+ */
+:where(a[href], button).feature,
+.feature:is(.feature-interactive, .card-interactive, .link-card) {
+  cursor: pointer;
+  color: var(--zzx-feature-text);
+  text-decoration: none;
 }
-
-/* Title */
-.feature h3 {
-    font-family: 'Adult Swim Font', 'IBM Plex Mono', monospace;
-    font-size: 1.8rem;
-    color: var(--accent, #e6a42b);
-    margin-bottom: 0.8rem;
-    line-height: 1.25;
-}
-
-/* Copy */
-.feature p {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 1rem;
-    color: var(--text, #d1d1d1);
-    line-height: 1.6;
-}
-
-/* Optional icon slot */
-.feature-icon {
-    inline-size: 64px;
-    block-size: 64px;
-    margin-inline: auto;
-    margin-bottom: 1rem;
-    border-radius: 12px;
-    background: var(--surface-3, #111);
-    border: 1px solid var(--line-soft, #3e3e3e);
-    display: grid;
-    place-items: center;
-    color: var(--accent-2, #c0d674);
-    font-size: 1.75rem; /* for emoji/icon-fonts */
-}
-
-/* Link inside card */
-.feature a {
-    color: var(--brand-green, #c0d674);
+@media (hover: hover) and (pointer: fine) {
+  :where(a[href], button).feature:not(:disabled, [aria-disabled="true"]):hover,
+  .feature:is(.feature-interactive, .card-interactive, .link-card):not(:disabled, [aria-disabled="true"]):hover {
+    background-color: var(--zzx-feature-hover);
+    color: var(--zzx-feature-text);
+    box-shadow: 0 6px 16px var(--elev-2, rgba(0,0,0,.4));
     text-decoration: none;
-    transition: color 0.2s ease, text-decoration 0.2s ease;
+  }
 }
-.feature a:hover { color: var(--accent, #e6a42b); text-decoration: underline; }
+.feature:focus-visible {
+  outline: 2px solid var(--zzx-feature-focus);
+  outline-offset: 3px;
+}
+.feature:focus-within {
+  box-shadow: var(--zzx-feature-shadow), 0 0 0 1px var(--zzx-feature-focus);
+}
+.feature:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }
 
-/* Reduced motion */
+.feature h3 {
+  font-family: var(--font-display, var(--zzx-font-display, AdultSwimFont, monospace));
+  font-size: clamp(1.35rem, 1.1rem + 1vw, 1.8rem);
+  color: var(--zzx-feature-amber);
+  margin-block: 0 .8rem;
+  line-height: 1.25;
+}
+.feature p {
+  font-family: var(--font-body, var(--zzx-font-mono, IBMPlexMono, monospace));
+  font-size: 1rem;
+  color: var(--zzx-feature-text);
+  line-height: 1.6;
+}
+.feature > p:last-child { margin-block-end: 0; }
+
+/* Existing optional icon slot: SVG, raster or text glyphs. */
+.feature-icon {
+  box-sizing: border-box;
+  inline-size: var(--zzx-feature-icon-size, 64px);
+  max-inline-size: 100%;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  margin-block-end: 1rem;
+  border-radius: var(--zzx-theme-radius, 12px);
+  background-color: var(--surface-3, #111);
+  border: 1px solid var(--line-soft, #3e3e3e);
+  display: grid;
+  place-items: center;
+  color: var(--brand-green, var(--accent-2, #c0d674));
+  font-size: 1.75rem;
+  line-height: 1;
+}
+.feature-icon > :where(img, svg) {
+  display: block;
+  inline-size: 60%;
+  block-size: auto;
+  max-block-size: 60%;
+  object-fit: contain;
+}
+
+/* Ordinary links only — preserve all shared button variants. */
+.feature :where(a:not(.btn, .btn-secondary, .btn-outline, .btn-ghost, .btn-danger, .zzx-ui-button, .media-btn, [role="button"])) {
+  color: var(--zzx-feature-green);
+  text-decoration: none;
+  text-underline-offset: .18em;
+  transition: color .2s ease;
+}
+.feature :where(a:not(.btn, .btn-secondary, .btn-outline, .btn-ghost, .btn-danger, .zzx-ui-button, .media-btn, [role="button"])):is(:hover, :focus-visible) {
+  color: var(--zzx-feature-amber);
+  text-decoration: underline;
+}
+.feature-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--zzx-theme-gap, .75rem);
+  min-inline-size: 0;
+  margin-block-start: 1rem;
+}
+.feature-compact { --zzx-feature-padding: 1rem; }
 @media (prefers-reduced-motion: reduce) {
-    .feature { transition: none; transform: none !important; }
+  .feature, .feature a { transition: none; }
+}
+@media (forced-colors: active) {
+  .feature { outline: 1px solid CanvasText; box-shadow: none; }
+  .feature:focus-visible { outline: 2px solid Highlight; }
+  .feature-icon { border-color: CanvasText; }
+}
+@media print {
+  .features { background: transparent; padding: 0; }
+  .features-grid { display: block; }
+  .features-grid > * + * { margin-block-start: 1rem; }
+  .feature { box-shadow: none; background: transparent; color: #000; break-inside: avoid; }
+  .feature :is(h3, p, a) { color: #000; }
+  .feature-icon { background: transparent; color: #000; }
 }
