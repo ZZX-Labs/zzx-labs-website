@@ -1,303 +1,436 @@
-<section class="container zzx-panel">
-    <p class="zzx-kicker">Operations Center</p>
-    <h2>Research, Engineering, Bitcoin, Intelligence</h2>
-
-    <p>
-      ZZX-Labs R&D is an independent private technology research and development laboratory focused on practical
-      systems, open-source technology, Bitcoin-native infrastructure, cyber defense, intelligence workflows, software,
-      hardware, firmware, AI, ML, OSINT, research publishing, technical services, and long-term infrastructure design.
-    </p>
-
-    <div class="zzx-card-grid">
-      <a class="zzx-card link-card" href="/research">
-        <h3>Research</h3>
-        <p>Papers, reports, analysis, disclosures, datasets, projects, archives, authors, tags, and research timelines.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/projects">
-        <h3>Projects</h3>
-        <p>Software, hardware, firmware, AI, Bitcoin, cybersecurity, media, data, and research-driven project systems.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/tools">
-        <h3>Tools</h3>
-        <p>Bitnodes, BPI, CyberChef, Mempool.space, World Factbook, site tools, staff tools, and public utilities.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/shop">
-        <h3>Shop</h3>
-        <p>Software, source code, datasets, reports, templates, media, apparel, services, memberships, and subscriptions.</p>
-      </a>
+<!-- __partials/operations-center/index.html
+     Load this fragment through the parent page's include system.
+     Host: load /__partials/operations-center/style.css and script.js once.
+     This fragment deliberately contains no inline script or style. -->
+<div class="zzx-operations-center" data-zzx-operations data-ops-view="grid" role="region" aria-label="ZZX-Labs Operations Center">
+  <header class="ops-intro">
+    <div class="ops-intro__copy">
+      <p class="ops-eyebrow">ZZX-Labs R&amp;D <span class="ops-eyebrow__divider" aria-hidden="true">/</span> Operations Center</p>
+      <h2 class="ops-title">Research, Engineering,<br><span>Bitcoin, Intelligence.</span></h2>
+      <p class="ops-lead">An independent private technology research and development laboratory. Explore practical systems, open-source technology, Bitcoin infrastructure, cyber defense, intelligence workflows, software, hardware, firmware, AI, ML, OSINT, and research publishing.</p>
+      <div class="ops-intro__actions">
+        <a class="ops-button ops-button--primary" href="/research">Explore research</a>
+        <a class="ops-button ops-button--secondary" href="/contact">Discuss a project</a>
+      </div>
     </div>
-  </section><br>
+    <aside class="ops-brief" aria-label="Directory overview">
+      <p class="ops-brief__label">One directory. Multiple disciplines.</p>
+      <dl class="ops-metrics">
+        <div><dt>Directory entries</dt><dd data-ops-total>50</dd></div>
+        <div><dt>Collections</dt><dd data-ops-collection-total>9</dd></div>
+      </dl>
+      <p class="ops-brief__copy">Follow a research question, find a working utility, explore an engineering domain, or prepare a technical brief.</p>
+      <a class="ops-text-link" href="/notice">Under active development · View notices</a>
+    </aside>
+  </header>
 
-  <section class="container zzx-panel">
-    <p class="zzx-kicker">Bitcoin Intelligence</p>
-    <h2>Bitcoin Operations Layer</h2>
-
-    <p>
-      Bitcoin is the monetary and infrastructure spine of ZZX-Labs. The site is being built around BTC-native payments,
-      price intelligence, node monitoring, mempool research, mining analytics, market data, and future Lightning-aware
-      service workflows.
-    </p>
-
-    <div class="zzx-card-grid">
-      <a class="zzx-card link-card" href="/tools/bpi">
-        <h3>BPI</h3>
-        <p>Bitcoin Price Intelligence, latest BTC price records, ticker data, exchange references, and conversion feeds.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/tools/bitnodes">
-        <h3>Bitnodes</h3>
-        <p>Bitcoin node intelligence, node counts, countries, cities, versions, ASNs, Tor nodes, and network health.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/tools/mempoolspace">
-        <h3>Mempool.space</h3>
-        <p>Mempool, fee market, block, transaction, confirmation, mining, and Bitcoin network-analysis tooling.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/payments">
-        <h3>Payments</h3>
-        <p>Bitcoin-only payments, invoices, receipts, confirmations, retainers, subscriptions, services, and shop orders.</p>
-      </a>
+  <div class="ops-toolbar" data-ops-enhanced hidden>
+    <label class="ops-search">
+      <span class="ops-field-label">Search the directory</span>
+      <span class="ops-search__field">
+        <span class="ops-search__icon" aria-hidden="true"></span>
+        <input type="search" data-ops-search placeholder="Search topics, tools, or paths" autocomplete="off" spellcheck="false">
+      </span>
+    </label>
+    <div class="ops-toolbar__options">
+      <div class="ops-view" role="group" aria-label="Directory layout">
+        <button class="ops-control" type="button" data-ops-action="view" data-ops-value="grid" aria-pressed="true">Grid</button>
+        <button class="ops-control" type="button" data-ops-action="view" data-ops-value="list" aria-pressed="false">List</button>
+      </div>
+      <button class="ops-control ops-control--quiet" type="button" data-ops-action="clear">Clear filters</button>
     </div>
-  </section><br>
+  </div>
 
-  <section class="container zzx-panel">
-    <p class="zzx-kicker">Research Library</p>
-    <h2>Research &amp; Publications</h2>
+  <div class="ops-layout">
+    <aside class="ops-sidebar" data-ops-enhanced hidden>
+      <nav class="ops-navigation" aria-label="Operations Center collections">
+        <p class="ops-sidebar__label">Collections</p>
+        <div class="ops-navigation__items">
+          <button class="ops-collection" type="button" data-ops-action="collection" data-ops-value="all" aria-pressed="true"><span>All destinations</span><span class="ops-count" data-ops-nav-count="all">50</span></button>
+          <button class="ops-collection" type="button" data-ops-action="collection" data-ops-value="overview" aria-pressed="false"><span>Start here</span><span class="ops-count" data-ops-nav-count="overview">4</span></button>
+          <button class="ops-collection" type="button" data-ops-action="collection" data-ops-value="bitcoin" aria-pressed="false"><span>Bitcoin</span><span class="ops-count" data-ops-nav-count="bitcoin">4</span></button>
+          <button class="ops-collection" type="button" data-ops-action="collection" data-ops-value="research" aria-pressed="false"><span>Research</span><span class="ops-count" data-ops-nav-count="research">8</span></button>
+          <button class="ops-collection" type="button" data-ops-action="collection" data-ops-value="tools" aria-pressed="false"><span>Tools</span><span class="ops-count" data-ops-nav-count="tools">4</span></button>
+          <button class="ops-collection" type="button" data-ops-action="collection" data-ops-value="expertise" aria-pressed="false"><span>Expertise</span><span class="ops-count" data-ops-nav-count="expertise">10</span></button>
+          <button class="ops-collection" type="button" data-ops-action="collection" data-ops-value="services" aria-pressed="false"><span>Services</span><span class="ops-count" data-ops-nav-count="services">4</span></button>
+          <button class="ops-collection" type="button" data-ops-action="collection" data-ops-value="shop" aria-pressed="false"><span>Shop</span><span class="ops-count" data-ops-nav-count="shop">8</span></button>
+          <button class="ops-collection" type="button" data-ops-action="collection" data-ops-value="projects" aria-pressed="false"><span>Projects &amp; portfolio</span><span class="ops-count" data-ops-nav-count="projects">4</span></button>
+          <button class="ops-collection" type="button" data-ops-action="collection" data-ops-value="docs" aria-pressed="false"><span>Docs &amp; legal</span><span class="ops-count" data-ops-nav-count="docs">4</span></button>
+        </div>
+      </nav>
+      <div class="ops-sidebar__note">
+        <p>Built around practical questions.</p>
+        <span>Research first. Clear scope. Useful systems.</span>
+        <a class="ops-text-link" href="/contact">Contact the laboratory</a>
+      </div>
+    </aside>
 
-    <div class="zzx-card-grid">
-      <a class="zzx-card link-card" href="/research/papers">
-        <h3>Papers</h3>
-        <p>White papers, technical papers, design papers, working papers, protocol notes, and formal research documents.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/research/reports">
-        <h3>Reports</h3>
-        <p>Technical reports, security reports, Bitcoin reports, infrastructure reports, OSINT reports, and findings.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/research/analysis">
-        <h3>Analysis</h3>
-        <p>Interpretation, trend analysis, risk analysis, forecasts, strategic assessment, and technical interpretation.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/research/disclosures">
-        <h3>Disclosures</h3>
-        <p>Responsible disclosures, advisories, vulnerability records, remediation notes, timelines, and public notices.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/research/datasets">
-        <h3>Datasets</h3>
-        <p>Research datasets, Bitcoin data, AI/ML datasets, OSINT data, benchmark data, manifests, and archives.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/research/projects">
-        <h3>Research Projects</h3>
-        <p>Research-active projects, experiments, prototypes, software, hardware, firmware, and incubation work.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/research/archive">
-        <h3>Archive</h3>
-        <p>Retired drafts, superseded papers, historical reports, older datasets, old versions, and frozen snapshots.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/research/timeline">
-        <h3>Timeline</h3>
-        <p>Publication events, project milestones, revisions, disclosures, dataset releases, and archive history.</p>
-      </a>
+    <div class="ops-directory" data-ops-directory>
+      <div class="ops-results" data-ops-enhanced hidden>
+        <output data-ops-results aria-live="polite" aria-atomic="true">50 directory entries across 9 collections</output>
+        <div class="ops-results__actions">
+          <button class="ops-control ops-control--quiet" type="button" data-ops-action="expand-all">Expand all</button>
+          <button class="ops-control ops-control--quiet" type="button" data-ops-action="collapse-all">Collapse all</button>
+        </div>
+      </div>
+      <section class="ops-section" data-ops-section="overview" data-ops-label="Start here" aria-label="Choose a starting point">
+        <header class="ops-section__header">
+          <div><p class="ops-eyebrow">Operations Center</p><h3>Choose a starting point</h3><p class="ops-section__intro">Move from a research question to a project, a working utility, or a scoped technical engagement. These four entry points connect the laboratory’s main areas.</p></div>
+          <button class="ops-section__toggle" type="button" data-ops-action="toggle" data-ops-value="overview" data-ops-enhanced hidden aria-expanded="true" aria-label="Collapse Start here collection"><span data-ops-section-count>4</span><span class="ops-chevron" aria-hidden="true"></span></button>
+        </header>
+        <div class="ops-grid" data-ops-grid>
+          <a class="ops-card" data-ops-card href="/research">
+            <h4>Research</h4>
+            <p>Explore papers, reports, analysis, responsible disclosures, datasets, projects, archives, authors, tags, and publication timelines.</p>
+            <span class="ops-tags"><span>Publications</span><span>Evidence</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/projects">
+            <h4>Projects</h4>
+            <p>Explore software, hardware, firmware, AI, Bitcoin, cybersecurity, media, and data projects, including research-driven prototypes and systems.</p>
+            <span class="ops-tags"><span>Engineering</span><span>Prototypes</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/tools">
+            <h4>Tools</h4>
+            <p>Find Bitcoin utilities, BPI, Bitnodes, CyberChef, Mempool.space, the World Factbook, public resources, and site or staff tools.</p>
+            <span class="ops-tags"><span>Utilities</span><span>Workflows</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/shop">
+            <h4>Shop</h4>
+            <p>Browse software, source code, datasets, reports, templates, media, apparel, technical services, memberships, and subscriptions.</p>
+            <span class="ops-tags"><span>Bitcoin only</span><span>Products</span></span>
+          </a>
+        </div>
+      </section>
+      <section class="ops-section" data-ops-section="bitcoin" data-ops-label="Bitcoin" aria-label="Bitcoin operations &amp; infrastructure">
+        <header class="ops-section__header">
+          <div><p class="ops-eyebrow">Bitcoin Intelligence</p><h3>Bitcoin operations &amp; infrastructure</h3><p class="ops-section__intro">Study price references, network composition, the fee market, blocks, transactions, mining, and Bitcoin payment workflows. Lightning-aware service workflows remain part of the infrastructure roadmap.</p></div>
+          <button class="ops-section__toggle" type="button" data-ops-action="toggle" data-ops-value="bitcoin" data-ops-enhanced hidden aria-expanded="true" aria-label="Collapse Bitcoin collection"><span data-ops-section-count>4</span><span class="ops-chevron" aria-hidden="true"></span></button>
+        </header>
+        <div class="ops-grid" data-ops-grid>
+          <a class="ops-card" data-ops-card href="/tools/bpi">
+            <h4>BPI</h4>
+            <p>Explore Bitcoin Price Intelligence, BTC price records, ticker data, exchange references, and conversion feeds.</p>
+            <span class="ops-tags"><span>Price intelligence</span><span>Markets</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/tools/bitnodes">
+            <h4>Bitnodes</h4>
+            <p>Investigate Bitcoin node counts, countries, cities, versions, ASNs, Tor nodes, network composition, and health indicators.</p>
+            <span class="ops-tags"><span>Nodes</span><span>Network research</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/tools/mempoolspace">
+            <h4>Mempool.space</h4>
+            <p>Examine mempool conditions, fee markets, blocks, transactions, confirmations, mining, and Bitcoin network analysis.</p>
+            <span class="ops-tags"><span>Fee market</span><span>Blocks</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/payments">
+            <h4>Payments</h4>
+            <p>Find Bitcoin-only payment information, invoices, receipts, confirmations, retainers, subscriptions, services, and shop-order workflows.</p>
+            <span class="ops-tags"><span>BTC settlement</span><span>Invoices</span></span>
+          </a>
+        </div>
+      </section>
+      <section class="ops-section" data-ops-section="research" data-ops-label="Research" aria-label="Research &amp; publications">
+        <header class="ops-section__header">
+          <div><p class="ops-eyebrow">Research Library</p><h3>Research &amp; publications</h3><p class="ops-section__intro">Follow the evidence from a working paper or dataset through analysis, publication, revision, disclosure, and archive. Use the research collection to understand both a result and its history.</p></div>
+          <button class="ops-section__toggle" type="button" data-ops-action="toggle" data-ops-value="research" data-ops-enhanced hidden aria-expanded="true" aria-label="Collapse Research collection"><span data-ops-section-count>8</span><span class="ops-chevron" aria-hidden="true"></span></button>
+        </header>
+        <div class="ops-grid" data-ops-grid>
+          <a class="ops-card" data-ops-card href="/research/papers">
+            <h4>Papers</h4>
+            <p>Read white papers, technical and design papers, working papers, protocol notes, and formal research documents.</p>
+            <span class="ops-tags"><span>Technical writing</span><span>Methods</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/research/reports">
+            <h4>Reports</h4>
+            <p>Find technical, security, Bitcoin, infrastructure, and OSINT reports, together with investigative findings.</p>
+            <span class="ops-tags"><span>Findings</span><span>Assessments</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/research/analysis">
+            <h4>Analysis</h4>
+            <p>Explore interpretation, trend and risk analysis, forecasts, strategic assessments, and technical evaluations.</p>
+            <span class="ops-tags"><span>Interpretation</span><span>Risk</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/research/disclosures">
+            <h4>Disclosures</h4>
+            <p>Review responsible disclosures, security advisories, vulnerability records, remediation notes, timelines, and public notices.</p>
+            <span class="ops-tags"><span>Advisories</span><span>Remediation</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/research/datasets">
+            <h4>Datasets</h4>
+            <p>Find research datasets, Bitcoin data, AI and ML datasets, OSINT collections, benchmark data, manifests, and archives.</p>
+            <span class="ops-tags"><span>Data</span><span>Benchmarks</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/research/projects">
+            <h4>Research Projects</h4>
+            <p>Explore active research topics, experiments, prototypes, software, hardware, firmware, and incubation work.</p>
+            <span class="ops-tags"><span>Experiments</span><span>Applied research</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/research/archive">
+            <h4>Archive</h4>
+            <p>Consult retired drafts, superseded papers, historical reports, older datasets, previous versions, and frozen snapshots.</p>
+            <span class="ops-tags"><span>History</span><span>Versions</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/research/timeline">
+            <h4>Timeline</h4>
+            <p>Trace publications, project milestones, revisions, disclosures, dataset releases, and archive events.</p>
+            <span class="ops-tags"><span>Milestones</span><span>Revisions</span></span>
+          </a>
+        </div>
+      </section>
+      <section class="ops-section" data-ops-section="tools" data-ops-label="Tools" aria-label="Public utilities &amp; staff tools">
+        <header class="ops-section__header">
+          <div><p class="ops-eyebrow">Tools Dashboard</p><h3>Public utilities &amp; staff tools</h3><p class="ops-section__intro">Choose a utility for transforming data, researching a country, maintaining site content, or finding a release. Public resources and internal tooling are organized through their respective destinations.</p></div>
+          <button class="ops-section__toggle" type="button" data-ops-action="toggle" data-ops-value="tools" data-ops-enhanced hidden aria-expanded="true" aria-label="Collapse Tools collection"><span data-ops-section-count>4</span><span class="ops-chevron" aria-hidden="true"></span></button>
+        </header>
+        <div class="ops-grid" data-ops-grid>
+          <a class="ops-card" data-ops-card href="/tools/cyberchef">
+            <h4>CyberChef</h4>
+            <p>Encode, decode, hash, inspect, transform, parse, convert, compress, clean, and analyze data through composable operations.</p>
+            <span class="ops-tags"><span>Data transformation</span><span>Inspection</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/tools/worldfactbook">
+            <h4>World Factbook</h4>
+            <p>Research geography, economies, military organizations, infrastructure, communications, energy, trade, and geopolitical context.</p>
+            <span class="ops-tags"><span>Country research</span><span>Reference</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/tools/site">
+            <h4>Site Tools</h4>
+            <p>Find site-generation, page-indexing, placeholder-cleanup, link-review, repository-hygiene, and staff utilities.</p>
+            <span class="ops-tags"><span>Site maintenance</span><span>Publishing</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/downloads">
+            <h4>Downloads</h4>
+            <p>Locate software, papers, charts, documents, reports, datasets, publications, source bundles, and public release files.</p>
+            <span class="ops-tags"><span>Releases</span><span>Files</span></span>
+          </a>
+        </div>
+      </section>
+      <section class="ops-section" data-ops-section="expertise" data-ops-label="Expertise" aria-label="Technical domains">
+        <header class="ops-section__header">
+          <div><p class="ops-eyebrow">Areas of Expertise</p><h3>Technical domains</h3><p class="ops-section__intro">The laboratory’s work crosses research, implementation, infrastructure, and creative practice. Explore the individual domains to identify the capabilities relevant to your problem.</p></div>
+          <button class="ops-section__toggle" type="button" data-ops-action="toggle" data-ops-value="expertise" data-ops-enhanced hidden aria-expanded="true" aria-label="Collapse Expertise collection"><span data-ops-section-count>10</span><span class="ops-chevron" aria-hidden="true"></span></button>
+        </header>
+        <div class="ops-grid" data-ops-grid>
+          <a class="ops-card" data-ops-card href="/expertise/bitcoin">
+            <h4>Bitcoin</h4>
+            <p>BTC-native infrastructure, nodes, mining, payments, mempool analysis, Lightning workflows, market data, and self-custody.</p>
+            <span class="ops-tags"><span>Infrastructure</span><span>Bitcoin</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/expertise/ai">
+            <h4>Artificial Intelligence</h4>
+            <p>Assistants, agents, local inference, automation, model workflows, knowledge systems, and applied AI.</p>
+            <span class="ops-tags"><span>Agents</span><span>Local inference</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/expertise/ml">
+            <h4>Machine Learning</h4>
+            <p>Datasets, classification, model training, validation, evaluation, embeddings, and applied ML systems.</p>
+            <span class="ops-tags"><span>Models</span><span>Evaluation</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/expertise/osint">
+            <h4>OSINT</h4>
+            <p>Public-source intelligence, source logs, timelines, entity mapping, verification, and analytical workflows.</p>
+            <span class="ops-tags"><span>Public sources</span><span>Verification</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/expertise/cysec">
+            <h4>Cybersecurity</h4>
+            <p>Defensive security, hardening, secure architecture, disclosure, logging, forensics, and resilient systems.</p>
+            <span class="ops-tags"><span>Defense</span><span>Resilience</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/expertise/cywarfare">
+            <h4>Cyber Warfare</h4>
+            <p>Strategic cyber-defense research, threat modeling, resilience, deterrence, and lawful defensive doctrine.</p>
+            <span class="ops-tags"><span>Strategic research</span><span>Defense</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/expertise/software-dev">
+            <h4>Software Development</h4>
+            <p>Python, C and C++, Go, JavaScript, command-line tools, desktop interfaces, daemons, APIs, local-first apps, and libraries.</p>
+            <span class="ops-tags"><span>Applications</span><span>Systems</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/expertise/web-dev">
+            <h4>Web Development</h4>
+            <p>Static sites, APIs, dashboards, widgets, administrative portals, frontends, backends, and site architecture.</p>
+            <span class="ops-tags"><span>Web systems</span><span>Interfaces</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/expertise/hardware-dev">
+            <h4>Hardware Development</h4>
+            <p>Raspberry Pi, ESP32, electronics, sensors, embedded systems, prototypes, and physical devices.</p>
+            <span class="ops-tags"><span>Electronics</span><span>Prototypes</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/expertise/firmware-dev">
+            <h4>Firmware Development</h4>
+            <p>Embedded code, board support, device control, microcontrollers, flashing packages, and hardware integration.</p>
+            <span class="ops-tags"><span>Embedded code</span><span>Devices</span></span>
+          </a>
+        </div>
+      </section>
+      <section class="ops-section" data-ops-section="services" data-ops-label="Services" aria-label="Consulting, engineering &amp; private R&amp;D">
+        <header class="ops-section__header">
+          <div><p class="ops-eyebrow">Services</p><h3>Consulting, engineering &amp; private R&amp;D</h3><p class="ops-section__intro">Scope work around a clear problem, the available evidence, technical constraints, intended deliverables, and a practical acceptance process. Explore service information or discuss a custom brief.</p></div>
+          <button class="ops-section__toggle" type="button" data-ops-action="toggle" data-ops-value="services" data-ops-enhanced hidden aria-expanded="true" aria-label="Collapse Services collection"><span data-ops-section-count>4</span><span class="ops-chevron" aria-hidden="true"></span></button>
+        </header>
+        <div class="ops-grid" data-ops-grid>
+          <a class="ops-card" data-ops-card href="/services">
+            <h4>Services</h4>
+            <p>Find consulting, contracting, development, technical writing, research support, and implementation services.</p>
+            <span class="ops-tags"><span>Consulting</span><span>Implementation</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/shop/custom-work">
+            <h4>Custom Work</h4>
+            <p>Discuss commissioned software, web systems, firmware, hardware, reports, datasets, design, documentation, and research builds.</p>
+            <span class="ops-tags"><span>Commissioned work</span><span>R&amp;D</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/shop/memberships">
+            <h4>Memberships</h4>
+            <p>Review annual access tiers and membership information for qualified institutions, researchers, policy groups, laboratories, and private clients.</p>
+            <span class="ops-tags"><span>Institutions</span><span>Access</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/shop/subscriptions">
+            <h4>Subscriptions</h4>
+            <p>Explore updates, Bitcoin alerts, reports, catalogs, recurring services, and premium-access products.</p>
+            <span class="ops-tags"><span>Updates</span><span>Recurring services</span></span>
+          </a>
+        </div>
+      </section>
+      <section class="ops-section" data-ops-section="shop" data-ops-label="Shop" aria-label="Bitcoin-native storefront">
+        <header class="ops-section__header">
+          <div><p class="ops-eyebrow">Shop</p><h3>Bitcoin-native storefront</h3><p class="ops-section__intro">Browse digital products, research materials, creative assets, and technical services. The shop is Bitcoin only; use its payment information for the applicable order and settlement details.</p></div>
+          <button class="ops-section__toggle" type="button" data-ops-action="toggle" data-ops-value="shop" data-ops-enhanced hidden aria-expanded="true" aria-label="Collapse Shop collection"><span data-ops-section-count>8</span><span class="ops-chevron" aria-hidden="true"></span></button>
+        </header>
+        <div class="ops-grid" data-ops-grid>
+          <a class="ops-card" data-ops-card href="/shop/software">
+            <h4>Software</h4>
+            <p>Browse applications, CLIs, GUIs, daemons, utilities, automation tools, and packaged software products.</p>
+            <span class="ops-tags"><span>Applications</span><span>Utilities</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/shop/source-code">
+            <h4>Source Code</h4>
+            <p>Find source bundles, starter repositories, open-source releases, scaffolds, and reference implementations.</p>
+            <span class="ops-tags"><span>Source bundles</span><span>Reference</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/shop/web">
+            <h4>Web</h4>
+            <p>Explore frontends, backends, APIs, static sites, components, dashboards, architecture, kits, and licenses.</p>
+            <span class="ops-tags"><span>Web products</span><span>Components</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/shop/datasets">
+            <h4>Datasets</h4>
+            <p>Browse downloads, data archives, drive sets, AI and ML datasets, Bitcoin data, and research corpora.</p>
+            <span class="ops-tags"><span>Data products</span><span>Archives</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/shop/reports">
+            <h4>Reports</h4>
+            <p>Find technical, Bitcoin, market, and OSINT reports, together with commissioned-report products.</p>
+            <span class="ops-tags"><span>Research products</span><span>Reports</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/shop/templates">
+            <h4>Templates</h4>
+            <p>Explore documents, web designs, worksheets, reports, branding, packaging, books, papers, and software scaffolds.</p>
+            <span class="ops-tags"><span>Documents</span><span>Design systems</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/shop/media">
+            <h4>Media</h4>
+            <p>Browse images, graphics, audio, music, video, photography, wallpapers, and licensed creative assets.</p>
+            <span class="ops-tags"><span>Creative work</span><span>Licensed assets</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/shop/payments">
+            <h4>Payments</h4>
+            <p>Read Bitcoin payment instructions, invoice and receipt information, confirmation details, and shop payment policy.</p>
+            <span class="ops-tags"><span>Payment policy</span><span>Bitcoin</span></span>
+          </a>
+        </div>
+      </section>
+      <section class="ops-section" data-ops-section="projects" data-ops-label="Projects &amp; portfolio" aria-label="Builds, systems &amp; work records">
+        <header class="ops-section__header">
+          <div><p class="ops-eyebrow">Projects &amp; Portfolios</p><h3>Builds, systems &amp; work records</h3><p class="ops-section__intro">Explore the project landscape, inspect selected work, and follow development notes or the ideas behind the laboratory’s approach.</p></div>
+          <button class="ops-section__toggle" type="button" data-ops-action="toggle" data-ops-value="projects" data-ops-enhanced hidden aria-expanded="true" aria-label="Collapse Projects &amp; portfolio collection"><span data-ops-section-count>4</span><span class="ops-chevron" aria-hidden="true"></span></button>
+        </header>
+        <div class="ops-grid" data-ops-grid>
+          <a class="ops-card" data-ops-card href="/projects">
+            <h4>Projects</h4>
+            <p>Find active and planned software, hardware, firmware, Bitcoin, AI, media, data, and research projects.</p>
+            <span class="ops-tags"><span>Project directory</span><span>Development</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/portfolio">
+            <h4>Portfolio</h4>
+            <p>Explore selected technical systems, designs, software, documents, websites, prototypes, media, and research products.</p>
+            <span class="ops-tags"><span>Selected work</span><span>Design</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/blog">
+            <h4>Blog</h4>
+            <p>Read updates, notes, announcements, essays, development logs, releases, and research commentary.</p>
+            <span class="ops-tags"><span>Development notes</span><span>Publishing</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/inspiration">
+            <h4>Inspiration</h4>
+            <p>Explore the influences, philosophies, people, ideas, design principles, and technical lineages behind ZZX-Labs.</p>
+            <span class="ops-tags"><span>Ideas</span><span>Practice</span></span>
+          </a>
+        </div>
+      </section>
+      <section class="ops-section" data-ops-section="docs" data-ops-label="Docs &amp; legal" aria-label="Documentation, downloads &amp; legal">
+        <header class="ops-section__header">
+          <div><p class="ops-eyebrow">Documentation</p><h3>Documentation, downloads &amp; legal</h3><p class="ops-section__intro">Find release files, reference material, policies, notices, and the documentation needed to evaluate or use a project.</p></div>
+          <button class="ops-section__toggle" type="button" data-ops-action="toggle" data-ops-value="docs" data-ops-enhanced hidden aria-expanded="true" aria-label="Collapse Docs &amp; legal collection"><span data-ops-section-count>4</span><span class="ops-chevron" aria-hidden="true"></span></button>
+        </header>
+        <div class="ops-grid" data-ops-grid>
+          <a class="ops-card" data-ops-card href="/downloads">
+            <h4>Downloads</h4>
+            <p>Find software, documents, publications, charts, datasets, papers, reports, tools, and public releases.</p>
+            <span class="ops-tags"><span>Release files</span><span>Publications</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/docs">
+            <h4>Docs</h4>
+            <p>Read manuals, README files, mission documents, technical references, guides, legal notes, and project documentation.</p>
+            <span class="ops-tags"><span>Manuals</span><span>Reference</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/legal">
+            <h4>Legal</h4>
+            <p>Review terms of service, privacy policy, legal notices, disclaimers, waivers, attribution, licensing, and safety policies.</p>
+            <span class="ops-tags"><span>Policies</span><span>Licensing</span></span>
+          </a>
+          <a class="ops-card" data-ops-card href="/notice">
+            <h4>Notice Hub</h4>
+            <p>Check construction notices, policies, site notices, access information, and operational status messages.</p>
+            <span class="ops-tags"><span>Availability</span><span>Notices</span></span>
+          </a>
+        </div>
+      </section>
+      <section class="ops-empty" data-ops-empty hidden aria-label="No matching destinations">
+        <h3>No destinations match this search.</h3>
+        <p>Try a broader term, choose another collection, or clear the filters to return to the full directory.</p>
+        <button class="ops-button ops-button--primary" type="button" data-ops-action="clear">Clear filters</button>
+      </section>
     </div>
-  </section><br>
+  </div>
 
-  <section class="container zzx-panel">
-    <p class="zzx-kicker">Tools Dashboard</p>
-    <h2>Public Utilities &amp; Staff Tools</h2>
+  <section class="ops-process" aria-label="Research and engineering approach">
+    <header><p class="ops-eyebrow">Research into practice</p><h3>From a question to a useful system.</h3><p>A clear technical brief connects the problem, the evidence, the build, and the conditions for acceptance.</p></header>
+    <ol class="ops-process__steps">
+      <li><h4>Research &amp; scope</h4><p>Define the question, review the available evidence, identify constraints, and agree on the intended result.</p></li>
+      <li><h4>Build &amp; validate</h4><p>Develop the prototype or implementation and evaluate it against the agreed technical requirements.</p></li>
+      <li><h4>Package &amp; document</h4><p>Prepare source, release materials, documentation, and the records needed to understand the work.</p></li>
+      <li><h4>Deploy &amp; maintain</h4><p>Plan integration, operational requirements, updates, and maintenance within the agreed project scope.</p></li>
+    </ol>
+  </section>
 
-    <div class="zzx-card-grid">
-      <a class="zzx-card link-card" href="/tools/cyberchef">
-        <h3>CyberChef</h3>
-        <p>Encode, decode, hash, inspect, transform, parse, convert, compress, clean, and analyze data.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/tools/worldfactbook">
-        <h3>World Factbook</h3>
-        <p>Country, geography, economy, military, infrastructure, communications, energy, trade, and geopolitical data.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/tools/site">
-        <h3>Site Tools</h3>
-        <p>Static site generation, placeholder cleanup, page indexing, link review, repository hygiene, and staff utilities.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/downloads">
-        <h3>Downloads</h3>
-        <p>Software, papers, charts, documents, reports, datasets, publications, source bundles, and public releases.</p>
-      </a>
+  <section class="ops-notice" aria-label="Site development status">
+    <div><p class="ops-eyebrow">Site status</p><h3>Under active development</h3><p>Pages, APIs, widgets, research records, payment systems, account services, and downloads are being developed. Some destinations are still being completed; consult the Notice Hub for availability and updates.</p></div>
+    <div class="ops-action-row">
+      <a class="ops-button ops-button--secondary" href="/notice">Notice Hub</a>
+      <a class="ops-button ops-button--quiet" href="/downloads">Downloads</a>
+      <a class="ops-button ops-button--quiet" href="/tools">Tools</a>
+      <a class="ops-button ops-button--quiet" href="/contact">Contact</a>
     </div>
-  </section><br>
+  </section>
 
-  <section class="container zzx-panel">
-    <p class="zzx-kicker">Areas of Expertise</p>
-    <h2>Technical Domains</h2>
-
-    <div class="zzx-card-grid">
-      <a class="zzx-card link-card" href="/expertise/bitcoin"><h3>Bitcoin</h3><p>BTC-native infrastructure, nodes, mining, payments, mempool, Lightning, market data, and self-custody.</p></a>
-      <a class="zzx-card link-card" href="/expertise/ai"><h3>Artificial Intelligence</h3><p>Assistants, agents, local inference, automation, model workflows, knowledge systems, and applied AI.</p></a>
-      <a class="zzx-card link-card" href="/expertise/ml"><h3>Machine Learning</h3><p>Datasets, classification, model training, validation, evaluation, embeddings, and applied ML systems.</p></a>
-      <a class="zzx-card link-card" href="/expertise/osint"><h3>OSINT</h3><p>Public-source intelligence, source logs, timelines, entity mapping, verification, and analysis workflows.</p></a>
-      <a class="zzx-card link-card" href="/expertise/cysec"><h3>Cybersecurity</h3><p>Defensive security, hardening, secure architecture, disclosure, logs, forensics, and system resilience.</p></a>
-      <a class="zzx-card link-card" href="/expertise/cywarfare"><h3>Cyber Warfare</h3><p>Strategic cyber defense research, threat modeling, resilience, deterrence, and lawful defensive doctrine.</p></a>
-      <a class="zzx-card link-card" href="/expertise/software-dev"><h3>Software Development</h3><p>Python, C/C++, Go, JavaScript, CLIs, GUIs, daemons, APIs, local-first apps, and libraries.</p></a>
-      <a class="zzx-card link-card" href="/expertise/web-dev"><h3>Web Development</h3><p>Static sites, APIs, dashboards, widgets, admin portals, frontends, backends, and site architecture.</p></a>
-      <a class="zzx-card link-card" href="/expertise/hardware-dev"><h3>Hardware Development</h3><p>Raspberry Pi, ESP32, electronics, sensors, embedded systems, prototypes, and physical devices.</p></a>
-      <a class="zzx-card link-card" href="/expertise/firmware-dev"><h3>Firmware Development</h3><p>Embedded code, board support, device control, microcontrollers, flashing packages, and hardware integration.</p></a>
+  <section class="ops-cta" aria-label="Discuss a research or engineering project">
+    <div><p class="ops-eyebrow">ZZX-Labs R&amp;D</p><h3>Bring a clear problem.<br><span>Build with a clear purpose.</span></h3><p class="ops-slogan">Creatively translating imagination into functionality within technical limitations.</p><p>Research, development, Bitcoin, intelligence, engineering, and open-source technology, with long-term utility and practical deployment in mind.</p></div>
+    <div class="ops-action-row">
+      <a class="ops-button ops-button--primary" href="/contact">Discuss a project</a>
+      <a class="ops-button ops-button--secondary" href="/research">Research</a>
+      <a class="ops-button ops-button--quiet" href="/projects">Projects</a>
+      <a class="ops-button ops-button--quiet" href="/tools">Tools</a>
+      <a class="ops-button ops-button--quiet" href="/shop">Shop</a>
     </div>
-  </section><br>
-
-  <section class="container zzx-panel">
-    <p class="zzx-kicker">Services</p>
-    <h2>Consulting, Contracting, Development, and Private R&amp;D</h2>
-
-    <p>
-      ZZX-Labs provides technical services around software, web systems, firmware, hardware, Bitcoin, research,
-      cybersecurity, OSINT, automation, AI/ML, documentation, technical reports, custom datasets, and private project
-      development.
-    </p>
-
-    <div class="zzx-card-grid">
-      <a class="zzx-card link-card" href="/services">
-        <h3>Services</h3>
-        <p>Consulting, contracting, development, technical writing, research support, and implementation services.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/shop/custom-work">
-        <h3>Custom Work</h3>
-        <p>Commissioned software, web, firmware, hardware, reports, datasets, design, documentation, and research builds.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/shop/memberships">
-        <h3>Memberships</h3>
-        <p>High-value annual access tiers for qualified institutions, researchers, policy groups, labs, and private clients.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/shop/subscriptions">
-        <h3>Subscriptions</h3>
-        <p>Updates, Bitcoin alerts, reports, catalogs, recurring services, and premium access products.</p>
-      </a>
-    </div>
-  </section><br>
-
-  <section class="container zzx-panel">
-    <p class="zzx-kicker">Shop</p>
-    <h2>Bitcoin-Native Storefront</h2>
-
-    <p>
-      The shop is the Bitcoin-only storefront for software, source code, web work, apps, firmware, hardware, kits,
-      datasets, reports, publications, books, media, templates, memberships, subscriptions, apparel, accessories, and
-      custom services.
-    </p>
-
-    <div class="zzx-card-grid">
-      <a class="zzx-card link-card" href="/shop/software"><h3>Software</h3><p>Apps, CLIs, GUIs, daemons, utilities, automation tools, and packaged software products.</p></a>
-      <a class="zzx-card link-card" href="/shop/source-code"><h3>Source Code</h3><p>Source bundles, starter repositories, open-source releases, scaffolds, and reference implementations.</p></a>
-      <a class="zzx-card link-card" href="/shop/web"><h3>Web</h3><p>Frontends, backends, APIs, static sites, components, dashboards, architecture, kits, and licenses.</p></a>
-      <a class="zzx-card link-card" href="/shop/datasets"><h3>Datasets</h3><p>Downloads, data archives, drive sets, AI/ML datasets, Bitcoin data, and research corpora.</p></a>
-      <a class="zzx-card link-card" href="/shop/reports"><h3>Reports</h3><p>Technical reports, Bitcoin reports, market reports, OSINT reports, and commissioned report products.</p></a>
-      <a class="zzx-card link-card" href="/shop/templates"><h3>Templates</h3><p>Documents, web designs, worksheets, reports, branding, packaging, books, papers, and software scaffolds.</p></a>
-      <a class="zzx-card link-card" href="/shop/media"><h3>Media</h3><p>Images, graphics, audio, music, video, photography, wallpapers, and licensed creative assets.</p></a>
-      <a class="zzx-card link-card" href="/shop/payments"><h3>Payments</h3><p>Bitcoin payment instructions, invoices, receipts, confirmations, and shop payment policy.</p></a>
-    </div>
-  </section><br>
-
-  <section class="container zzx-panel">
-    <p class="zzx-kicker">Projects &amp; Portfolios</p>
-    <h2>Builds, Prototypes, Systems, and Work Records</h2>
-
-    <div class="zzx-card-grid">
-      <a class="zzx-card link-card" href="/projects">
-        <h3>Projects</h3>
-        <p>Active and planned ZZX-Labs software, hardware, firmware, Bitcoin, AI, media, data, and research projects.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/portfolio">
-        <h3>Portfolio</h3>
-        <p>Selected work, technical systems, designs, software, documents, websites, prototypes, media, and research products.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/blog">
-        <h3>Blog</h3>
-        <p>Updates, notes, announcements, essays, development logs, release commentary, and research commentary.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/inspiration">
-        <h3>Inspiration</h3>
-        <p>Influences, philosophies, people, ideas, design principles, and technical lineages that shape ZZX-Labs.</p>
-      </a>
-    </div>
-  </section><br>
-
-  <section class="container zzx-panel">
-    <p class="zzx-kicker">Documentation</p>
-    <h2>Downloads, Publications, Docs, and Legal</h2>
-
-    <div class="zzx-card-grid">
-      <a class="zzx-card link-card" href="/downloads">
-        <h3>Downloads</h3>
-        <p>Software, documents, publications, charts, datasets, papers, reports, tools, and public release files.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/docs">
-        <h3>Docs</h3>
-        <p>Manuals, README files, mission documents, technical references, guides, legal notes, and project documentation.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/legal">
-        <h3>Legal</h3>
-        <p>Terms of service, privacy policy, legal notice, disclaimer, waiver, attribution, licensing, and safety policies.</p>
-      </a>
-
-      <a class="zzx-card link-card" href="/notice">
-        <h3>Notice Hub</h3>
-        <p>Construction notices, policy notices, site notices, access notices, and operational status messages.</p>
-      </a>
-    </div>
-  </section><br>
-
-  <section class="container zzx-panel">
-    <p class="zzx-kicker">Site Status</p>
-    <h2>Under Active Development</h2>
-
-    <p>
-      ZZX-Labs R&D is under active construction. Pages, APIs, widgets, registries, payment systems, downloads, research
-      records, tools, shop categories, account systems, subscriptions, membership access, and staff workflows may change.
-      Some areas are placeholders before the underlying automation, datasets, dashboards, and APIs are fully connected.
-    </p>
-
-    <div class="zzx-action-row">
-      <a href="/notice" class="btn">Notice Hub</a>
-      <a href="/downloads" class="btn btn-outline">Downloads</a>
-      <a href="/tools" class="btn btn-outline">Tools</a>
-      <a href="/contact" class="btn btn-outline">Contact</a>
-    </div>
-  </section><br>
-
-  <section class="container zzx-panel zzx-cta-panel">
-    <p class="zzx-kicker">ZZX-Labs R&amp;D</p>
-
-    <h2>Creatively Translating Imagination Into Functionality Within Technical Limitations</h2>
-
-    <p>
-      Research. Development. Bitcoin. Intelligence. Engineering. Open-source technology developed with long-term utility,
-      technical rigor, operational discipline, and practical deployment in mind.
-    </p>
-
-    <div class="zzx-action-row">
-      <a href="/research" class="btn">Research</a>
-      <a href="/projects" class="btn btn-outline">Projects</a>
-      <a href="/tools" class="btn btn-outline">Tools</a>
-      <a href="/shop" class="btn btn-outline">Shop</a>
-      <a href="/contact" class="btn btn-outline">Contact</a>
-    </div>
-  </section><br>
+  </section>
+</div>
