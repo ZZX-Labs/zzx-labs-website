@@ -1,493 +1,202 @@
-/* static/css/widgets-uniform.css
-   ZZX-Labs Widgets — UNIFORM STYLE CONTRACT (DROP-IN)
-   ---------------------------------------------------
-   Goals:
-   - All widgets visually uniform: same width rules, consistent padding, borders, radii
-   - Titles: AdultSwimFont + #e6a42b
-   - Everything else: IBMPlexMono (via vars from static/fonts/fonts.css)
-   - Values: #c0d674 (price/primary), #e6a42b (volume/flow), deltas green/red
-   - Charts: same box sizing/height across widgets (canvas + svg)
-   - No font jumping: stable line-heights + numeric-variant tabular
-   - Safe: scoped to .zzx-card / .btc-card and [data-widget-root]
-*/
+/* static/css/widgets-uniform.css — shared ZZX-Labs HUD contract.
+ * Loaded in layer(components), after buttons, knobs, faders, switches and
+ * visualizers. Those modules own their controls; tables.css owns tables.
+ * Keep legacy public tokens and hooks. Local widget skins retain precedence.
+ * No font registry, global canvas reset, timers or playback logic here.
+ */
 
-/* =========================================================
-   0) Font variables expected from static/fonts/fonts.css
-   -----------------------------------------------------
-   You said you already define these; keep consistent:
-     --zzx-font-title  : AdultSwimFont
-     --zzx-font-mono   : IBMPlexMono (or your mono stack)
-   ========================================================= */
-
-:root{
-  /* If fonts.css already defines these, these act as fallback only */
-  --zzx-font-title: var(--font-adultswim, "AdultSwimFont", system-ui, sans-serif);
-  --zzx-font-mono : var(--font-ibmplexmono, "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace);
-
-  /* Color tokens */
-  --zzx-c-price: #c0d674; /* primary values / price / hashrate / counts */
-  --zzx-c-flow : #e6a42b; /* volume / throughput / rewards / fees */
-  --zzx-c-up   : #6aa92a;
-  --zzx-c-down : #e05858;
-  --zzx-c-label: #b7bf9a;
-  --zzx-c-muted: #8a8f98;
-
-  /* Surfaces */
-  --zzx-line   : rgba(255,255,255,.10);
-  --zzx-line-2 : rgba(255,255,255,.14);
-  --zzx-surf   : rgba(255,255,255,.03);
-  --zzx-surf-2 : rgba(0,0,0,.35);
-
-  /* Geometry */
-  --zzx-r      : 12px;
-  --zzx-r-sm   : 10px;
-
-  /* Spacing */
-  --zzx-pad    : .75rem;
-  --zzx-gap    : .45rem;
-
-  /* Chart sizing contract */
+/* 1. Compatibility tokens. Recompute at explicit nested theme boundaries.
+ * Canonical font families belong to static/fonts/fonts.css; never redefine
+ * --zzx-font-mono here. Individual widgets may override these public tokens. */
+:root,
+:where([data-theme], .theme-light, .theme-dark, [data-contrast="high"], .contrast-high) {
+  --zzx-font-title: var(--zzx-theme-font-display, var(--font-display, var(--zzx-font-display, AdultSwimFont, monospace)));
+  --zzx-c-price: var(--brand-green, #c0d674);
+  --zzx-c-flow: var(--brand-amber, #e6a42b);
+  --zzx-c-up: var(--zzx-theme-success, #6aa92a);
+  --zzx-c-down: var(--zzx-theme-danger, #e05858);
+  --zzx-c-label: var(--zzx-theme-text-weak, var(--zzx-theme-text, #b7bf9a));
+  --zzx-c-muted: var(--zzx-theme-muted, var(--text-mute, #8a8f98));
+  --zzx-line: var(--line-soft, rgba(255,255,255,.10));
+  --zzx-line-2: var(--line, rgba(255,255,255,.14));
+  --zzx-surf: var(--zzx-theme-panel, rgba(255,255,255,.03));
+  --zzx-surf-2: var(--surface-3, #111);
+  --zzx-r: var(--zzx-theme-radius, 12px);
+  --zzx-r-sm: var(--zzx-theme-radius, 10px);
+  --zzx-pad: var(--zzx-theme-padding, .75rem);
+  --zzx-gap: var(--zzx-theme-gap, .45rem);
   --zzx-chart-h: 92px;
   --zzx-chart-h-sm: 88px;
 }
 
-/* =========================================================
-   1) Widget card base (covers .zzx-card and .btc-card)
-   ========================================================= */
-
-.zzx-card,
-.btc-card{
-  width: 100%;
-  min-width: 0;
+/* 2. Card geometry. No overflow clipping on entire cards/roots; clip only
+ * drawing surfaces or explicit data scrollports. No blanket child margins
+ * on a grid/flex player, and no forced display mode on legacy cards. */
+:where(.zzx-card, .btc-card, [data-widget-root]) {
   box-sizing: border-box;
-
-  border: 1px solid var(--zzx-line);
-  background: rgba(255,255,255,.02);
-  border-radius: var(--zzx-r);
-
-  padding: var(--zzx-pad);
-  overflow: hidden;
-
-  /* Stop font-jitter from variable digit widths */
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font-family: var(--zzx-theme-font-mono, var(--font-mono, IBMPlexMono, monospace));
   font-variant-numeric: tabular-nums;
+  font-synthesis: none;
+  color: var(--text, #d1d1d1);
+  line-height: 1.4;
 }
-
-/* If you already have btc-card variants, keep them, but ensure no overflow */
-[data-widget-root]{
-  min-width: 0;
-  overflow: hidden;
-  box-sizing: border-box;
+:where(.zzx-card, .btc-card) {
+  inline-size: 100%;
+  border: 1px solid var(--zzx-line);
+  background-color: var(--zzx-surf);
+  border-radius: var(--zzx-r);
+  padding: var(--zzx-pad);
+  overflow: visible;
 }
-
-/* Consistent internal rhythm */
-.zzx-card > * + *,
-.btc-card > * + *{
-  margin-top: .35rem;
+:where([data-widget-root]) { overflow: visible; }
+:where(.zzx-card, .btc-card, [data-widget-root]) > * { min-inline-size: 0; }
+/* Opt in to stack rhythm rather than imposing margins on bespoke layouts. */
+.zzx-widget-stack { display: grid; gap: var(--zzx-gap); align-content: start; min-inline-size: 0; }
+.zzx-widget-stack > * { margin-block: 0; min-inline-size: 0; }
+.zzx-widget-header, .zzx-widget-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--zzx-gap); min-inline-size: 0;
 }
+.zzx-widget-header { justify-content: space-between; }
+.zzx-widget-actions { justify-content: flex-end; }
+:where(.zzx-card, .btc-card, [data-widget-root])[hidden]:not([hidden="until-found"]),
+:where(.zzx-card, .btc-card, [data-widget-root]) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
 
-/* =========================================================
-   2) Titles — AdultSwimFont + #e6a42b
-   ========================================================= */
-
-.zzx-card__title,
-.btc-card__title,
-.zzx-card .zzx-card__title,
-.btc-card .btc-card__title{
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .6rem;
-  min-width: 0;
-
-  font-family: var(--zzx-font-title);
-  font-weight: 400;
-  letter-spacing: .02em;
-
-  color: var(--zzx-c-flow);
-  line-height: 1.05;
-  font-size: 1.05rem;
-
-  /* prevent wrap blowouts */
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* 3. Headings and numeric values. Wrap rather than hiding crucial readouts. */
+:where(.zzx-card__title, .btc-card__title) {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .35rem .6rem; min-inline-size: 0; max-inline-size: 100%;
+  font: 400 1.05rem/1.2 var(--zzx-font-title);
+  letter-spacing: .02em; color: var(--zzx-c-flow);
+  white-space: normal; overflow-wrap: anywhere;
 }
-
-/* =========================================================
-   3) Values + Subs — IBMPlexMono everywhere else
-   ========================================================= */
-
-.zzx-card__value,
-.btc-card__value,
-.zzx-metric,
-.zzx-hr-v,
-.zzx-nodes-v,
-.hl24__v,
-.vol24__usd{
-  font-family: var(--zzx-font-mono);
-  letter-spacing: .01em;
+:where(.zzx-card__title, .btc-card__title, .zzx-card__value, .btc-card__value) > * { min-inline-size: 0; max-inline-size: 100%; }
+:where(.zzx-card__value, .btc-card__value, .zzx-metric, .zzx-hr-v, .zzx-nodes-v, .hl24__v, .vol24__usd) {
+  font-family: var(--zzx-theme-font-mono, var(--font-mono, IBMPlexMono, monospace));
+  font-variant-numeric: tabular-nums; letter-spacing: .01em;
 }
-
-.zzx-card__value,
-.btc-card__value{
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: .6rem;
-
-  min-width: 0;
-  line-height: 1.15;
-  font-size: 1.35rem; /* keep values visually consistent */
+:where(.zzx-card__value, .btc-card__value) {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: .25rem .6rem; min-inline-size: 0; font-size: 1.35rem; line-height: 1.25;
+  color: var(--zzx-c-price); overflow-wrap: anywhere;
 }
+:where(.zzx-metric, .zzx-card__sub, .btc-card__sub) { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; white-space: normal; }
+:where(.zzx-card__sub, .btc-card__sub) { color: var(--zzx-c-label); font-size: .86rem; line-height: 1.35; }
+:where(.zzx-unit, .zzx-nodes-unit, .vol24__unit) { color: var(--zzx-c-label); font-size: .9rem; }
+/* Optional ellipsis only where markup provides access to the full value. */
+.zzx-widget-truncate { display: block; min-inline-size: 0; max-inline-size: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Common “metric” chunk */
-.zzx-metric{
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Sub line */
-.zzx-card__sub,
-.btc-card__sub{
-  font-family: var(--zzx-font-mono);
-  color: var(--zzx-c-label);
-  font-size: .86rem;
-  line-height: 1.2;
-
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Units */
-.zzx-unit,
-.zzx-nodes-unit,
-.vol24__unit{
-  font-family: var(--zzx-font-mono);
-  color: var(--zzx-c-label);
-  opacity: .92;
-  font-size: .90rem;
-}
-
-/* =========================================================
-   4) Semantic color contract (LOCKED)
-   ========================================================= */
-
-/* Primary values: price/primary/hasrate/nodes */
-.zzx-metric,
-[data-price],
-[data-high],
-[data-low],
-[data-hr-zh],
-[data-nodes-total],
-[data-nodes-height],
-.zzx-hbn-value{
-  color: var(--zzx-c-price);
-}
-
-/* Flow values: volume/rewards/fees/throughput */
-[data-vol-btc],
-[data-vol-usd],
-.vol24__usd,
-[data-fees],
-[data-rewards],
-[data-mempool-size],
-[data-ln-capacity],
-.hl24__k{
-  color: var(--zzx-c-flow);
-}
-
-/* Delta colors */
-.zzx-delta,
-.hl24__delta{
-  font-family: var(--zzx-font-mono);
-  font-size: .95rem;
-  white-space: nowrap;
-}
-.zzx-delta.is-up, .hl24__delta.is-up{ color: var(--zzx-c-up); }
-.zzx-delta.is-down, .hl24__delta.is-down{ color: var(--zzx-c-down); }
-.zzx-delta.is-flat, .hl24__delta.is-flat{ color: var(--zzx-c-label); }
-
-/* Muted / meta */
-.zzx-muted{ color: var(--zzx-c-muted); }
+/* 4. Semantic colors; generic data attributes must not color other pages. */
+:where(.zzx-metric, .zzx-hbn-value),
+:where(.zzx-card, .btc-card, [data-widget-root]) :where([data-price], [data-high], [data-low], [data-hr-zh], [data-nodes-total], [data-nodes-height]) { color: var(--zzx-c-price); }
+:where(.vol24__usd, .hl24__k),
+:where(.zzx-card, .btc-card, [data-widget-root]) :where([data-vol-btc], [data-vol-usd], [data-fees], [data-rewards], [data-mempool-size], [data-ln-capacity]) { color: var(--zzx-c-flow); }
+:where(.zzx-delta, .hl24__delta) { font-family: var(--font-mono, IBMPlexMono, monospace); font-size: .95rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:where(.zzx-delta, .hl24__delta).is-up { color: var(--zzx-c-up); }
+:where(.zzx-delta, .hl24__delta).is-down { color: var(--zzx-c-down); }
+:where(.zzx-delta, .hl24__delta).is-flat { color: var(--zzx-c-label); }
+.zzx-muted { color: var(--zzx-c-muted); }
 .zzx-meta { color: var(--zzx-c-label); }
 
-/* =========================================================
-   5) Exchange selector (shared)
-   ========================================================= */
+/* 5. Exchange selector. Preserve native arrow/keyboard selection. */
+.zzx-exchange { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--zzx-gap); min-inline-size: 0; max-inline-size: 100%; }
+.zzx-exchange__label { font-family: var(--font-mono, IBMPlexMono, monospace); font-size: .78rem; color: var(--zzx-c-label); letter-spacing: .02em; overflow-wrap: anywhere; }
+:where(.zzx-exchange, .zzx-card, .btc-card, [data-widget-root]) select[data-exchange] {
+  box-sizing: border-box; appearance: auto; background-color: var(--zzx-surf-2); color: var(--zzx-c-price);
+  border: 1px solid var(--zzx-line-2); border-radius: var(--zzx-r-sm); padding: .3rem .45rem;
+  font: 500 .8rem/1.2 var(--font-mono, IBMPlexMono, monospace);
+  min-inline-size: 0; max-inline-size: min(100%, 170px); min-block-size: 44px; cursor: pointer;
+}
+@media (hover: hover) { :where(.zzx-exchange, .zzx-card, .btc-card, [data-widget-root]) select[data-exchange]:hover { border-color: var(--zzx-c-flow); } }
+:where(.zzx-exchange, .zzx-card, .btc-card, [data-widget-root]) select[data-exchange]:disabled { opacity: .6; cursor: not-allowed; }
+:where(.zzx-exchange, .zzx-card, .btc-card, [data-widget-root]) select[data-exchange]:focus-visible,
+:where(.zzx-widget-scroll, .zzx-widget-list, .zzx-widget-settings > summary):focus-visible { outline: 2px solid var(--focus, var(--zzx-c-flow)); outline-offset: 2px; }
 
-.zzx-exchange{
-  display: inline-flex;
-  align-items: center;
-  gap: .45rem;
-  min-width: 0;
+/* 6. Legacy sparklines. Only dedicated wrappers get a fixed plot height.
+ * Never force intrinsic canvas dimensions (DPR/backing store is JS-owned).
+ * Larger visualizers use visualizers.css and its own stage geometry. */
+:where(.zzx-sparkbox, .zzx-spark-wrap, .hl24__chartbox, .zzx-hr-chart, .zzx-hbn-chart) {
+  box-sizing: border-box; inline-size: 100%; min-inline-size: 0; max-inline-size: 100%;
+  block-size: var(--zzx-chart-h); margin-block-start: var(--zzx-gap); overflow: hidden;
+  border-radius: var(--zzx-r-sm); background-color: var(--zzx-surf-2); border: 1px solid var(--zzx-line); padding: .35rem .45rem;
+}
+:where(.zzx-sparkbox, .zzx-spark-wrap, .hl24__chartbox, .zzx-hr-chart, .zzx-hbn-chart) :where(canvas, svg) {
+  display: block; inline-size: 100%; block-size: 100%; max-inline-size: 100%;
+}
+:where(.zzx-card, .btc-card, [data-widget-root]) :where(canvas[data-chart], canvas[data-spark], svg[data-hr-svg], svg[data-hbn-svg]) { display: block; max-inline-size: 100%; }
+.zzx-hr-chart [data-hr-area] { fill: var(--zzx-c-price); fill-opacity: .14; }
+.zzx-hr-chart [data-hr-line] { fill: none; stroke: var(--zzx-c-price); stroke-opacity: .95; stroke-width: 2.2; vector-effect: non-scaling-stroke; }
+.zzx-hbn-bar { fill: var(--zzx-c-price); fill-opacity: .85; }
+.zzx-hbn-band { fill: var(--zzx-c-flow); fill-opacity: .18; }
+.zzx-hbn-label, .zzx-hbn-value { font-family: var(--font-mono, IBMPlexMono, monospace); font-size: 10px; }
+.zzx-hbn-label { fill: var(--zzx-c-label); }
+.zzx-hbn-value { fill: var(--zzx-c-price); }
+@media (max-width: 620px) {
+  :where(.zzx-sparkbox, .zzx-spark-wrap, .hl24__chartbox, .zzx-hr-chart, .zzx-hbn-chart) { block-size: var(--zzx-chart-h-sm); }
+  :where(.zzx-exchange, .zzx-card, .btc-card, [data-widget-root]) select[data-exchange] { max-inline-size: min(100%, 140px); }
 }
 
-.zzx-exchange__label{
-  font-family: var(--zzx-font-mono);
-  font-size: .78rem;
-  color: rgba(255,255,255,.62);
-  letter-spacing: .02em;
-  white-space: nowrap;
+/* 7. Metric grids respond to available widget width, not desktop width. */
+:where(.zzx-hr-metrics, .zzx-metrics-grid) {
+  display: grid; grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: var(--zzx-gap) .6rem; margin-block-start: var(--zzx-gap); min-inline-size: 0;
 }
-
-select[data-exchange]{
-  background: #000;
-  color: var(--zzx-c-price);
-  border: 1px solid rgba(255,255,255,.18);
-  border-radius: 10px;
-  padding: .22rem .45rem;
-
-  font-family: var(--zzx-font-mono);
-  font-size: .80rem;
-  line-height: 1.1;
-
-  max-width: 170px;
-  min-width: 0;
-
-  outline: none;
-  appearance: none;
-}
-select[data-exchange]:hover{
-  border-color: rgba(230,164,43,.85);
-}
-select[data-exchange]:focus{
-  border-color: var(--zzx-c-flow);
-  box-shadow: 0 0 0 2px rgba(230,164,43,.18);
-}
-
-/* =========================================================
-   6) Uniform chart containers (canvas + svg)
-   ---------------------------------------------------------
-   Any widget can opt-in by using one of these wrappers:
-     .zzx-sparkbox
-     .zzx-spark-wrap
-     .hl24__chartbox
-     .zzx-hr-chart
-     .zzx-hbn-chart
-   ========================================================= */
-
-.zzx-sparkbox,
-.zzx-spark-wrap,
-.hl24__chartbox,
-.zzx-hr-chart,
-.zzx-hbn-chart{
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  overflow: hidden;
-
-  height: var(--zzx-chart-h);
-  margin-top: .45rem;
-
-  border-radius: var(--zzx-r-sm);
-  background: var(--zzx-surf-2);
-  border: 1px solid var(--zzx-line);
-  padding: .35rem .45rem;
-}
-
-/* Canvas fill */
-.zzx-sparkbox canvas,
-.zzx-spark-wrap canvas,
-.hl24__chartbox canvas,
-canvas[data-chart],
-canvas[data-spark]{
-  width: 100% !important;
-  height: 100% !important;
-  display: block;
-}
-
-/* SVG fill */
-.zzx-hr-chart svg,
-.zzx-hbn-chart svg,
-svg[data-hr-svg],
-svg[data-hbn-svg]{
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-/* Hashrate sparkline colors (SVG) */
-.zzx-hr-chart [data-hr-area]{ fill: rgba(192, 214, 116, .14); }
-.zzx-hr-chart [data-hr-line]{
-  fill: none;
-  stroke: rgba(192, 214, 116, .95);
-  stroke-width: 2.2;
-  vector-effect: non-scaling-stroke;
-}
-
-/* Hashrate-by-nation bars */
-.zzx-hbn-bar{ fill: rgba(192,214,116,.85); }
-.zzx-hbn-band{ fill: rgba(230,164,43,.18); }
-.zzx-hbn-label{
-  fill: var(--zzx-c-label);
-  font-family: var(--zzx-font-mono);
-  font-size: 10px;
-}
-.zzx-hbn-value{
-  fill: var(--zzx-c-price);
-  font-family: var(--zzx-font-mono);
-  font-size: 10px;
-}
-
-/* Mobile chart height */
-@media (max-width: 620px){
-  .zzx-sparkbox,
-  .zzx-spark-wrap,
-  .hl24__chartbox,
-  .zzx-hr-chart,
-  .zzx-hbn-chart{
-    height: var(--zzx-chart-h-sm);
+@media (min-width: 980px) { :where(.zzx-hr-metrics, .zzx-metrics-grid) { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+@supports (container-type: inline-size) {
+  :where(.zzx-card, .btc-card, .zzx-widget-container) { container-type: inline-size; container-name: zzx-widget; }
+  @container zzx-widget (width < 540px) {
+    :where(.zzx-hr-metrics, .zzx-metrics-grid) { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    :where(.zzx-sparkbox, .zzx-spark-wrap, .hl24__chartbox, .zzx-hr-chart, .zzx-hbn-chart) { block-size: var(--zzx-chart-h-sm); }
   }
-
-  select[data-exchange]{ max-width: 140px; }
-}
-
-/* =========================================================
-   7) Uniform inner “stat grid” boxes (hashrate metrics, etc.)
-   ========================================================= */
-
-.zzx-hr-metrics,
-.zzx-metrics-grid{
-  margin-top: .45rem;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .45rem .6rem;
-}
-@media (min-width: 980px){
-  .zzx-hr-metrics,
-  .zzx-metrics-grid{
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  @container zzx-widget (width < 240px) {
+    :where(.zzx-hr-metrics, .zzx-metrics-grid) { grid-template-columns: minmax(0,1fr); }
   }
+  @container zzx-widget (width >= 540px) { :where(.zzx-hr-metrics, .zzx-metrics-grid) { grid-template-columns: repeat(4, minmax(0,1fr)); } }
 }
+:where(.zzx-hr-metric, .zzx-metricbox) { border: 1px solid var(--zzx-line); background-color: var(--zzx-surf-2); border-radius: var(--zzx-r-sm); padding: .45rem .55rem; min-inline-size: 0; }
+:where(.zzx-hr-k, .zzx-metricbox__k, .zzx-hr-v, .zzx-metricbox__v, .zzx-hr-s, .zzx-metricbox__s) { font-family: var(--font-mono, IBMPlexMono, monospace); overflow-wrap: anywhere; min-inline-size: 0; }
+:where(.zzx-hr-k, .zzx-metricbox__k) { color: var(--zzx-c-flow); font-size: .85rem; line-height: 1.25; }
+:where(.zzx-hr-v, .zzx-metricbox__v) { color: var(--zzx-c-price); font-size: 1.05rem; line-height: 1.3; margin-block-start: .15rem; font-variant-numeric: tabular-nums; }
+:where(.zzx-hr-s, .zzx-metricbox__s) { color: var(--zzx-c-label); font-size: .8rem; line-height: 1.25; margin-block-start: .15rem; }
 
-.zzx-hr-metric,
-.zzx-metricbox{
-  border: 1px solid rgba(255,255,255,.10);
-  background: rgba(255,255,255,.03);
-  border-radius: 10px;
-  padding: .45rem .55rem;
-  min-width: 0;
+/* 8. Nodes details and high/low legend. */
+.zzx-nodes-meta { margin-block-start: var(--zzx-gap); border-block-start: 1px solid var(--zzx-line); padding-block-start: .4rem; }
+.zzx-nodes-meta__row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem .75rem; margin-block: .15rem; min-inline-size: 0; }
+.zzx-nodes-k, .zzx-nodes-v { font-family: var(--font-mono, IBMPlexMono, monospace); font-size: .92rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.zzx-nodes-k { color: var(--zzx-c-label); }
+.zzx-nodes-v { color: var(--zzx-c-price); max-inline-size: 100%; text-align: end; }
+.hl24__legend { margin-block-start: .35rem; display: flex; flex-wrap: wrap; gap: .35rem; font: 500 .78rem/1.25 var(--font-mono, IBMPlexMono, monospace); color: var(--zzx-c-muted); }
+.hl24__tag { border: 1px solid var(--zzx-line); border-radius: 999px; padding: .12rem .45rem; max-inline-size: 100%; overflow-wrap: anywhere; }
+.hl24__tag.price { color: var(--zzx-c-flow); }
+.hl24__tag.vol { color: var(--zzx-c-up); }
+.hl24__tag.mark { color: var(--zzx-c-label); }
+
+/* 9. Shared controls. Reuse native modules; no duplicate knob/fader/switch
+ * drawing or controller behavior. Native details is usable without JS. */
+:where(.zzx-card, .btc-card, [data-widget-root]) :where(.zzx-knob-bank, .zzx-fader-bank, .zzx-visualizer, .zzx-visualizer-data, .zzx-visualizer-toolbar) { min-inline-size: 0; max-inline-size: 100%; }
+.zzx-widget-settings { box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%; border: 1px solid var(--zzx-line); border-radius: var(--zzx-r-sm); background: var(--zzx-surf-2); }
+.zzx-widget-settings > summary { display: list-item; min-block-size: 44px; box-sizing: border-box; padding: .65rem .75rem; color: var(--zzx-c-flow); cursor: pointer; overflow-wrap: anywhere; }
+.zzx-widget-settings-body { display: grid; gap: var(--zzx-gap); padding: var(--zzx-pad); min-inline-size: 0; }
+/* 10. Continuous data views. Existing semantic tables use tables.css.
+ * Apply .table-scroll to table wrappers for sticky headers; use these opt-in
+ * classes for non-table libraries. No clipping/scrolling of the entire HUD. */
+:where(.zzx-card, .btc-card, [data-widget-root]) :where(table):not(:where([data-table-style="custom"], [data-table-style="custom"] *, .zzx-ui-table, .zzx-ui-table--sticky)) { margin-block: 0; font-variant-numeric: tabular-nums; }
+:where(.zzx-widget-scroll, .zzx-widget-list) { box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%; max-block-size: var(--zzx-widget-list-height, min(60vh, 320px)); overflow: auto; overscroll-behavior: contain; border: 1px solid var(--zzx-line); border-radius: var(--zzx-r-sm); }
+.zzx-widget-list { list-style: none; margin: 0; padding: 0; }
+.zzx-widget-list > :where(li, .zzx-widget-list-row) { min-inline-size: 0; padding: .5rem .65rem; border-block-end: 1px solid var(--zzx-line); overflow-wrap: anywhere; }
+.zzx-widget-list > :where(li, .zzx-widget-list-row):nth-child(even) { background-color: var(--table-row-alt, var(--zzx-surf-2)); }
+.zzx-widget-list > :where(li, .zzx-widget-list-row):last-child { border-block-end: 0; }
+.zzx-widget-list > :where(li, .zzx-widget-list-row):is(.is-active,[aria-current="true"]) { border-inline-start: 3px solid var(--zzx-c-price); background: var(--zzx-surf-2); color: var(--zzx-c-price); }
+
+@media (forced-colors: active) {
+  :where(.zzx-card, .btc-card, .zzx-widget-settings, .zzx-widget-scroll, .zzx-widget-list) { border-color: CanvasText; }
+  :where(.zzx-delta, .hl24__delta).is-up { text-decoration: underline; }
+  :where(.zzx-delta, .hl24__delta).is-down { text-decoration: underline double; }
 }
-
-.zzx-hr-k,
-.zzx-metricbox__k{
-  font-family: var(--zzx-font-mono);
-  color: var(--zzx-c-flow);
-  font-size: .85rem;
-  line-height: 1.1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+@media print {
+  :where(.zzx-card, .btc-card, [data-widget-root]) { box-shadow: none; overflow: visible; }
+  :where(.zzx-widget-scroll, .zzx-widget-list) { max-block-size: none; overflow: visible; }
+  :where(.zzx-widget-actions) { display: none; }
 }
-
-.zzx-hr-v,
-.zzx-metricbox__v{
-  font-family: var(--zzx-font-mono);
-  color: var(--zzx-c-price);
-  font-size: 1.05rem;
-  line-height: 1.25;
-  margin-top: .15rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.zzx-hr-s,
-.zzx-metricbox__s{
-  font-family: var(--zzx-font-mono);
-  color: var(--zzx-c-label);
-  font-size: .80rem;
-  line-height: 1.15;
-  margin-top: .15rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* =========================================================
-   8) Nodes meta rows (used by nodes widget and similar)
-   ========================================================= */
-
-.zzx-nodes-meta{
-  margin-top: .45rem;
-  border-top: 1px solid var(--zzx-line);
-  padding-top: .4rem;
-}
-
-.zzx-nodes-meta__row{
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: .75rem;
-  margin: .15rem 0;
-}
-
-.zzx-nodes-k{
-  font-family: var(--zzx-font-mono);
-  color: var(--zzx-c-label);
-  font-size: .92rem;
-  white-space: nowrap;
-}
-
-.zzx-nodes-v{
-  font-family: var(--zzx-font-mono);
-  color: var(--zzx-c-price);
-  font-size: .92rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 65%;
-  text-align: right;
-}
-
-/* =========================================================
-   9) High/Low legend pills (if used)
-   ========================================================= */
-
-.hl24__legend{
-  margin-top: .35rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: .35rem;
-  font-family: var(--zzx-font-mono);
-  font-size: .78rem;
-  line-height: 1.15;
-  color: var(--zzx-c-muted);
-}
-
-.hl24__tag{
-  border: 1px solid var(--zzx-line);
-  border-radius: 999px;
-  padding: .12rem .45rem;
-  white-space: nowrap;
-}
-.hl24__tag.price{ color: var(--zzx-c-flow); }
-.hl24__tag.vol{ color: var(--zzx-c-up); }
-.hl24__tag.mark{ color: var(--zzx-c-label); }
-
-/* =========================================================
-   10) Hard clamps to prevent “font jump” and layout jitter
-   ========================================================= */
-
-/* Prevent huge numbers from forcing reflow */
-.zzx-card__value > *{
-  min-width: 0;
-}
-
-/* Ensure sublines don’t expand height unexpectedly */
-.zzx-card__sub, .btc-card__sub{
-  max-width: 100%;
-}
-
-/* Optional: stabilize titles if they contain long exchange names */
-.zzx-card__title > *{
-  min-width: 0;
-}
-
-/* =========================================================
-   END
-   ========================================================= */
+/* Motion policies remain in the dedicated control/animation modules. */
