@@ -12,201 +12,339 @@
   "use strict";
 
   const W = window;
-  const Z = (W.ZZXSite = W.ZZXSite || {});
-  if (Z.__booted_sitewide) return;
-  Z.__booted_sitewide = true;
+  const D = document;
+  const owner = D.currentScript;
+  const base = new URL("./", owner.src);
+  const root = new URL("../../", base);
+  const prefix = root.pathname.replace(/\/$/, "");
+  const Z = W.ZZXSite = W.ZZXSite || {};
 
-  /* ------------------------------------------------------------------ */
-  /* Base path resolution (script-relative, depth-safe)                  */
-  /* ------------------------------------------------------------------ */
+  if (Z.ready) return;
 
-  function resolveThisBase() {
-    const s = document.currentScript;
-    if (!s || !s.src) return "/static/js";
-    const u = new URL(s.src, location.href);
-    u.pathname = u.pathname.replace(/\/[^/]*$/, "");
-    return u.pathname;
+  if (!W.ZZXAssets) {
+    console.error(
+      "[ZZX] Load /script.js or /static/script.js as the entry point."
+    );
+    return;
   }
 
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const url = new URL(src, location.href);
-      const version = document.querySelector('meta[name="asset-version"]')?.getAttribute("content");
-      if (version && !url.searchParams.has("v")) url.searchParams.set("v", version);
-      const abs = url.href;
-      const absPath = url.pathname;
+  W.ZZX_BASE = W.ZZX_BASE || root.href;
 
-      // De-dupe by pathname
-      if ([...document.scripts].some(sc => {
-        try { return new URL(sc.src).pathname === absPath; }
-        catch { return false; }
-      })) {
-        return resolve(src);
-      }
+  const bound = new WeakMap();
+  const includeJobs = new WeakMap();
+  const includeSources = new WeakMap();
+  const htmlCache = new Map();
+  const observed = new WeakSet();
 
-      const el = document.createElement("script");
-      el.src = abs;
-      el.defer = true;
-      el.onload = () => resolve(src);
-      el.onerror = () => reject(new Error("Failed to load " + src));
-      document.head.appendChild(el);
-    });
-  }
+  function bind(element, event, callback) {
+    if (!element) return;
 
-  /* ------------------------------------------------------------------ */
-  /* Utilities                                                          */
-  /* ------------------------------------------------------------------ */
-
-  function onOnce(el, evt, fn, opts) {
-    if (!el) return;
-    const key = "__zzx_bound_" + evt;
-    if (el[key]) return;
-    el[key] = true;
-    el.addEventListener(evt, fn, opts);
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* NAV INITIALIZATION (FIXES WONKY SUBMENUS)                           */
-  /* ------------------------------------------------------------------ */
-
-  function initNav(scope = document) {
-    const toggle = scope.querySelector("#navbar-toggle");
-    const links  = scope.querySelector("#navbar-links");
-    const body   = document.body;
-
-    if (toggle && links) {
-      onOnce(toggle, "click", () => {
-        const open = links.classList.toggle("open");
-        toggle.setAttribute("aria-expanded", open ? "true" : "false");
-        links.setAttribute("aria-hidden", open ? "false" : "true");
-        body.classList.toggle("no-scroll", open);
-      });
+    let events = bound.get(element);
+    if (!events) {
+      events = new Set();
+      bound.set(element, events);
     }
 
-    scope.querySelectorAll(".submenu-toggle").forEach(btn => {
-      onOnce(btn, "click", () => {
-        const ul = btn.nextElementSibling;
-        if (!ul || !ul.classList.contains("submenu")) return;
-        ul.classList.toggle("open");
-        btn.classList.toggle("open");
-      });
-    });
+    if (events.has(event)) return;
+    events.add(event);
+    element.addEventListener(event, callback);
   }
 
-  function initButtons() {
-    document.querySelectorAll("button").forEach(btn => {
-      onOnce(btn, "mouseenter", () => btn.style.transform = "scale(1.05)");
-      onOnce(btn, "mouseleave", () => btn.style.transform = "scale(1)");
-      onOnce(btn, "mousedown",  () => btn.style.transform = "scale(1)");
-    });
+  function siteURL(source) {
+    let value = String(source);
+
+    if (
+      prefix &&
+      value.startsWith("/") &&
+      !value.startsWith("//") &&
+      value !== prefix &&
+      !value.startsWith(prefix + "/")
+    ) {
+      value = prefix + value;
+    }
+
+    return new URL(value, root);
   }
 
-  function initScrollAnimations() {
-    const els = document.querySelectorAll(".scroll-animation");
-    if (!els.length) return;
-
-    const inView = el => {
-      const r = el.getBoundingClientRect();
-      return r.top <= innerHeight && r.bottom >= 0;
-    };
-
-    const tick = () => {
-      els.forEach(el => el.classList.toggle("in-view", inView(el)));
-    };
-
-    onOnce(window, "scroll", tick);
-    tick();
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* PUBLIC API                                                         */
-  /* ------------------------------------------------------------------ */
-
-  Z.initNav = initNav;
-
-  Z.autoInit = function autoInit() {
-    initButtons();
-    initScrollAnimations();
-    initNav(document.getElementById("zzx-header") || document);
-  };
-
-  /* ------------------------------------------------------------------ */
-  /* WAIT UNTIL PARTIALS ARE REAL DOM                                   */
-  /* ------------------------------------------------------------------ */
-
-  function waitForPartials({ timeoutMs = 8000 } = {}) {
-    return new Promise(resolve => {
-      const start = performance.now();
-
-      const ready = () => {
-        const h = document.getElementById("zzx-header");
-        const f = document.getElementById("zzx-footer");
-        return (
-          h && h.children.length && h.textContent.trim().length > 10 &&
-          f && f.children.length && f.textContent.trim().length > 10
-        );
-      };
-
-      if (ready()) return resolve(true);
-
-      const mo = new MutationObserver(() => {
-        if (ready()) {
-          mo.disconnect();
-          resolve(true);
-        }
-      });
-
-      mo.observe(document.documentElement, { childList: true, subtree: true });
-
-      const t = setInterval(() => {
-        if (ready() || performance.now() - start > timeoutMs) {
-          clearInterval(t);
-          mo.disconnect();
-          resolve(ready());
-        }
-      }, 80);
-    });
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* MODULE BOOT ORDER (CRITICAL)                                       */
-  /* ------------------------------------------------------------------ */
-
-  (async function boot() {
-    const base = resolveThisBase();
-    const partials = `${base}/modules/partials-loader.js`;
-    const ticker   = `${base}/modules/ticker-loader.js`;
+  async function fetchFragment(url) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
 
     try {
-      // 1) Inject header/nav/footer
-      await loadScript(partials);
-      // Fetch the canonical loader while partials finish. It still waits for the
-      // header/mount and never creates a HUD on pages that omit ticker-container.
-      const tickerPending = loadScript(ticker).catch(error => {
-        console.warn("[ZZX bootstrap] HUD loader failed:", error);
+      const request = new URL(url);
+      const version = D.querySelector(
+        'meta[name="asset-version"]'
+      )?.content.trim();
+
+      if (version && !request.searchParams.has("v")) {
+        request.searchParams.set("v", version);
+      }
+
+      const response = await fetch(request, {
+        cache: "no-store",
+        signal: controller.signal
       });
 
-      // 2) Wait until they are actually in DOM
-      await waitForPartials();
+      if (!response.ok) {
+        throw new Error(
+          `Include failed: ${url.pathname} (${response.status})`
+        );
+      }
 
-      // 3) Init nav & UX
-      Z.autoInit();
+      const html = await response.text();
 
-      // 4) Await canonical loader (mount is gated internally).
-      await tickerPending;
+      if (/<(?:!doctype|html|head|body)\b/i.test(html)) {
+        throw new Error("Expected an HTML fragment: " + url.pathname);
+      }
 
-      // 5) Re-run init (safe)
-      Z.autoInit();
-
-    } catch (err) {
-      console.warn("[ZZX bootstrap] partial failure:", err);
-      Z.autoInit(); // never leave nav dead
+      return html;
+    } finally {
+      clearTimeout(timer);
     }
+  }
+
+  function rewriteURLs(scope) {
+    scope.querySelectorAll('[href^="/"],[src^="/"]').forEach(element => {
+      for (const attribute of ["href", "src"]) {
+        const value = element.getAttribute(attribute);
+
+        if (value?.startsWith("/") && !value.startsWith("//")) {
+          element.setAttribute(attribute, siteURL(value).href);
+        }
+      }
+    });
+  }
+
+  async function mountInclude(host, chain = []) {
+    if (includeJobs.has(host)) return includeJobs.get(host);
+
+    const source = host.getAttribute("data-include");
+    const url = siteURL(source);
+
+    if (includeSources.get(host) === url.href) return true;
+
+    const promise = (async () => {
+      try {
+        if (
+          url.origin !== root.origin ||
+          chain.includes(url.href) ||
+          chain.length >= 8
+        ) {
+          throw new Error("Invalid or circular include: " + source);
+        }
+
+        host.dataset.includeState = "loading";
+        host.setAttribute("aria-busy", "true");
+
+        if (!htmlCache.has(url.href)) {
+          const pending = fetchFragment(url);
+          htmlCache.set(url.href, pending);
+          pending.catch(() => htmlCache.delete(url.href));
+        }
+
+        const wrapper = D.createElement("div");
+        wrapper.innerHTML = await htmlCache.get(url.href);
+        rewriteURLs(wrapper);
+        host.replaceChildren(...wrapper.childNodes);
+
+        const children = await loadIncludes(
+          host,
+          chain.concat(url.href)
+        );
+
+        if (children.some(ok => !ok)) {
+          throw new Error("A nested include failed");
+        }
+
+        includeSources.set(host, url.href);
+        host.dataset.includeState = "ready";
+
+        W.dispatchEvent(new CustomEvent("zzx:include:ready", {
+          detail: { host, url: url.href }
+        }));
+
+        Z.autoInit();
+        return true;
+      } catch (error) {
+        host.dataset.includeState = "error";
+        console.warn("[ZZX include]", error);
+
+        if (!host.textContent.trim() || host.querySelector("noscript")) {
+          const message = D.createElement("p");
+          const retry = D.createElement("button");
+
+          message.textContent = "This section could not load. ";
+          retry.type = "button";
+          retry.className = "btn";
+          retry.textContent = "Retry";
+          retry.addEventListener("click", () => mountInclude(host));
+
+          message.appendChild(retry);
+          host.replaceChildren(message);
+        }
+
+        return false;
+      } finally {
+        host.removeAttribute("aria-busy");
+      }
+    })();
+
+    includeJobs.set(host, promise);
+    promise.finally(() => includeJobs.delete(host));
+    return promise;
+  }
+
+  function loadIncludes(scope = D, chain = []) {
+    const hosts = [...scope.querySelectorAll("[data-include]")]
+      .filter(host => {
+        const parent = host.parentElement
+          ?.closest("[data-include]");
+        return !parent || parent === scope;
+      });
+
+    return Promise.all(
+      hosts.map(host => mountInclude(host, chain))
+    );
+  }
+
+  function initNav(scope = D) {
+    const toggle = scope.querySelector("#navbar-toggle");
+    const links = scope.querySelector("#navbar-links");
+
+    if (toggle && links) {
+      bind(toggle, "click", () => {
+        const open = links.classList.toggle("open");
+        toggle.setAttribute("aria-expanded", String(open));
+        links.setAttribute("aria-hidden", String(!open));
+
+        D.body.classList.toggle(
+          "no-scroll",
+          open && W.matchMedia("(max-width: 768px)").matches
+        );
+      });
+    }
+
+    scope.querySelectorAll(".submenu-toggle").forEach(button => {
+      bind(button, "click", () => {
+        const submenu = button.nextElementSibling;
+        if (!submenu?.classList.contains("submenu")) return;
+
+        const open = submenu.classList.toggle("open");
+        button.classList.toggle("open", open);
+        button.setAttribute("aria-expanded", String(open));
+      });
+    });
+  }
+
+  const observer = "IntersectionObserver" in W
+    ? new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          entry.target.classList.toggle(
+            "in-view",
+            entry.isIntersecting
+          );
+        });
+      })
+    : null;
+
+  let mediaPending = null;
+
+  function autoInit() {
+    if (!D.body) return;
+
+    initNav(D.getElementById("zzx-header") || D);
+
+    D.querySelectorAll(".scroll-animation").forEach(element => {
+      if (observed.has(element)) return;
+      observed.add(element);
+      element.classList.add("in-view");
+      observer?.observe(element);
+    });
+
+    if (
+      D.querySelector("[data-mp]") &&
+      !W.MusicPlayer?.mount &&
+      !mediaPending
+    ) {
+      mediaPending = W.ZZXAssets.loadScript(
+        new URL("modules/music-player/index.js", base),
+        { type: "module" }
+      );
+
+      mediaPending.then(ok => {
+        if (!ok) mediaPending = null;
+      });
+    }
+  }
+
+  function waitForFrame() {
+    if (W.__zzx_partials_ready) return Promise.resolve(true);
+
+    return new Promise(resolve => {
+      let timer;
+
+      function finish(ok) {
+        clearTimeout(timer);
+        W.removeEventListener("zzx:frame:ready", ready);
+        W.removeEventListener("zzx:frame-ready", ready);
+        resolve(ok);
+      }
+
+      function ready() { finish(true); }
+
+      W.addEventListener("zzx:frame:ready", ready);
+      W.addEventListener("zzx:frame-ready", ready);
+      timer = setTimeout(() => finish(false), 8000);
+    });
+  }
+
+  async function loadModule(path) {
+    const url = new URL(path, base);
+    const ok = await W.ZZXAssets.loadScript(url);
+
+    if (!ok) throw new Error("Failed to load " + url.href);
+    return true;
+  }
+
+  Z.initNav = initNav;
+  Z.autoInit = autoInit;
+  Z.loadIncludes = loadIncludes;
+
+  W.addEventListener("zzx:frame:ready", autoInit);
+  W.addEventListener("zzx:partials:ready", autoInit);
+  W.addEventListener("zzx:include:ready", autoInit);
+
+  Z.ready = (async () => {
+    if (D.readyState === "loading") {
+      await new Promise(resolve => {
+        D.addEventListener("DOMContentLoaded", resolve, {
+          once: true
+        });
+      });
+    }
+
+    const frame = waitForFrame();
+    const includes = loadIncludes();
+    const theme = loadModule("theme.js");
+
+    try {
+      await loadModule("modules/partials-loader.js");
+    } catch (error) {
+      console.warn("[ZZX frame loader]", error);
+    }
+
+    const ticker = loadModule("modules/ticker-loader.js");
+
+    Z.bootResults = await Promise.allSettled([
+      frame,
+      includes,
+      theme,
+      ticker
+    ]);
+
+    autoInit();
+    return Z;
   })();
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => Z.autoInit(), { once: true });
-  } else {
-    Z.autoInit();
-  }
+  Z.ready.catch(error => console.warn("[ZZX initialization]", error));
 })();
