@@ -1,61 +1,83 @@
 /* static/css/slogan.css
-   Slogan / Tagline Component
-   Loaded in components layer
-   Positioned below CTA row and notice in hero section
-*/
+ * Slogan / tagline component — loaded in the components layer.
+ * Uses canonical theme aliases; page-local typography retains precedence.
+ */
 
 .slogan {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 0.95rem;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: min(100%, var(--zzx-slogan-width, 720px));
+    margin-block: var(--zzx-slogan-margin, 1.5rem) 0;
+    margin-inline: auto;
+    padding-block: var(--zzx-slogan-padding-block, 0.5rem);
+    padding-inline: var(--zzx-slogan-padding-inline, 1rem);
+    font-family: var(--zzx-slogan-font, var(--font-mono, var(--zzx-font-mono, "IBMPlexMono", monospace)));
+    font-size: var(--zzx-slogan-font-size, clamp(0.9rem, 1.3vw, 0.95rem));
     font-weight: 500;
-
-    color: #c0d674;
-
-    text-align: center;
     line-height: 1.6;
-
-    max-width: 720px;
-    margin: 1.5rem auto 0 auto;
-
-    padding: 0.5rem 1rem;
-
-    opacity: 0.9;
+    color: var(--zzx-slogan-color, var(--brand-green, #c0d674));
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    /* Full opacity preserves the contrast provided by the selected theme. */
+    opacity: 1;
 }
 
-/* subtle typographic polish */
+/* Keep the original inline em dashes. The empty alternative is decorative
+ * where generated-content speech alternatives are supported. */
 .slogan::before {
-    content: "— ";
-    color: #e6a42b;
+    content: "\2014\00a0";
+    content: "\2014\00a0" / "";
+    color: var(--zzx-slogan-mark-color, var(--brand-amber, #e6a42b));
 }
-
 .slogan::after {
-    content: " —";
-    color: #e6a42b;
+    content: "\00a0\2014";
+    content: "\00a0\2014" / "";
+    color: var(--zzx-slogan-mark-color, var(--brand-amber, #e6a42b));
+}
+.slogan[data-slogan-marks="off"]::before,
+.slogan[data-slogan-marks="off"]::after {
+    content: none;
 }
 
-/* spacing harmony with CTA */
+/* Also recognize the existing homepage's intervening <br>. */
 .home .cta-row + .slogan,
-.home .notice + .cta-row + .slogan {
-    margin-top: 2rem;
+.home .notice + .cta-row + .slogan,
+.home .cta-row + br + .slogan {
+    margin-block-start: var(--zzx-slogan-cta-margin, 2rem);
 }
 
-/* wider screens */
 @media (min-width: 1200px) {
-
     .slogan {
-        font-size: 1rem;
-        max-width: 760px;
+        font-size: var(--zzx-slogan-font-size, 1rem);
+        max-inline-size: min(100%, var(--zzx-slogan-width, 760px));
     }
-
 }
 
-/* mobile tuning */
 @media (max-width: 768px) {
-
     .slogan {
-        font-size: 0.9rem;
-        padding: 0.25rem 1rem;
+        font-size: var(--zzx-slogan-font-size, 0.9rem);
+        padding-block: var(--zzx-slogan-padding-block, 0.25rem);
         line-height: 1.5;
     }
+}
 
+@media (forced-colors: active) {
+    .slogan,
+    .slogan::before,
+    .slogan::after {
+        color: CanvasText;
+    }
+}
+
+@media print {
+    .slogan {
+        break-inside: avoid;
+        opacity: 1;
+    }
+    .slogan,
+    .slogan::before,
+    .slogan::after {
+        color: #000 !important;
+    }
 }
