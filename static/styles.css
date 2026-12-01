@@ -34,7 +34,8 @@
  */
 /* Opt-in shared primitives precede specialized component rules. */
 @import url('./css/components.css') layer(components);
-@import url('./css/header-nav.css') layer(components);
+/* Import the header directly; the legacy wrapper also imports navbar.css. */
+@import url('./css/header.css') layer(components);
 @import url('./css/hero.css') layer(components);
 @import url('./css/cta.css') layer(components);
 @import url('./css/slogan.css') layer(components);
@@ -51,8 +52,8 @@
 @import url('./css/widgets-uniform.css') layer(components);
 
 /* Dedicated navigation and appearance controls follow generic components.
- * Keep these imports independent of header-nav.css so both components are
- * available wherever this master stylesheet is loaded.
+ * Import navbar.css exactly once, after the general component modules.
+ * header-nav.css remains available only as a legacy standalone entry point.
  * No theme manifest or individual JSON file is a CSS resource.
  */
 @import url('./css/navbar.css') layer(components);
