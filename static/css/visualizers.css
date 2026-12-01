@@ -1,0 +1,134 @@
+/* static/css/visualizers.css — shared visualizer layout, components layer.
+ * Scoped to explicit .zzx-visualizer classes: no global canvas/SVG rules.
+ * Controller actions: refresh, visualizer-only, fullscreen. CSS provides
+ * geometry and state presentation only, not drawing, acquisition or playback.
+ * Controller toggles data-visualizer-only="true", aria-pressed, aria-busy,
+ * hidden and status text. Keep toolbar outside the data region so controls
+ * remain accessible. Fullscreen requires the browser Fullscreen API.
+ */
+.zzx-visualizer {
+    display: grid;
+    gap: var(--zzx-theme-gap, .5rem);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding: var(--zzx-visualizer-padding, .75rem);
+    border: 1px solid var(--line-soft, #505050);
+    border-radius: var(--zzx-visualizer-radius, var(--zzx-theme-radius, 8px));
+    background: var(--surface, #1f1f1f);
+    color: var(--text, #d1d1d1);
+    font: 500 .85rem/1.4 var(--font-mono, IBMPlexMono, monospace);
+}
+.zzx-visualizer-header, .zzx-visualizer-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem .5rem;
+    min-inline-size: 0;
+}
+.zzx-visualizer-header { justify-content: space-between; }
+.zzx-visualizer-title { font: 600 .95rem/1.3 var(--font-display, AdultSwimFont, IBMPlexMono, monospace); color: var(--brand-green, #c0d674); margin: 0; overflow-wrap: anywhere; }
+.zzx-visualizer-toolbar { justify-content: flex-end; }
+.zzx-visualizer-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    box-sizing: border-box;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    max-inline-size: 100%;
+    padding: .375rem .5rem;
+    border: 1px solid var(--line, #505050);
+    border-radius: var(--zzx-theme-radius, 6px);
+    background: var(--surface-2, #333);
+    color: var(--text, #d1d1d1);
+    font: 600 .8rem/1.2 var(--font-mono, IBMPlexMono, monospace);
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.zzx-visualizer-action[aria-pressed="true"] { background: var(--brand-amber, #e6a42b); border-color: var(--brand-amber, #e6a42b); color: var(--zzx-theme-on-secondary, #000); }
+@media (hover: hover) { .zzx-visualizer-action:not(:disabled):not([aria-disabled="true"]):hover { border-color: var(--brand-green, #c0d674); } }
+.zzx-visualizer-action:focus-visible, .zzx-visualizer-stage:focus-visible { outline: 2px solid var(--focus, #e6a42b); outline-offset: 2px; }
+.zzx-visualizer-action:is(:disabled,[aria-disabled="true"]) { opacity: .5; cursor: not-allowed; }
+.zzx-visualizer-action > svg { inline-size: 1rem; block-size: 1rem; flex: none; }
+.zzx-visualizer-stage {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    min-inline-size: 0;
+    inline-size: 100%;
+    aspect-ratio: var(--zzx-visualizer-aspect, 16 / 9);
+    min-block-size: var(--zzx-visualizer-min-height, 96px);
+    overflow: hidden;
+    border: 1px solid var(--line-soft, #505050);
+    border-radius: var(--zzx-visualizer-radius, var(--zzx-theme-radius, 8px));
+    background: var(--surface-3, #111);
+    color: var(--brand-green, #c0d674);
+}
+/* Keep rendering layers inside the stage. Canvas backing-store/DPR resizing
+ * and SVG viewBox are owned by each renderer, not CSS. */
+.zzx-visualizer-stage > :is(canvas,svg,.zzx-visualizer-surface) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: 100%;
+    max-block-size: 100%;
+    object-fit: contain;
+}
+.zzx-visualizer--square { --zzx-visualizer-aspect: 1 / 1; }
+.zzx-visualizer--wide { --zzx-visualizer-aspect: 21 / 9; }
+.zzx-visualizer--scope { --zzx-visualizer-aspect: 4 / 1; }
+.zzx-visualizer-stage--grid {
+    background-image: linear-gradient(to right, var(--line-soft, #333) 1px, transparent 1px), linear-gradient(to bottom, var(--line-soft, #333) 1px, transparent 1px);
+    background-size: var(--zzx-visualizer-grid-size, 24px) var(--zzx-visualizer-grid-size, 24px);
+}
+.zzx-visualizer-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    padding: .5rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+.zzx-visualizer-overlay > .zzx-visualizer-message { background: var(--surface-2, #333); color: var(--text, #d1d1d1); padding: .375rem .5rem; border-radius: 4px; }
+.zzx-visualizer-status, .zzx-visualizer-caption { font: inherit; color: var(--text-mute, #9a9a9a); margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.zzx-visualizer-status[data-status="error"] { color: var(--danger, #e63946); }
+.zzx-visualizer-status[data-status="live"] { color: var(--brand-green, #c0d674); }
+.zzx-visualizer-data { min-inline-size: 0; max-inline-size: 100%; }
+/* Explicitly marked metadata only. Do not hide arbitrary widget descendants. */
+.zzx-visualizer[data-visualizer-only="true"] > :is(.zzx-visualizer-data,[data-visualizer-data]) { display: none !important; }
+.zzx-visualizer[hidden], .zzx-visualizer [hidden] { display: none !important; }
+/* Fullscreen the whole panel to retain its controls. Stage-only fullscreen is
+ * supported for renderers that deliberately request it instead. */
+.zzx-visualizer:fullscreen {
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+    overflow: auto;
+}
+.zzx-visualizer:fullscreen > .zzx-visualizer-stage { flex: 1 1 0; min-block-size: 96px; aspect-ratio: auto; }
+.zzx-visualizer-stage:fullscreen { inline-size: 100%; block-size: 100%; max-inline-size: none; aspect-ratio: auto; border: 0; border-radius: 0; }
+.zzx-visualizer:fullscreen::backdrop, .zzx-visualizer-stage:fullscreen::backdrop { background: var(--surface-3, #111); }
+@media (forced-colors: active) {
+    .zzx-visualizer-action[aria-pressed="true"] { border: 2px solid Highlight; color: Highlight; background: Canvas; }
+    .zzx-visualizer-action:focus-visible, .zzx-visualizer-stage:focus-visible { outline-color: Highlight; }
+}
+@media print {
+    .zzx-visualizer { break-inside: avoid; box-shadow: none; }
+    .zzx-visualizer-toolbar { display: none; }
+}
