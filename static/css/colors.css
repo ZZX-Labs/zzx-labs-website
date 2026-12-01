@@ -1,25 +1,10 @@
-/* static/css/colors.css
-   Global color tokens for ZZX-Labs
-   - Semantic tokens for backgrounds, text, borders, states
-   - Brand palette: amber (#e6a42b), green (#c0d674)
-   - Theming via [data-theme] or system prefers-color-scheme
-   - High-contrast overrides via [data-contrast="high"]
-   - Utility classes for bg/text/border
-*/
-
-/* =========================
-   0) Base: Dark Theme (Default)
-   ========================= */
-:root {
+/* static/css/colors.css — ZZX-Labs R&D color registry.
+ * Layer: base. Runtime JSON themes supply --zzx-theme-* inline on <html>.
+ * Preserve legacy tokens and helper classes; do not set geometry or replace
+ * hero background images. Explicit light/system modes are opt-in; dark is default.
+ */
+:root, .theme-dark, .theme-light, [data-theme="dark"], [data-theme="light"], .contrast-high, [data-contrast="high"] {
   color-scheme: dark;
-
-  /* --- Brand --- */
-  --brand-amber: #e6a42b;
-  --brand-green: #c0d674;
-  --brand-rose:  #e62ab4; /* optional accent used in some comps */
-  --brand-blue:  #4ba3ff; /* optional utility accent */
-
-  /* --- Grays --- */
   --gray-0: #0f0f0f;
   --gray-1: #151515;
   --gray-2: #1a1a1a;
@@ -30,246 +15,338 @@
   --gray-7: #3e3e3e;
   --gray-8: #505050;
   --gray-9: #707070;
+  --zzx-palette-bg: #282828;
+  --zzx-palette-deep: #111111;
+  --zzx-palette-panel: var(--gray-6);
+  --zzx-palette-surface: var(--gray-3);
+  --zzx-palette-raised: var(--gray-6);
+  --zzx-palette-text: #d1d1d1;
+  --zzx-palette-weak: #b5b5b5;
+  --zzx-palette-muted: #9a9a9a;
+  --zzx-palette-line: var(--gray-7);
+  --zzx-palette-line-soft: var(--gray-5);
+  --zzx-palette-green: #c0d674;
+  --zzx-palette-amber: #e6a42b;
+  --zzx-palette-ink: #000;
+  --zzx-palette-info: #4ba3ff;
+  --zzx-palette-success: #1db954;
+  --zzx-palette-warning: #ffb020;
+  --zzx-palette-danger: #e63946;
+  --zzx-palette-link: var(--zzx-palette-text);
+  --zzx-palette-link-hover: var(--zzx-palette-amber);
+  --zzx-palette-hero: var(--gray-4);
+  --zzx-palette-cta: #444444;
+  --zzx-palette-table-head: var(--gray-2);
+  --zzx-palette-table-alt: var(--gray-1);
+  --zzx-palette-card-hover: var(--gray-3);
 
-  /* --- Semantic Surfaces --- */
-  --bg:        #282828;    /* site background */
-  --surface:   var(--gray-3);
-  --surface-2: var(--gray-6);
-  --surface-3: #111111;    /* deep surface (cards/embeds) */
-  --elev-1:    rgba(0,0,0,0.2);
-  --elev-2:    rgba(0,0,0,0.35);
+  /* Legacy aliases — no dependency on a stylesheet or font download. */
+  --brand-amber: var(--zzx-theme-ochre, var(--zzx-palette-amber));
+  --brand-green: var(--zzx-theme-green, var(--zzx-palette-green));
+  --brand-rose: var(--zzx-theme-rose, #e62ab4);
+  --brand-blue: var(--zzx-theme-blue, #4ba3ff);
+  --bg0: var(--zzx-theme-bg0, var(--zzx-palette-deep));
+  --bg1: var(--zzx-theme-bg1, var(--zzx-theme-bg0, var(--zzx-palette-bg)));
+  --bg: var(--bg1);
+  --panel: var(--zzx-theme-panel, var(--zzx-palette-panel));
+  --surface: var(--zzx-theme-panel, var(--zzx-palette-surface));
+  --surface-2: var(--zzx-theme-surface-2, var(--zzx-theme-panel, var(--zzx-palette-raised)));
+  --surface-3: var(--zzx-theme-surface-3, var(--bg0));
+  --elev-1: rgba(0,0,0,.2);
+  --elev-2: rgba(0,0,0,.35);
+  --text: var(--zzx-theme-text, var(--zzx-palette-text));
+  --text-weak: var(--zzx-theme-text-weak, var(--zzx-theme-text, var(--zzx-palette-weak)));
+  --muted: var(--zzx-theme-muted, var(--zzx-palette-muted));
+  --text-mute: var(--muted);
+  --text-muted: var(--muted);
+  --text-inv: var(--zzx-theme-on-secondary, var(--zzx-palette-ink));
+  --link: var(--zzx-theme-link, var(--zzx-theme-text, var(--zzx-palette-link)));
+  --link-hover: var(--zzx-theme-link-hover, var(--zzx-theme-ochre, var(--zzx-palette-link-hover)));
+  --line: var(--zzx-theme-line, var(--zzx-palette-line));
+  --line-soft: var(--zzx-theme-line-soft, var(--zzx-theme-line, var(--zzx-palette-line-soft)));
 
-  /* --- Text --- */
-  --text:       #d1d1d1;
-  --text-weak:  #b5b5b5;
-  --text-mute:  #9a9a9a;
-  --text-inv:   #000;      /* inverse text for bright surfaces */
+  /* Pass 07 theme.js writes an inline green --accent alias. Preserve the
+   * historical amber meaning of this specific legacy token; modern code
+   * should use --zzx-theme-green / --zzx-theme-ochre explicitly. */
+  --accent: var(--brand-amber) !important;
+  --accent-2: var(--brand-green);
+  --accent-alt: var(--brand-amber);
+  --info: var(--zzx-theme-info, var(--zzx-palette-info));
+  --success: var(--zzx-theme-success, var(--zzx-palette-success));
+  --warning: var(--zzx-theme-warning, var(--zzx-palette-warning));
+  --danger: var(--zzx-theme-danger, var(--zzx-palette-danger));
+  --focus: var(--zzx-theme-focus, var(--brand-amber));
+  --header-rail: var(--zzx-theme-header-rail, 1100px);
 
-  /* --- Links --- */
-  --link:       #d1d1d1;
-  --link-hover: var(--brand-amber);
-
-  /* --- Borders & Lines --- */
-  --line:       var(--gray-7);
-  --line-soft:  var(--gray-5);
-
-  /* --- States --- */
-  --accent:     var(--brand-amber);
-  --accent-2:   var(--brand-green);
-  --info:       #4ba3ff;
-  --success:    #1db954;
-  --warning:    #ffb020;
-  --danger:     #e63946;
-
-  --header-rail: 1100px; /* shared width for navbar + ticker (desktop rail) */
-
-  /* --- Component Tokens (defaults) --- */
-  --header-bg:        var(--gray-6);
-  --header-fg:        var(--text);
-  --nav-bg:           var(--gray-2);
-  --nav-fg:           var(--text);
-
-  --hero-bg:          var(--gray-4);
-  --cta-bg:           #444444;
-
-  --card-bg:          var(--gray-6);
-  --card-bg-hover:    var(--gray-3);
-  --card-fg:          var(--text);
-
-  --footer-bg:        var(--gray-6);
-  --footer-fg:        var(--text);
-  --footer-line:      var(--line);
-
-  --btn-bg:           var(--accent);
-  --btn-fg:           #000;
-  --btn-bg-hover:     var(--accent-2);
-
-  --table-header-bg:  var(--gray-2);
-  --table-row-alt:    var(--gray-1);
-
-  /* --- Opacity helpers --- */
-  --op-4: 0.04;
-  --op-8: 0.08;
-  --op-12: 0.12;
-  --op-16: 0.16;
-  --op-24: 0.24;
-
-  /* --- Gradients --- */
+  /* Component defaults (dedicated modules can override these locally). */
+  --header-bg: var(--panel);
+  --header-fg: var(--text);
+  --nav-bg: var(--zzx-theme-bg1, var(--zzx-theme-panel, var(--gray-2)));
+  --nav-fg: var(--text);
+  --hero-bg: var(--zzx-theme-hero-bg, var(--zzx-theme-panel, var(--zzx-palette-hero)));
+  --cta-bg: var(--zzx-theme-cta-bg, var(--zzx-theme-panel, var(--zzx-palette-cta)));
+  --card-bg: var(--panel);
+  --card-bg-hover: var(--zzx-theme-card-bg-hover, var(--zzx-theme-bg1, var(--zzx-palette-card-hover)));
+  --card-fg: var(--text);
+  --footer-bg: var(--panel);
+  --footer-fg: var(--text);
+  --footer-line: var(--line);
+  --btn-bg: var(--accent);
+  --btn-fg: var(--zzx-theme-on-secondary, var(--zzx-palette-ink));
+  --btn-bg-hover: var(--accent-2);
+  --btn-fg-hover: var(--zzx-theme-on-primary, var(--zzx-palette-ink));
+  --table-header-bg: var(--zzx-theme-table-header-bg, var(--zzx-theme-panel, var(--zzx-palette-table-head)));
+  --table-row-alt: var(--zzx-theme-table-row-alt, var(--zzx-theme-bg0, var(--zzx-palette-table-alt)));
+  --op-4: .04;
+  --op-8: .08;
+  --op-12: .12;
+  --op-16: .16;
+  --op-24: .24;
   --grad-amber-green: linear-gradient(90deg, var(--brand-amber), var(--brand-green));
-  --grad-dark-sheen:  linear-gradient(180deg, rgba(255,255,255,0.06), rgba(0,0,0,0));
+  --grad-dark-sheen: linear-gradient(180deg, rgba(255,255,255,.06), transparent);
 }
 
-/* =========================
-   1) Light Theme
-   ========================= */
-:root[data-theme="light"], .theme-light {
+/* An explicit dark scope resets inherited light-mode defaults.
+ * Root inline JSON values retain normal precedence. */
+.theme-dark, [data-theme="dark"] {
+  --zzx-theme-bg0: initial;
+  --zzx-theme-bg1: initial;
+  --zzx-theme-panel: initial;
+  --zzx-theme-text: initial;
+  --zzx-theme-muted: initial;
+  --zzx-theme-line: initial;
+  --zzx-theme-green: initial;
+  --zzx-theme-ochre: initial;
+  --zzx-theme-on-primary: initial;
+  --zzx-theme-on-secondary: initial;
+  --zzx-theme-info: initial;
+  --zzx-theme-success: initial;
+  --zzx-theme-warning: initial;
+  --zzx-theme-danger: initial;
+  --zzx-theme-heading: initial;
+  --zzx-theme-paragraph: initial;
+  --zzx-theme-link: initial;
+  --zzx-theme-link-hover: initial;
+  --zzx-theme-focus: initial;
+  --zzx-theme-surface-2: initial;
+  --zzx-theme-line-soft: initial;
+  --zzx-theme-hero-bg: initial;
+  --zzx-theme-cta-bg: initial;
+  --zzx-theme-card-bg-hover: initial;
+  --zzx-theme-table-header-bg: initial;
+  --zzx-theme-table-row-alt: initial;
+}
+
+/* Explicit light mode. Darker accents improve contrast against light surfaces.
+ * Canonical defaults here also reach newer components with direct theme-token
+ * lookups. A selected JSON theme's inline tokens still take precedence. */
+:root[data-theme="light"], .theme-light, [data-theme="light"] {
   color-scheme: light;
-
-  --bg:        #f6f7f9;
-  --surface:   #ffffff;
-  --surface-2: #eceef2;
-  --surface-3: #ffffff;
-
-  --text:      #1b1b1b;
-  --text-weak: #2a2a2a;
-  --text-mute: #555;
-
-  --link:       #1b1b1b;
-  --link-hover: #5f3a00;
-
-  --line:       #d8dbe2;
-  --line-soft:  #e7e9ee;
-
-  --header-bg:  #ffffff;
-  --header-fg:  #1b1b1b;
-  --nav-bg:     #ffffff;
-  --nav-fg:     #1b1b1b;
-
-  --hero-bg:    #f0f2f6;
-  --cta-bg:     #fff3d6;
-
-  --card-bg:        #ffffff;
-  --card-bg-hover:  #f7f9fc;
-  --card-fg:        #1b1b1b;
-
-  --footer-bg:      #ffffff;
-  --footer-fg:      #1b1b1b;
-  --footer-line:    #e7e9ee;
-
-  --btn-fg:         #000;
-  --table-header-bg:#f2f4f8;
-  --table-row-alt:  #fafbfc;
+  --zzx-palette-bg: #f6f7f9;
+  --zzx-palette-deep: #ffffff;
+  --zzx-palette-panel: #ffffff;
+  --zzx-palette-surface: #ffffff;
+  --zzx-palette-raised: #eceef2;
+  --zzx-palette-text: #1b1b1b;
+  --zzx-palette-weak: #2a2a2a;
+  --zzx-palette-muted: #555555;
+  --zzx-palette-line: #a6abb4;
+  --zzx-palette-line-soft: #d8dbe2;
+  --zzx-palette-green: #52651f;
+  --zzx-palette-amber: #805000;
+  --zzx-palette-ink: #ffffff;
+  --zzx-palette-info: #135a9f;
+  --zzx-palette-success: #126b36;
+  --zzx-palette-warning: #805000;
+  --zzx-palette-danger: #aa2433;
+  --zzx-palette-link-hover: #5f3a00;
+  --zzx-palette-hero: #f0f2f6;
+  --zzx-palette-cta: #fff3d6;
+  --zzx-palette-table-head: #f2f4f8;
+  --zzx-palette-table-alt: #fafbfc;
+  --zzx-palette-card-hover: #f7f9fc;
+  --zzx-theme-bg0: var(--zzx-palette-deep);
+  --zzx-theme-bg1: var(--zzx-palette-bg);
+  --zzx-theme-panel: var(--zzx-palette-panel);
+  --zzx-theme-text: var(--zzx-palette-text);
+  --zzx-theme-muted: var(--zzx-palette-muted);
+  --zzx-theme-line: var(--zzx-palette-line);
+  --zzx-theme-green: var(--zzx-palette-green);
+  --zzx-theme-ochre: var(--zzx-palette-amber);
+  --zzx-theme-on-primary: #fff;
+  --zzx-theme-on-secondary: #fff;
+  --zzx-theme-info: var(--zzx-palette-info);
+  --zzx-theme-success: var(--zzx-palette-success);
+  --zzx-theme-warning: var(--zzx-palette-warning);
+  --zzx-theme-danger: var(--zzx-palette-danger);
+  --zzx-theme-heading: var(--zzx-theme-green);
+  --zzx-theme-paragraph: var(--zzx-theme-text);
+  --zzx-theme-link: var(--zzx-theme-text);
+  --zzx-theme-link-hover: var(--zzx-theme-ochre);
+  --zzx-theme-focus: var(--zzx-theme-ochre);
+  --zzx-theme-surface-2: var(--zzx-palette-raised);
+  --zzx-theme-line-soft: var(--zzx-palette-line-soft);
+  --zzx-theme-hero-bg: var(--zzx-palette-hero);
+  --zzx-theme-cta-bg: var(--zzx-palette-cta);
+  --zzx-theme-card-bg-hover: var(--zzx-palette-card-hover);
+  --zzx-theme-table-header-bg: var(--zzx-palette-table-head);
+  --zzx-theme-table-row-alt: var(--zzx-palette-table-alt);
 }
 
-/* Optional: auto-light if user prefers light and you’re not forcing dark */
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
+  :root:is([data-theme="auto"], [data-theme="system"]):not([data-zzx-theme]) {
     color-scheme: light;
+    --zzx-palette-bg: #f6f7f9;
+    --zzx-palette-deep: #ffffff;
+    --zzx-palette-panel: #ffffff;
+    --zzx-palette-surface: #ffffff;
+    --zzx-palette-raised: #eceef2;
+    --zzx-palette-text: #1b1b1b;
+    --zzx-palette-weak: #2a2a2a;
+    --zzx-palette-muted: #555555;
+    --zzx-palette-line: #a6abb4;
+    --zzx-palette-line-soft: #d8dbe2;
+    --zzx-palette-green: #52651f;
+    --zzx-palette-amber: #805000;
+    --zzx-palette-ink: #ffffff;
+    --zzx-palette-info: #135a9f;
+    --zzx-palette-success: #126b36;
+    --zzx-palette-warning: #805000;
+    --zzx-palette-danger: #aa2433;
+    --zzx-palette-link-hover: #5f3a00;
+    --zzx-palette-hero: #f0f2f6;
+    --zzx-palette-cta: #fff3d6;
+    --zzx-palette-table-head: #f2f4f8;
+    --zzx-palette-table-alt: #fafbfc;
+    --zzx-palette-card-hover: #f7f9fc;
+    --zzx-theme-bg0: var(--zzx-palette-deep);
+    --zzx-theme-bg1: var(--zzx-palette-bg);
+    --zzx-theme-panel: var(--zzx-palette-panel);
+    --zzx-theme-text: var(--zzx-palette-text);
+    --zzx-theme-muted: var(--zzx-palette-muted);
+    --zzx-theme-line: var(--zzx-palette-line);
+    --zzx-theme-green: var(--zzx-palette-green);
+    --zzx-theme-ochre: var(--zzx-palette-amber);
+    --zzx-theme-on-primary: #fff;
+    --zzx-theme-on-secondary: #fff;
+    --zzx-theme-info: var(--zzx-palette-info);
+    --zzx-theme-success: var(--zzx-palette-success);
+    --zzx-theme-warning: var(--zzx-palette-warning);
+    --zzx-theme-danger: var(--zzx-palette-danger);
+    --zzx-theme-heading: var(--zzx-theme-green);
+    --zzx-theme-paragraph: var(--zzx-theme-text);
+    --zzx-theme-link: var(--zzx-theme-text);
+    --zzx-theme-link-hover: var(--zzx-theme-ochre);
+    --zzx-theme-focus: var(--zzx-theme-ochre);
+    --zzx-theme-surface-2: var(--zzx-palette-raised);
+    --zzx-theme-line-soft: var(--zzx-palette-line-soft);
+    --zzx-theme-hero-bg: var(--zzx-palette-hero);
+    --zzx-theme-cta-bg: var(--zzx-palette-cta);
+    --zzx-theme-card-bg-hover: var(--zzx-palette-card-hover);
+    --zzx-theme-table-header-bg: var(--zzx-palette-table-head);
+    --zzx-theme-table-row-alt: var(--zzx-palette-table-alt);
   }
 }
 
-/* =========================
-   2) High Contrast Mode
-   ========================= */
-:root[data-contrast="high"], .contrast-high {
-  --line:       #ffffff;
-  --line-soft:  #ffffff;
-  --text:       #ffffff;
-  --text-weak:  #ffffff;
-  --text-mute:  #e6e6e6;
-
-  --btn-bg:         #ffffff;
-  --btn-fg:         #000;
-  --btn-bg-hover:   #e6e6e6;
-
-  --card-bg:        #141414;
-  --card-bg-hover:  #0d0d0d;
+/* Explicit high contrast uses a deliberately dark, high-contrast palette,
+ * including native controls. Important is limited to accessibility tokens
+ * so normal inline JSON values cannot defeat this user-selected mode. */
+:root[data-contrast="high"], .contrast-high, [data-contrast="high"] {
+  color-scheme: dark;
+  --zzx-theme-bg0: #000 !important;
+  --zzx-theme-bg1: #000 !important;
+  --zzx-theme-panel: #141414 !important;
+  --zzx-theme-text: #fff !important;
+  --zzx-theme-muted: #e6e6e6 !important;
+  --zzx-theme-line: #fff !important;
+  --zzx-theme-line-soft: #fff !important;
+  --zzx-theme-green: #d8f28c !important;
+  --zzx-theme-ochre: #ffd166 !important;
+  --zzx-theme-heading: #fff !important;
+  --zzx-theme-paragraph: #fff !important;
+  --zzx-theme-link: #fff !important;
+  --zzx-theme-link-hover: #ffd166 !important;
+  --zzx-theme-focus: #ffd166 !important;
+  --zzx-theme-on-primary: #000 !important;
+  --zzx-theme-on-secondary: #000 !important;
+  --zzx-theme-info: #9bd3ff !important;
+  --zzx-theme-success: #a4f4b6 !important;
+  --zzx-theme-warning: #ffd166 !important;
+  --zzx-theme-danger: #ffadb5 !important;
+  --zzx-theme-surface-2: #202020 !important;
+  --zzx-theme-hero-bg: #141414 !important;
+  --zzx-theme-cta-bg: #141414 !important;
+  --zzx-theme-card-bg-hover: #0d0d0d !important;
+  --zzx-theme-table-header-bg: #202020 !important;
+  --zzx-theme-table-row-alt: #141414 !important;
+  /* Override historical inline aliases as well. */
+  --bg0: var(--zzx-theme-bg0) !important;
+  --bg1: var(--zzx-theme-bg1) !important;
+  --bg: var(--zzx-theme-bg1);
+  --panel: var(--zzx-theme-panel) !important;
+  --brand-green: var(--zzx-theme-green) !important;
+  --brand-amber: var(--zzx-theme-ochre) !important;
+  --accent-alt: var(--zzx-theme-ochre) !important;
+  --line: var(--zzx-theme-line) !important;
+  --muted: var(--zzx-theme-muted) !important;
+  --text: var(--zzx-theme-text) !important;
+  --text-weak: #fff;
+  --text-mute: var(--muted);
+  --text-muted: var(--muted);
+  --btn-bg: #fff;
+  --btn-fg: #000;
+  --btn-bg-hover: #e6e6e6;
+  --btn-fg-hover: #000;
 }
 
-/* =========================
-   3) Semantic Helper Classes
-   ========================= */
+/* Preserve the public color utility API. These are explicit opt-in overrides. */
+.bg, .bg-default { background-color: var(--bg) !important; }
+.bg-surface { background-color: var(--surface) !important; }
+.bg-surface-2 { background-color: var(--surface-2) !important; }
+.bg-surface-3 { background-color: var(--surface-3) !important; }
+.bg-amber { background-color: var(--brand-amber) !important; }
+.bg-green { background-color: var(--brand-green) !important; }
+.bg-info { background-color: var(--info) !important; }
+.bg-success { background-color: var(--success) !important; }
+.bg-warning { background-color: var(--warning) !important; }
+.bg-danger { background-color: var(--danger) !important; }
+.text { color: var(--text) !important; }
+.text-weak { color: var(--text-weak) !important; }
+.text-mute { color: var(--text-mute) !important; }
+.text-inv { color: var(--text-inv) !important; }
+.text-amber { color: var(--brand-amber) !important; }
+.text-green { color: var(--brand-green) !important; }
+.text-info { color: var(--info) !important; }
+.text-success { color: var(--success) !important; }
+.text-warning { color: var(--warning) !important; }
+.text-danger { color: var(--danger) !important; }
+.border { border: 1px solid var(--line) !important; }
+.border-soft { border: 1px solid var(--line-soft) !important; }
+.border-amber { border: 1px solid var(--brand-amber) !important; }
+.border-green { border: 1px solid var(--brand-green) !important; }
+.link, a.link { color: var(--link); text-decoration: none; transition: color .2s ease; }
+.link:hover, a.link:hover { color: var(--link-hover); text-decoration: underline; }
+.link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* Backgrounds */
-.bg, .bg-default   { background-color: var(--bg) !important; }
-.bg-surface        { background-color: var(--surface) !important; }
-.bg-surface-2      { background-color: var(--surface-2) !important; }
-.bg-surface-3      { background-color: var(--surface-3) !important; }
-.bg-amber          { background-color: var(--brand-amber) !important; }
-.bg-green          { background-color: var(--brand-green) !important; }
-.bg-info           { background-color: var(--info) !important; }
-.bg-success        { background-color: var(--success) !important; }
-.bg-warning        { background-color: var(--warning) !important; }
-.bg-danger         { background-color: var(--danger) !important; }
+/* Low-specificity legacy component mappings. Do not use the background
+ * shorthand: it would clear an existing background image or gradient. */
+:where(.header) { background-color: var(--header-bg); color: var(--header-fg); }
+:where(.navbar, .nav-links) { background-color: var(--nav-bg); color: var(--nav-fg); }
+:where(.hero) { background-color: var(--hero-bg); }
+:where(.cta) { background-color: var(--cta-bg); }
+:where(.card) { background-color: var(--card-bg); color: var(--card-fg); }
+:where(.card:hover) { background-color: var(--card-bg-hover); }
+:where(.footer) { background-color: var(--footer-bg); color: var(--footer-fg); border-top: 1px solid var(--footer-line); }
+:where(.btn) { background-color: var(--btn-bg); color: var(--btn-fg); }
+:where(.btn:hover) { background-color: var(--btn-bg-hover); color: var(--btn-fg-hover); }
+:where(.table thead th) { background-color: var(--table-header-bg); }
+:where(.table tbody tr:nth-child(even)) { background-color: var(--table-row-alt); }
 
-/* Text */
-.text              { color: var(--text) !important; }
-.text-weak         { color: var(--text-weak) !important; }
-.text-mute         { color: var(--text-mute) !important; }
-.text-inv          { color: var(--text-inv) !important; }
-.text-amber        { color: var(--brand-amber) !important; }
-.text-green        { color: var(--brand-green) !important; }
-.text-info         { color: var(--info) !important; }
-.text-success      { color: var(--success) !important; }
-.text-warning      { color: var(--warning) !important; }
-.text-danger       { color: var(--danger) !important; }
-
-/* Borders */
-.border            { border: 1px solid var(--line) !important; }
-.border-soft       { border: 1px solid var(--line-soft) !important; }
-.border-amber      { border: 1px solid var(--brand-amber) !important; }
-.border-green      { border: 1px solid var(--brand-green) !important; }
-
-/* Links standardization (used by base.css) */
-.link,
-a.link {
-  color: var(--link);
-  text-decoration: none;
-  transition: color 0.2s ease, text-decoration 0.2s ease, box-shadow 0.2s ease;
-}
-.link:hover,
-a.link:hover {
-  color: var(--link-hover);
-  text-decoration: underline;
-}
-
-/* =========================
-   4) Component Mappings (optional)
-   Tie components to tokens so submodules can rely on vars.
-   ========================= */
-
-/* Header & Nav */
-.header {
-  background-color: var(--header-bg);
-  color: var(--header-fg);
-}
-.navbar, .nav-links {
-  background-color: var(--nav-bg);
-  color: var(--nav-fg);
-}
-
-/* Hero / CTA */
-.hero { background: var(--hero-bg); }
-.cta  { background: var(--cta-bg); }
-
-/* Cards */
-.card {
-  background-color: var(--card-bg);
-  color: var(--card-fg);
-}
-.card:hover { background-color: var(--card-bg-hover); }
-
-/* Footer */
-.footer {
-  background-color: var(--footer-bg);
-  color: var(--footer-fg);
-  border-top: 1px solid var(--footer-line);
-}
-
-/* Buttons (base mapping; detailed styles in buttons.css) */
-.btn {
-  background-color: var(--btn-bg);
-  color: var(--btn-fg);
-}
-.btn:hover {
-  background-color: var(--btn-bg-hover);
-}
-
-/* Tables */
-.table thead th {
-  background: var(--table-header-bg);
-}
-.table tr:nth-child(even) {
-  background: var(--table-row-alt);
-}
-
-/* =========================
-   5) Utilities: overlays & gradients
-   ========================= */
-.u-overlay-8   { background-color: rgba(0,0,0, var(--op-8)); }
-.u-overlay-12  { background-color: rgba(0,0,0, var(--op-12)); }
-.u-overlay-16  { background-color: rgba(0,0,0, var(--op-16)); }
-.u-overlay-24  { background-color: rgba(0,0,0, var(--op-24)); }
-
+.u-overlay-8 { background-color: rgba(0,0,0,var(--op-8)); }
+.u-overlay-12 { background-color: rgba(0,0,0,var(--op-12)); }
+.u-overlay-16 { background-color: rgba(0,0,0,var(--op-16)); }
+.u-overlay-24 { background-color: rgba(0,0,0,var(--op-24)); }
 .u-grad-amber-green { background-image: var(--grad-amber-green); }
-.u-grad-dark-sheen  { background-image: var(--grad-dark-sheen); }
+.u-grad-dark-sheen { background-image: var(--grad-dark-sheen); }
+@media (prefers-reduced-motion: reduce) { .link, a.link { transition: none; } }
+@media (forced-colors: active) { .link:focus-visible { outline-color: Highlight; } }
