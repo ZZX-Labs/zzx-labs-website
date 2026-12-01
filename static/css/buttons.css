@@ -1,109 +1,145 @@
-/* static/css/buttons.css
-   Shared button styles
-   Loaded in components layer
-*/
+/* static/css/buttons.css — shared, theme-aware button primitives.
+ * Imported in the components layer. Existing .btn variants and sizes remain
+ * supported; widget-specific and page-local styles retain their own cascade.
+ * Native disabled buttons are disabled by HTML. Links with aria-disabled need
+ * application-level activation guards (including keyboard/programmatic clicks).
+ */
 
-/* ========== BASE BUTTON ========== */
-.btn {
-    display: inline-block;
+:is(.btn, .btn-secondary, .btn-outline, .btn-ghost, .btn-danger) {
+    --zzx-btn-amber: var(--zzx-theme-ochre, var(--brand-amber, #e6a42b));
+    --zzx-btn-green: var(--zzx-theme-green, var(--brand-green, #c0d674));
+    --zzx-btn-on-amber: var(--zzx-theme-on-secondary, var(--btn-fg, #000));
+    --zzx-btn-on-green: var(--zzx-theme-on-primary, var(--btn-fg-hover, #000));
+    --zzx-btn-focus: var(--zzx-theme-focus, var(--focus, var(--zzx-btn-green)));
+    --zzx-btn-font: var(--zzx-theme-font-mono, var(--font-mono, var(--zzx-font-mono, IBMPlexMono, monospace)));
+    --zzx-btn-radius: var(--zzx-theme-radius, 6px);
+    --zzx-btn-bg: var(--btn-bg, var(--zzx-btn-amber));
+    --zzx-btn-ink: var(--zzx-btn-on-amber);
+    --zzx-btn-hover-bg: var(--btn-bg-hover, var(--zzx-btn-green));
+    --zzx-btn-hover-ink: var(--zzx-btn-on-green);
+    --zzx-btn-border: transparent;
+    --zzx-btn-hover-border: var(--zzx-btn-border);
+    --zzx-btn-min-size: 44px;
+    --zzx-btn-gap: .5em;
+    --zzx-btn-py: .75rem;
+    --zzx-btn-px: 1.5rem;
+    --zzx-btn-size: 1rem;
+
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--zzx-btn-gap);
     appearance: none;
-    background-color: #e6a42b;  /* primary amber */
-    color: #000;
-    padding: 0.75rem 1.5rem;
-    border-radius: 6px;
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 1rem;
+    -webkit-appearance: none;
+    min-inline-size: var(--zzx-btn-min-size);
+    min-block-size: var(--zzx-btn-min-size);
+    max-inline-size: 100%;
+    padding: var(--zzx-btn-py) var(--zzx-btn-px);
+    border: 1px solid var(--zzx-btn-border);
+    border-radius: var(--zzx-btn-radius);
+    background-color: var(--zzx-btn-bg);
+    color: var(--zzx-btn-ink);
+    font-family: var(--zzx-btn-font);
+    font-size: var(--zzx-btn-size);
     font-weight: 600;
+    line-height: 1.35;
     text-decoration: none;
     text-align: center;
+    vertical-align: middle;
+    white-space: normal;
+    overflow-wrap: anywhere;
     cursor: pointer;
-    border: 1px solid transparent;
-    transition: background-color 0.25s ease, color 0.25s ease, transform 0.2s ease, box-shadow 0.2s ease;
     user-select: none;
+    touch-action: manipulation;
+    transition: background-color .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
 
-/* Hover / Focus */
-.btn:hover {
-    background-color: #c0d674;
-    color: #000;
-    transform: translateY(-2px);
+/* Variant tokens: support standalone variants as well as .btn + variant. */
+.btn-secondary {
+    --zzx-btn-bg: var(--zzx-btn-green);
+    --zzx-btn-ink: var(--zzx-btn-on-green);
+    --zzx-btn-hover-bg: var(--zzx-btn-amber);
+    --zzx-btn-hover-ink: var(--zzx-btn-on-amber);
 }
-.btn:focus-visible {
-    outline: 2px solid #c0d674;
-    outline-offset: 2px;
+.btn-outline {
+    --zzx-btn-bg: transparent;
+    --zzx-btn-border: var(--zzx-btn-amber);
+    --zzx-btn-ink: var(--zzx-btn-amber);
+    --zzx-btn-hover-bg: var(--zzx-btn-amber);
+    --zzx-btn-hover-ink: var(--zzx-btn-on-amber);
+}
+.btn-ghost {
+    --zzx-btn-bg: transparent;
+    --zzx-btn-ink: var(--zzx-btn-green);
+    --zzx-btn-hover-bg: transparent;
+    --zzx-btn-hover-ink: var(--zzx-btn-amber);
+}
+.btn-danger {
+    --zzx-btn-bg: var(--zzx-theme-danger-button, #a72626);
+    --zzx-btn-ink: var(--zzx-theme-on-danger, #fff);
+    --zzx-btn-hover-bg: var(--zzx-theme-danger, var(--danger, #e63946));
+    --zzx-btn-hover-ink: var(--zzx-theme-on-danger, #fff);
 }
 
-/* Disabled state */
-.btn:disabled,
-.btn[aria-disabled="true"] {
-    opacity: 0.5;
+/* Compact size retains the accessible hit area, not a tiny touch target. */
+.btn-sm { --zzx-btn-py: .4rem; --zzx-btn-px: .9rem; --zzx-btn-size: .85rem; }
+.btn-lg { --zzx-btn-py: 1rem; --zzx-btn-px: 2rem; --zzx-btn-size: 1.25rem; }
+/* Keep legacy size-only class behavior for consumers without .btn. */
+.btn-sm:not(:is(.btn,.btn-secondary,.btn-outline,.btn-ghost,.btn-danger)) { padding: .4rem .9rem; font-size: .85rem; }
+.btn-lg:not(:is(.btn,.btn-secondary,.btn-outline,.btn-ghost,.btn-danger)) { padding: 1rem 2rem; font-size: 1.25rem; }
+
+/* No hover-induced geometry changes; touch devices do not get sticky hover. */
+@media (hover: hover) {
+    :is(.btn,.btn-secondary,.btn-outline,.btn-ghost,.btn-danger):where(:not(:disabled):not([aria-disabled="true"])):hover {
+        background-color: var(--zzx-btn-hover-bg);
+        color: var(--zzx-btn-hover-ink);
+        border-color: var(--zzx-btn-hover-border);
+        text-decoration: none;
+    }
+    .btn-ghost:where(:not(:disabled):not([aria-disabled="true"])):hover { text-decoration: underline; }
+}
+:is(.btn,.btn-secondary,.btn-outline,.btn-ghost,.btn-danger):focus-visible {
+    outline: 2px solid var(--zzx-btn-focus);
+    outline-offset: 3px;
+}
+:is(.btn,.btn-secondary,.btn-outline,.btn-ghost,.btn-danger):where(:not(:disabled):not([aria-disabled="true"])):active {
+    background-color: var(--zzx-btn-hover-bg);
+    color: var(--zzx-btn-hover-ink);
+    border-color: var(--zzx-btn-hover-border);
+    box-shadow: inset 0 2px 4px rgba(0,0,0,.25);
+}
+:is(.btn,.btn-secondary,.btn-outline,.btn-ghost,.btn-danger):is(:disabled,[aria-disabled="true"]) {
+    opacity: .5;
     cursor: not-allowed;
     pointer-events: none;
+    box-shadow: none;
+    transform: none;
 }
 
-/* Active click */
-.btn:active {
-    transform: translateY(0);
-    box-shadow: inset 0 2px 4px rgba(0,0,0,0.25);
+/* Opt-in grouping and sizing. No changes to existing CTA or widget wrappers. */
+.btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--zzx-theme-gap, .75rem);
+    min-inline-size: 0;
+    max-inline-size: 100%;
 }
-
-/* ========== VARIANTS ========== */
-
-/* Secondary */
-.btn-secondary {
-    background-color: #c0d674; /* green accent */
-    color: #000;
+.btn-block { display: flex; inline-size: 100%; }
+.btn-icon { --zzx-btn-py: .5rem; --zzx-btn-px: .5rem; }
+:is(.btn,.btn-secondary,.btn-outline,.btn-ghost,.btn-danger) > :is(svg,img) {
+    flex: 0 0 auto;
+    max-inline-size: 100%;
 }
-.btn-secondary:hover {
-    background-color: #e6a42b;
-    color: #000;
-}
-
-/* Outline */
-.btn-outline {
-    background-color: transparent;
-    border: 1px solid #e6a42b;
-    color: #e6a42b;
-}
-.btn-outline:hover {
-    background-color: #e6a42b;
-    color: #000;
-}
-
-/* Ghost (text only) */
-.btn-ghost {
-    background-color: transparent;
-    border: none;
-    color: #c0d674;
-}
-.btn-ghost:hover {
-    color: #e6a42b;
-    text-decoration: underline;
-}
-
-/* Danger */
-.btn-danger {
-    background-color: #a72626;
-    color: #fff;
-}
-.btn-danger:hover {
-    background-color: #e63946;
-}
-
-/* ========== SIZE MODIFIERS ========== */
-.btn-sm {
-    padding: 0.4rem 0.9rem;
-    font-size: 0.85rem;
-}
-.btn-lg {
-    padding: 1rem 2rem;
-    font-size: 1.25rem;
-}
-
-/* ========== Reduced Motion ========== */
 @media (prefers-reduced-motion: reduce) {
-    .btn {
-        transition: none;
-        transform: none !important;
-    }
+    :is(.btn,.btn-secondary,.btn-outline,.btn-ghost,.btn-danger) { transition: none !important; transform: none !important; }
+}
+@media (forced-colors: active) {
+    :is(.btn,.btn-secondary,.btn-outline,.btn-ghost,.btn-danger) { border-color: ButtonText; }
+    :is(.btn,.btn-secondary,.btn-outline,.btn-ghost,.btn-danger):focus-visible { outline-color: Highlight; }
+    :is(.btn,.btn-secondary,.btn-outline,.btn-ghost,.btn-danger):is(:disabled,[aria-disabled="true"]) { color: GrayText; border-color: GrayText; opacity: 1; }
+}
+@media print {
+    :is(.btn,.btn-secondary,.btn-outline,.btn-ghost,.btn-danger) { background: transparent; color: #000; border-color: #000; box-shadow: none; text-decoration: underline; }
 }
