@@ -1,8 +1,443 @@
 {
   "schema": "zzx-github-commits-mirror-v1",
-  "generated_at": "2026-12-04T09:02:36.812327Z",
+  "generated_at": "2026-12-04T17:49:01.764874Z",
   "repository": "bitcoin/bitcoin",
   "commits": [
+    {
+      "sha": "52562c9546dc3196bf2d7dda67fd40723d70bed5",
+      "node_id": "C_kwDOABII59oAKDUyNTYyYzk1NDZkYzMxOTZiZjJkN2RkYTY3ZmQ0MDcyM2Q3MGJlZDU",
+      "commit": {
+        "author": {
+          "name": "merge-script",
+          "email": "seb.kung@gmail.com",
+          "date": "2026-12-04T16:36:09Z"
+        },
+        "committer": {
+          "name": "merge-script",
+          "email": "seb.kung@gmail.com",
+          "date": "2026-12-04T16:36:09Z"
+        },
+        "message": "Merge bitcoin/bitcoin#36832: test: speed up wallet unit test\n\n5b70468637e00349ec9a7be35c84995f405a91e0 test: avoid pre-deriving a large keypool (ViniciusCestarii)\ne8f9a7c51a1e68af44123a9016edd2ead4356b3a refactor: test: deduplicate wallet creation into NewWallet helper and simplify CreateSyncedWallet (ViniciusCestarii)\n\nPull request description:\n\n  Deduplicates wallet creation code and avoid pre-deriving a large keypool (default 1000) by setting wallet keypool_size = 1\n\n  Speedup:\n\n  | Suite | Before | After |\n  |---|---|---|\n  | coinselector_tests | 8.26 s | 3.35 s |\n  | wallet_tests | 2.10 s | 1.68 s |\n  | spend_tests | 0.59 s | 0.18 s |\n  | group_outputs_tests | 0.33 s | 0.12 s |\n\nACKs for top commit:\n  davidgumberg:\n    reACK  https://github.com/bitcoin/bitcoin/commit/5b70468637e00349ec9a7be35c84995f405a91e0\n  Zippo76:\n    tACK 5b70468637\n\nTree-SHA512: 9fa98622a7307a3bb471910dac16c829e2bebffac6d0200b82389d7b06f3a6896bcbf50636f4519b7101e1c5863792ed2242bd2a9bbd11b4f6d3e1c6da1b8e12",
+        "tree": {
+          "sha": "d69e9e47405896fea122f4492e595739dae231b9",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/d69e9e47405896fea122f4492e595739dae231b9"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/52562c9546dc3196bf2d7dda67fd40723d70bed5",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQIzBAABCgAdFiEE8s/Eq9C5nYN+67fQm3m0VpHbQXMFAmsS6/kACgkQm3m0VpHb\nQXOcCQ//Yd7C8Q8+9BOCoAN52xlNczagllYHhLyF2pL9xECxYDFep+/wy1ttU7qB\n6Ia7F5xPJAgpYBGHqasjuEzma9wShBcuS774AFMxEmf/cLo4aze8kkIEO+EeMzKX\nSx1HzB87b9lLQIMSaEb4t+TCLPYlLx0kzCWcw8bSknSpcTnGOHNctKLo4lHEd/Xp\nQfGJEKZjM0Zodm5IIGTeO/8p8vCK9bwL2HB3ikQphlBH4TOU0YxhKV8s8co1A+bp\n1MwxFBAwAQb/68rwsf/+nRdUYh9RyzXce7dYuVVXOank2at6yZBlJUxeIIzOuLfB\nencgvur1fI7KeljrQyg65VTET+BrvES7+AGGyMffm7/CZQdM9NJY4sCDPaU/euS7\nWi97SgypGOlC0ifQo8MWLN/1ipId56K8kpK0DU72uhT3EKxIG+CoNDwIHh5Gq+Uy\nfT+S+Lhd7SU6rPKEbdHBoNHnpV86bEQdtiInbi1RbCs2bhj5RqKmbc7UpB4YtWk3\nVhRu4GnGk8gSuEjJnQeHOVz+YSOH2hKPxYL7G0JqtmcMhK3/jX61AR8FNo3aUG3m\nTuYURVBacpyZyQt67QAWEIdv7Uyy9K8UPcedASzAnpJoUYzNcns1LQX8Kp7Iztk1\n87uAuo/coSNIavptvM1pxbTn8iVILVdNq9At5V3ov0les3r4Vjc=\n=vjEJ\n-----END PGP SIGNATURE-----",
+          "payload": "tree d69e9e47405896fea122f4492e595739dae231b9\nparent 4910c53deb78a210b134417f8fcafe57582c4f62\nparent 5b70468637e00349ec9a7be35c84995f405a91e0\nauthor merge-script <seb.kung@gmail.com> 1796402169 +0100\ncommitter merge-script <seb.kung@gmail.com> 1796402169 +0100\n\nMerge bitcoin/bitcoin#36832: test: speed up wallet unit test\n\n5b70468637e00349ec9a7be35c84995f405a91e0 test: avoid pre-deriving a large keypool (ViniciusCestarii)\ne8f9a7c51a1e68af44123a9016edd2ead4356b3a refactor: test: deduplicate wallet creation into NewWallet helper and simplify CreateSyncedWallet (ViniciusCestarii)\n\nPull request description:\n\n  Deduplicates wallet creation code and avoid pre-deriving a large keypool (default 1000) by setting wallet keypool_size = 1\n\n  Speedup:\n\n  | Suite | Before | After |\n  |---|---|---|\n  | coinselector_tests | 8.26 s | 3.35 s |\n  | wallet_tests | 2.10 s | 1.68 s |\n  | spend_tests | 0.59 s | 0.18 s |\n  | group_outputs_tests | 0.33 s | 0.12 s |\n\nACKs for top commit:\n  davidgumberg:\n    reACK  https://github.com/bitcoin/bitcoin/commit/5b70468637e00349ec9a7be35c84995f405a91e0\n  Zippo76:\n    tACK 5b70468637\n\nTree-SHA512: 9fa98622a7307a3bb471910dac16c829e2bebffac6d0200b82389d7b06f3a6896bcbf50636f4519b7101e1c5863792ed2242bd2a9bbd11b4f6d3e1c6da1b8e12\n",
+          "verified_at": "2026-12-04T16:36:48Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/52562c9546dc3196bf2d7dda67fd40723d70bed5",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/52562c9546dc3196bf2d7dda67fd40723d70bed5",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/52562c9546dc3196bf2d7dda67fd40723d70bed5/comments",
+      "author": {
+        "login": "sedited",
+        "id": 8421793,
+        "node_id": "MDQ6VXNlcjg0MjE3OTM=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/8421793?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/sedited",
+        "html_url": "https://github.com/sedited",
+        "followers_url": "https://api.github.com/users/sedited/followers",
+        "following_url": "https://api.github.com/users/sedited/following{/other_user}",
+        "gists_url": "https://api.github.com/users/sedited/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/sedited/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/sedited/subscriptions",
+        "organizations_url": "https://api.github.com/users/sedited/orgs",
+        "repos_url": "https://api.github.com/users/sedited/repos",
+        "events_url": "https://api.github.com/users/sedited/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/sedited/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "sedited",
+        "id": 8421793,
+        "node_id": "MDQ6VXNlcjg0MjE3OTM=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/8421793?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/sedited",
+        "html_url": "https://github.com/sedited",
+        "followers_url": "https://api.github.com/users/sedited/followers",
+        "following_url": "https://api.github.com/users/sedited/following{/other_user}",
+        "gists_url": "https://api.github.com/users/sedited/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/sedited/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/sedited/subscriptions",
+        "organizations_url": "https://api.github.com/users/sedited/orgs",
+        "repos_url": "https://api.github.com/users/sedited/repos",
+        "events_url": "https://api.github.com/users/sedited/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/sedited/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "4910c53deb78a210b134417f8fcafe57582c4f62",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/4910c53deb78a210b134417f8fcafe57582c4f62",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/4910c53deb78a210b134417f8fcafe57582c4f62"
+        },
+        {
+          "sha": "5b70468637e00349ec9a7be35c84995f405a91e0",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/5b70468637e00349ec9a7be35c84995f405a91e0",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/5b70468637e00349ec9a7be35c84995f405a91e0"
+        }
+      ]
+    },
+    {
+      "sha": "4910c53deb78a210b134417f8fcafe57582c4f62",
+      "node_id": "C_kwDOABII59oAKDQ5MTBjNTNkZWI3OGEyMTBiMTM0NDE3ZjhmY2FmZTU3NTgyYzRmNjI",
+      "commit": {
+        "author": {
+          "name": "merge-script",
+          "email": "seb.kung@gmail.com",
+          "date": "2026-12-04T16:28:27Z"
+        },
+        "committer": {
+          "name": "merge-script",
+          "email": "seb.kung@gmail.com",
+          "date": "2026-12-04T16:28:27Z"
+        },
+        "message": "Merge bitcoin/bitcoin#36831: test: split `test_IsStandard` into independent test cases\n\n608b99a0d87ca208bd421dbb76b44966f3ea195f test: move IsStandardTx tests to transaction_standardness_tests.cpp (yuvicc)\n083811f6784845478db68b803ebeea384ea240d7 test: build IsStandard test transactions declaratively (yuvicc)\n748fb10ed5ba4cc2f3ab6d1ffe5f3920a42ef8f0 test: split test_IsStandard into independent test cases (yuvicc)\na6e6de455f255638fd9eec7274260f60ecf13ad7 test: pass policy to IsStandard checks instead of using globals (yuvicc)\n\nPull request description:\n\n  Part of #36692: This splits it into one test case per policy rule, each building its own transaction.\n\n  The first commit replaces `g_dust` and `g_bare_multi` globals by a `StandardPolicy` struct, which defaults to the node defaults and is passed to each check,  e.g. `CheckIsStandard(t, {.max_op_return_relay = 83})`, so no case changes policy for another.\n\n  Second commit splits `test_IsStandard` into independent test cases i.e. one test case per policy rule. Each starts from its own standard transaction built by a new `MakeTx` helper. Since transactions are no longer carried over between checks, some values that are irrelevant to the rule under test differ from before.\n\n  Third commit builds `IsStandard` test transactions declaratively. Each check constructs its transaction in one expression instead of mutating a shared one. `CheckDustThreshold` helper also deduplicates repeated \"not dust at the threshold, dust one satoshi below\" from test cases.\n\nACKs for top commit:\n  maflcko:\n    review ACK 608b99a0d87ca208bd421dbb76b44966f3ea195f 💽\n  janb84:\n    re ACK 608b99a0d87ca208bd421dbb76b44966f3ea195f\n  sedited:\n    ACK 608b99a0d87ca208bd421dbb76b44966f3ea195f\n\nTree-SHA512: 32a195de08c755b3c46d9407cfde9d6de114bd235e09495f9cc78b558b47ac410ffa905ddc31664fd3230a4b4cfac7b73b70265bcc22c06baa7d35f3a3c18963",
+        "tree": {
+          "sha": "4f74c09eb0defd80d8d3664278a5fcd0951b6b6b",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/4f74c09eb0defd80d8d3664278a5fcd0951b6b6b"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/4910c53deb78a210b134417f8fcafe57582c4f62",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQIzBAABCgAdFiEE8s/Eq9C5nYN+67fQm3m0VpHbQXMFAmsS6isACgkQm3m0VpHb\nQXPvmQ//cYGqHkNpm5f6a0oGQ4wT5yd62lpCsZ90IQV/99hrz9RbURxIBs6W13gl\nCx7Xr9IvrqFwyWVrs2GcmV5P1//6m3uqad5rCn/AGsocRZxPD0BL6Nu79pSPR1EX\nuVJVYIq8BaMAmA1C45FuUC+Ht0D+T5ON2YNnfXUeeGAkLsYAZg0gpXawDeGjp8C7\nPEfJKcW/AIfHdammQPOxSzEtWpNnkSe8rnXN4yg/27P1yXGFyTCo7ztTTPFoV14z\n0hXzAubJ8yKmD4VbQrDt6mkNVZFX727DZ6rvL4QNbIlyRCgMwBqu5IIPv9VljZmn\nujrCrlURDF617AtJw90fhXkdp1OGhDFjtY0fYVsRgUCKPbkDF2shr5qFKrHPDMqX\n9/MnCMyR7JquSoXJx22QwY+65qw7pUiTKuSD2kQEOkiGGDHWughj89WzrXzJI4ut\nMGJb0r0TwdEwJH8VEyzRDyzRMIlT06ubWgsqa+AVWv6vfBDtDYc35BYeIgcUPxV9\nGKE7AzyXqamkZiKK+1dM+2fyJ2+gOCsevQ4EE9CiNwvekWKN/KiT8GVFoPhcEZX7\n69qTo5q+zK+EQFP7bjwtEyh78xNghB8vvXrm85D4iDGyQ90RZGtSMCQxJTQ2/sNJ\niNaQ/eF8tzYUrvAc5H8apm8eiUAY6/LBxVPCGHE65/R9dPnZi28=\n=cDDS\n-----END PGP SIGNATURE-----",
+          "payload": "tree 4f74c09eb0defd80d8d3664278a5fcd0951b6b6b\nparent c9e093f296eb057b7a822e405e60370506bc6387\nparent 608b99a0d87ca208bd421dbb76b44966f3ea195f\nauthor merge-script <seb.kung@gmail.com> 1796401707 +0100\ncommitter merge-script <seb.kung@gmail.com> 1796401707 +0100\n\nMerge bitcoin/bitcoin#36831: test: split `test_IsStandard` into independent test cases\n\n608b99a0d87ca208bd421dbb76b44966f3ea195f test: move IsStandardTx tests to transaction_standardness_tests.cpp (yuvicc)\n083811f6784845478db68b803ebeea384ea240d7 test: build IsStandard test transactions declaratively (yuvicc)\n748fb10ed5ba4cc2f3ab6d1ffe5f3920a42ef8f0 test: split test_IsStandard into independent test cases (yuvicc)\na6e6de455f255638fd9eec7274260f60ecf13ad7 test: pass policy to IsStandard checks instead of using globals (yuvicc)\n\nPull request description:\n\n  Part of #36692: This splits it into one test case per policy rule, each building its own transaction.\n\n  The first commit replaces `g_dust` and `g_bare_multi` globals by a `StandardPolicy` struct, which defaults to the node defaults and is passed to each check,  e.g. `CheckIsStandard(t, {.max_op_return_relay = 83})`, so no case changes policy for another.\n\n  Second commit splits `test_IsStandard` into independent test cases i.e. one test case per policy rule. Each starts from its own standard transaction built by a new `MakeTx` helper. Since transactions are no longer carried over between checks, some values that are irrelevant to the rule under test differ from before.\n\n  Third commit builds `IsStandard` test transactions declaratively. Each check constructs its transaction in one expression instead of mutating a shared one. `CheckDustThreshold` helper also deduplicates repeated \"not dust at the threshold, dust one satoshi below\" from test cases.\n\nACKs for top commit:\n  maflcko:\n    review ACK 608b99a0d87ca208bd421dbb76b44966f3ea195f 💽\n  janb84:\n    re ACK 608b99a0d87ca208bd421dbb76b44966f3ea195f\n  sedited:\n    ACK 608b99a0d87ca208bd421dbb76b44966f3ea195f\n\nTree-SHA512: 32a195de08c755b3c46d9407cfde9d6de114bd235e09495f9cc78b558b47ac410ffa905ddc31664fd3230a4b4cfac7b73b70265bcc22c06baa7d35f3a3c18963\n",
+          "verified_at": "2026-12-04T16:28:56Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/4910c53deb78a210b134417f8fcafe57582c4f62",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/4910c53deb78a210b134417f8fcafe57582c4f62",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/4910c53deb78a210b134417f8fcafe57582c4f62/comments",
+      "author": {
+        "login": "sedited",
+        "id": 8421793,
+        "node_id": "MDQ6VXNlcjg0MjE3OTM=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/8421793?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/sedited",
+        "html_url": "https://github.com/sedited",
+        "followers_url": "https://api.github.com/users/sedited/followers",
+        "following_url": "https://api.github.com/users/sedited/following{/other_user}",
+        "gists_url": "https://api.github.com/users/sedited/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/sedited/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/sedited/subscriptions",
+        "organizations_url": "https://api.github.com/users/sedited/orgs",
+        "repos_url": "https://api.github.com/users/sedited/repos",
+        "events_url": "https://api.github.com/users/sedited/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/sedited/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "sedited",
+        "id": 8421793,
+        "node_id": "MDQ6VXNlcjg0MjE3OTM=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/8421793?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/sedited",
+        "html_url": "https://github.com/sedited",
+        "followers_url": "https://api.github.com/users/sedited/followers",
+        "following_url": "https://api.github.com/users/sedited/following{/other_user}",
+        "gists_url": "https://api.github.com/users/sedited/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/sedited/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/sedited/subscriptions",
+        "organizations_url": "https://api.github.com/users/sedited/orgs",
+        "repos_url": "https://api.github.com/users/sedited/repos",
+        "events_url": "https://api.github.com/users/sedited/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/sedited/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "c9e093f296eb057b7a822e405e60370506bc6387",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/c9e093f296eb057b7a822e405e60370506bc6387",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/c9e093f296eb057b7a822e405e60370506bc6387"
+        },
+        {
+          "sha": "608b99a0d87ca208bd421dbb76b44966f3ea195f",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/608b99a0d87ca208bd421dbb76b44966f3ea195f",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/608b99a0d87ca208bd421dbb76b44966f3ea195f"
+        }
+      ]
+    },
+    {
+      "sha": "c9e093f296eb057b7a822e405e60370506bc6387",
+      "node_id": "C_kwDOABII59oAKGM5ZTA5M2YyOTZlYjA1N2I3YTgyMmU0MDVlNjAzNzA1MDZiYzYzODc",
+      "commit": {
+        "author": {
+          "name": "merge-script",
+          "email": "seb.kung@gmail.com",
+          "date": "2026-12-04T16:10:03Z"
+        },
+        "committer": {
+          "name": "merge-script",
+          "email": "seb.kung@gmail.com",
+          "date": "2026-12-04T16:10:03Z"
+        },
+        "message": "Merge bitcoin/bitcoin#36740: test: SRD tie-break test\n\n751956e3ca9bb7fff8f9e13cf5cd2f1dd054f849 test: fix SRD tie-break test (Zeegaths)\n\nPull request description:\n\n  I was researching coin selection when I came across this bug, so I thought I'd fix it\n\n  Pr #33223  adjusts  weight selection to keep the lighter coin when two coins have the same value, but the test has two mistakes, as confirmed in this [comment ](https://github.com/bitcoin/bitcoin/pull/36255#discussion_r4432516127)\n\n  1. It builds `mixed_weight_pool` but passes `utxo_pool` to `TestSRDSuccess`.\n  2. There is nothing enforcing coin eviction because the current max weight (`4 * 3 * 67` = 804 WU) fits any two coins (544 WU)\n\n  If you reverse #33223, it still passes, which means it misses the tie-break\n\n  ### The fix\n  The test now uses `mixed_weight_pool and adds an extra light coin so that only two light coins can fit together and evicts a coin on every tie to pass.\n  Lowers the max weight to 536 WU; SRD now has to evict the heavier coin on every tie to succeed\n\n  This should show failed tests with [bitcoin#33223](https://github.com/bitcoin/bitcoin/pull/33223) reverted and pass on master.\n\nACKs for top commit:\n  yancyribbens:\n    ACK 751956e3ca9bb7fff8f9e13cf5cd2f1dd054f849\n  frankomosh:\n    reACK 751956e3ca9bb7fff8f9e13cf5cd2f1dd054f849 . Only change is switching to the TestSRDSuccess helper.\n\nTree-SHA512: 7d641b5010889f18e2d3fd2d57b8dc5128eb6987b18d47d086dcb42e52ed4dd2999fe5973ada12d4397fcd66abf9aee18d153b490c26437ee5ebcd89c099be21",
+        "tree": {
+          "sha": "99eb6a749f1462d958131e4256b79c651e954af1",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/99eb6a749f1462d958131e4256b79c651e954af1"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/c9e093f296eb057b7a822e405e60370506bc6387",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQIzBAABCgAdFiEE8s/Eq9C5nYN+67fQm3m0VpHbQXMFAmsS5dsACgkQm3m0VpHb\nQXM3JA//Y+MWh+ahsiMzv3lZvYPmDRxmurcTk8x+Zii66JiylBaoTO/NWPGTNJ7Q\n0Jw2vWrcfEADhANRLH9BuGqcmtzu2fS0hMa9dmW1rXm2y31sdlewHZa2Zlu7+ucW\nqx+siO1VnSHiLxs8MhZ3sxjJTgpvV9kh8cAVQG4gp+vV/FmtJ4kpoRRxhz3T/lkI\n5GacW2WIHSx8los4etGFho4leMsrCNbEgqz+n8qBABVia+IU+BFB8Gzq7vgpQb+d\n1OcvgFwNzNGG11TcTSZekFnbTnWDMBtZL9mgo0/Azx3C1qT3wWj4msKH5N8yzDSf\n4D9Iu1wm8cIbS9OdN9APfZX0WP4zTiEQP1LgUkMmHMbgCqYj53ihthkdYWH+X8c1\nreKgZ6J9HdAyO8y8vp/QS+i0bVaR/uqzLaGDqOIvUxDBOhjJWl9sQ0lL8OJdfauz\nPHrQihwt2YA891gS7h8+K5z0RNbJJJz3V+Vx0ZatRjoZt1UIEgUoEyVcNuRd06Fw\ngz4ZzvaA3sGHM3cE02LpDzu7ZfUqth9PrQc1OQsd0WFhngAUert9iBO3WaIKS08T\nFK3luQO0+RcM47HaJRdY1IlHDaJMjReq5cDmLgtwQyLOgeqgeHfCSBbzIT9XT7Qk\nAdTfj34K7s8sgt2XtAweCRMG+/Nfb/hCdFRpwkoiuMD3+f84R9g=\n=aW9H\n-----END PGP SIGNATURE-----",
+          "payload": "tree 99eb6a749f1462d958131e4256b79c651e954af1\nparent e7b916b3a09d8bb86dd93e6ec1173b3afc93f5ea\nparent 751956e3ca9bb7fff8f9e13cf5cd2f1dd054f849\nauthor merge-script <seb.kung@gmail.com> 1796400603 +0100\ncommitter merge-script <seb.kung@gmail.com> 1796400603 +0100\n\nMerge bitcoin/bitcoin#36740: test: SRD tie-break test\n\n751956e3ca9bb7fff8f9e13cf5cd2f1dd054f849 test: fix SRD tie-break test (Zeegaths)\n\nPull request description:\n\n  I was researching coin selection when I came across this bug, so I thought I'd fix it\n\n  Pr #33223  adjusts  weight selection to keep the lighter coin when two coins have the same value, but the test has two mistakes, as confirmed in this [comment ](https://github.com/bitcoin/bitcoin/pull/36255#discussion_r4432516127)\n\n  1. It builds `mixed_weight_pool` but passes `utxo_pool` to `TestSRDSuccess`.\n  2. There is nothing enforcing coin eviction because the current max weight (`4 * 3 * 67` = 804 WU) fits any two coins (544 WU)\n\n  If you reverse #33223, it still passes, which means it misses the tie-break\n\n  ### The fix\n  The test now uses `mixed_weight_pool and adds an extra light coin so that only two light coins can fit together and evicts a coin on every tie to pass.\n  Lowers the max weight to 536 WU; SRD now has to evict the heavier coin on every tie to succeed\n\n  This should show failed tests with [bitcoin#33223](https://github.com/bitcoin/bitcoin/pull/33223) reverted and pass on master.\n\nACKs for top commit:\n  yancyribbens:\n    ACK 751956e3ca9bb7fff8f9e13cf5cd2f1dd054f849\n  frankomosh:\n    reACK 751956e3ca9bb7fff8f9e13cf5cd2f1dd054f849 . Only change is switching to the TestSRDSuccess helper.\n\nTree-SHA512: 7d641b5010889f18e2d3fd2d57b8dc5128eb6987b18d47d086dcb42e52ed4dd2999fe5973ada12d4397fcd66abf9aee18d153b490c26437ee5ebcd89c099be21\n",
+          "verified_at": "2026-12-04T16:10:43Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/c9e093f296eb057b7a822e405e60370506bc6387",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/c9e093f296eb057b7a822e405e60370506bc6387",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/c9e093f296eb057b7a822e405e60370506bc6387/comments",
+      "author": {
+        "login": "sedited",
+        "id": 8421793,
+        "node_id": "MDQ6VXNlcjg0MjE3OTM=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/8421793?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/sedited",
+        "html_url": "https://github.com/sedited",
+        "followers_url": "https://api.github.com/users/sedited/followers",
+        "following_url": "https://api.github.com/users/sedited/following{/other_user}",
+        "gists_url": "https://api.github.com/users/sedited/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/sedited/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/sedited/subscriptions",
+        "organizations_url": "https://api.github.com/users/sedited/orgs",
+        "repos_url": "https://api.github.com/users/sedited/repos",
+        "events_url": "https://api.github.com/users/sedited/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/sedited/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "sedited",
+        "id": 8421793,
+        "node_id": "MDQ6VXNlcjg0MjE3OTM=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/8421793?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/sedited",
+        "html_url": "https://github.com/sedited",
+        "followers_url": "https://api.github.com/users/sedited/followers",
+        "following_url": "https://api.github.com/users/sedited/following{/other_user}",
+        "gists_url": "https://api.github.com/users/sedited/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/sedited/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/sedited/subscriptions",
+        "organizations_url": "https://api.github.com/users/sedited/orgs",
+        "repos_url": "https://api.github.com/users/sedited/repos",
+        "events_url": "https://api.github.com/users/sedited/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/sedited/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "e7b916b3a09d8bb86dd93e6ec1173b3afc93f5ea",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/e7b916b3a09d8bb86dd93e6ec1173b3afc93f5ea",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/e7b916b3a09d8bb86dd93e6ec1173b3afc93f5ea"
+        },
+        {
+          "sha": "751956e3ca9bb7fff8f9e13cf5cd2f1dd054f849",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/751956e3ca9bb7fff8f9e13cf5cd2f1dd054f849",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/751956e3ca9bb7fff8f9e13cf5cd2f1dd054f849"
+        }
+      ]
+    },
+    {
+      "sha": "e7b916b3a09d8bb86dd93e6ec1173b3afc93f5ea",
+      "node_id": "C_kwDOABII59oAKGU3YjkxNmIzYTA5ZDhiYjg2ZGQ5M2U2ZWMxMTczYjNhZmM5M2Y1ZWE",
+      "commit": {
+        "author": {
+          "name": "merge-script",
+          "email": "seb.kung@gmail.com",
+          "date": "2026-12-04T15:11:05Z"
+        },
+        "committer": {
+          "name": "merge-script",
+          "email": "seb.kung@gmail.com",
+          "date": "2026-12-04T15:11:05Z"
+        },
+        "message": "Merge bitcoin/bitcoin#36931: test: cover negative output after positive in CheckTransaction\n\n8e7e39d63ffb8c4bc5759648f46f94c7db840a21 test: cover negative output after positive in CheckTransaction (ViniciusCestarii)\n\nPull request description:\n\n  Kills mutant https://mutanthub.space/mutants/4675:\n\n  ```diff\n  diff --git a/src/consensus/tx_check.cpp b/src/consensus/tx_check.cpp\n  index 473538e..d484547 100644\n  --- a/src/consensus/tx_check.cpp\n  +++ b/src/consensus/tx_check.cpp\n  @@ -32,11 +32,11 @@ bool CheckTransaction(const CTransaction& tx, TxValidationState& state)\n       CAmount nValueOut = 0;\n       for (const auto& txout : tx.vout)\n       {\n  -        if (txout.nValue < 0)\n  +        nValueOut += txout.nValue;\n  +        if (nValueOut < 0)\n               return state.Invalid(TxValidationResult::TX_CONSENSUS, \"bad-txns-vout-negative\");\n           if (txout.nValue > MAX_MONEY)\n               return state.Invalid(TxValidationResult::TX_CONSENSUS, \"bad-txns-vout-toolarge\");\n  -        nValueOut += txout.nValue;\n           if (!MoneyRange(nValueOut))\n               return state.Invalid(TxValidationResult::TX_CONSENSUS, \"bad-txns-txouttotal-toolarge\");\n       }\n  ```\n\n  This mutant could lead to an inflation bug, and the only other check that prevents that is in `GetValueOut`.\n\nACKs for top commit:\n  mercie-ux:\n    re-ACK [8e7e39d](https://github.com/bitcoin/bitcoin/commit/8e7e39d63ffb8c4bc5759648f46f94c7db840a21)\n  nebula-21:\n    tACK 8e7e39d63ffb8c4bc5759648f46f94c7db840a21\n  brunoerg:\n    ACK 8e7e39d63ffb8c4bc5759648f46f94c7db840a21\n  sedited:\n    ACK 8e7e39d63ffb8c4bc5759648f46f94c7db840a21\n\nTree-SHA512: 1ee114851c2a38742b02400b5243245d39314679f5bf21371c1abc86f9db19da282c4806325bb6b82a32400e76b050d632dfc8d8e776856469a8694db25c3ae1",
+        "tree": {
+          "sha": "986f6cdad7202d3fe2aae71fdb652129b58f5e21",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/986f6cdad7202d3fe2aae71fdb652129b58f5e21"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/e7b916b3a09d8bb86dd93e6ec1173b3afc93f5ea",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQIzBAABCgAdFiEE8s/Eq9C5nYN+67fQm3m0VpHbQXMFAmsS2AkACgkQm3m0VpHb\nQXPYNg/9FBLksmIGhoHQC4p5wVQWIEqcS063HdMBvAFOq+aGo6+bLBhupRa2FUOF\nVPzx7v6BLjTiB/3Rkw7cnO6Hh6Vwoz2QVwGnKTKVaeyXiE5uWqQSvrfZNjE5j8Xz\nUG/T1/e768q3ZOQNIbOxleWI/r05517Mu3z5ywMIRdlnVwPSIEM+XxeXDKX6Rg4R\nLsX7mwaznsl8bHKZD/32MYM6ICDpRfWd7FcRVZGFAV6Z3ZM7oonc8MS9l7/WfkSW\nZ/rkCpBwLHz1jCA7PR8MQnZujosDmBIZ7zjqbcDvRQ2J/nq4m4oI31v+n0/NfUH/\nzEaxv3tE3b/xWbfNPW0F2x7Em2x7ZTVP8OReFHJb1aVWFeFKMIY8m5JDXFthfetO\nGYZp2/uFDoiqNityKEafqwE6iQQLBydd0m0zHIixtQ8h49hTNvwyf/VDjRxWaCUp\nCQECiQTBjujugrmnTCuRiXglw1wYyStiVX2h0t6pmYqszMxou7gucqR/ulvTkOA5\nV5hqkwmVcOo347qjqarC62dUrKaR0tqk4XjPvWMnOLk6W+ftT9pd+apl6/5Q8L9T\nv9RftbfQaDED/B7Yzed/332fPYh6WHfQlcntgVj7W8il1p8wBvP2A2PtDFaZnNVX\n+NOePaDJPL6pZuR4UbJ7DVtqyICRUMjO2+viGXkVHXosu1kltzM=\n=Smnh\n-----END PGP SIGNATURE-----",
+          "payload": "tree 986f6cdad7202d3fe2aae71fdb652129b58f5e21\nparent 847444a51750d6052b49155c441855c3c2451926\nparent 8e7e39d63ffb8c4bc5759648f46f94c7db840a21\nauthor merge-script <seb.kung@gmail.com> 1796397065 +0100\ncommitter merge-script <seb.kung@gmail.com> 1796397065 +0100\n\nMerge bitcoin/bitcoin#36931: test: cover negative output after positive in CheckTransaction\n\n8e7e39d63ffb8c4bc5759648f46f94c7db840a21 test: cover negative output after positive in CheckTransaction (ViniciusCestarii)\n\nPull request description:\n\n  Kills mutant https://mutanthub.space/mutants/4675:\n\n  ```diff\n  diff --git a/src/consensus/tx_check.cpp b/src/consensus/tx_check.cpp\n  index 473538e..d484547 100644\n  --- a/src/consensus/tx_check.cpp\n  +++ b/src/consensus/tx_check.cpp\n  @@ -32,11 +32,11 @@ bool CheckTransaction(const CTransaction& tx, TxValidationState& state)\n       CAmount nValueOut = 0;\n       for (const auto& txout : tx.vout)\n       {\n  -        if (txout.nValue < 0)\n  +        nValueOut += txout.nValue;\n  +        if (nValueOut < 0)\n               return state.Invalid(TxValidationResult::TX_CONSENSUS, \"bad-txns-vout-negative\");\n           if (txout.nValue > MAX_MONEY)\n               return state.Invalid(TxValidationResult::TX_CONSENSUS, \"bad-txns-vout-toolarge\");\n  -        nValueOut += txout.nValue;\n           if (!MoneyRange(nValueOut))\n               return state.Invalid(TxValidationResult::TX_CONSENSUS, \"bad-txns-txouttotal-toolarge\");\n       }\n  ```\n\n  This mutant could lead to an inflation bug, and the only other check that prevents that is in `GetValueOut`.\n\nACKs for top commit:\n  mercie-ux:\n    re-ACK [8e7e39d](https://github.com/bitcoin/bitcoin/commit/8e7e39d63ffb8c4bc5759648f46f94c7db840a21)\n  nebula-21:\n    tACK 8e7e39d63ffb8c4bc5759648f46f94c7db840a21\n  brunoerg:\n    ACK 8e7e39d63ffb8c4bc5759648f46f94c7db840a21\n  sedited:\n    ACK 8e7e39d63ffb8c4bc5759648f46f94c7db840a21\n\nTree-SHA512: 1ee114851c2a38742b02400b5243245d39314679f5bf21371c1abc86f9db19da282c4806325bb6b82a32400e76b050d632dfc8d8e776856469a8694db25c3ae1\n",
+          "verified_at": "2026-12-04T15:11:32Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/e7b916b3a09d8bb86dd93e6ec1173b3afc93f5ea",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/e7b916b3a09d8bb86dd93e6ec1173b3afc93f5ea",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/e7b916b3a09d8bb86dd93e6ec1173b3afc93f5ea/comments",
+      "author": {
+        "login": "sedited",
+        "id": 8421793,
+        "node_id": "MDQ6VXNlcjg0MjE3OTM=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/8421793?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/sedited",
+        "html_url": "https://github.com/sedited",
+        "followers_url": "https://api.github.com/users/sedited/followers",
+        "following_url": "https://api.github.com/users/sedited/following{/other_user}",
+        "gists_url": "https://api.github.com/users/sedited/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/sedited/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/sedited/subscriptions",
+        "organizations_url": "https://api.github.com/users/sedited/orgs",
+        "repos_url": "https://api.github.com/users/sedited/repos",
+        "events_url": "https://api.github.com/users/sedited/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/sedited/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "sedited",
+        "id": 8421793,
+        "node_id": "MDQ6VXNlcjg0MjE3OTM=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/8421793?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/sedited",
+        "html_url": "https://github.com/sedited",
+        "followers_url": "https://api.github.com/users/sedited/followers",
+        "following_url": "https://api.github.com/users/sedited/following{/other_user}",
+        "gists_url": "https://api.github.com/users/sedited/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/sedited/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/sedited/subscriptions",
+        "organizations_url": "https://api.github.com/users/sedited/orgs",
+        "repos_url": "https://api.github.com/users/sedited/repos",
+        "events_url": "https://api.github.com/users/sedited/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/sedited/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "847444a51750d6052b49155c441855c3c2451926",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/847444a51750d6052b49155c441855c3c2451926",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/847444a51750d6052b49155c441855c3c2451926"
+        },
+        {
+          "sha": "8e7e39d63ffb8c4bc5759648f46f94c7db840a21",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/8e7e39d63ffb8c4bc5759648f46f94c7db840a21",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/8e7e39d63ffb8c4bc5759648f46f94c7db840a21"
+        }
+      ]
+    },
+    {
+      "sha": "847444a51750d6052b49155c441855c3c2451926",
+      "node_id": "C_kwDOABII59oAKDg0NzQ0NGE1MTc1MGQ2MDUyYjQ5MTU1YzQ0MTg1NWMzYzI0NTE5MjY",
+      "commit": {
+        "author": {
+          "name": "merge-script",
+          "email": "seb.kung@gmail.com",
+          "date": "2026-12-04T14:41:52Z"
+        },
+        "committer": {
+          "name": "merge-script",
+          "email": "seb.kung@gmail.com",
+          "date": "2026-12-04T14:41:52Z"
+        },
+        "message": "Merge bitcoin/bitcoin#36696: CTransaction: Add constructor taking inputs and outputs\n\n3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec test: Demonstrate new CTransaction constructor in sigopcount_tests (Daniel Pfeifer)\neeac75977a41ccf40efe2e81ba6c20654b9233a1 CTxIn: Accept scriptWitness in constructor (Daniel Pfeifer)\n5d48cd381b4cf5afdf5f86917bdce3712d6fa55b CTransaction: Add a value constructor (Daniel Pfeifer)\n\nPull request description:\n\n  Part of #36692. Please view this PR in context of changes like https://github.com/bitcoin/bitcoin/pull/36694.\n\n  `CTransaction` gains a constructor that allows direct declarative construction as an alternative to building through `CMutableTransaction`. `CTxIn`'s constructors gain an optional argument to pass the script witness.\n\nACKs for top commit:\n  yuvicc:\n    cr-ACK 3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec\n  alexanderwiederin:\n    ACK 3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec\n  hodlinator:\n    re-ACK 3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec\n  janb84:\n    re-ACK 3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec\n  optout21:\n    ACK 3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec\n  sedited:\n    ACK 3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec\n\nTree-SHA512: 9bb9c43bdc309a523add1a0446c9f08c86ce6140f8e31ac4cbe4f016801afeccf620c9e816a0761040c7122249b7b383e9485c48a327aca5e83da809f86a6454",
+        "tree": {
+          "sha": "7dda714664402fa0ae864bb87cda03656dd6fdb3",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/7dda714664402fa0ae864bb87cda03656dd6fdb3"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/847444a51750d6052b49155c441855c3c2451926",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQIzBAABCgAdFiEE8s/Eq9C5nYN+67fQm3m0VpHbQXMFAmsS0TAACgkQm3m0VpHb\nQXMRzA//eJP7bzgUY9PaZislYJl8Tc4j8oFIemFk1WyPMrllsNw0Es/Jp8riDqWi\nhylWwbKLUAJu8yFCXwNtnbvvsAvmwpoDGjOqFDjKZE8Oz415c3g0BULxOp9cY3GU\nk5mRQGMRTGaluPYMubkBU/3Lz/HRijmqbaUtnoxzVAX9Z7VM4ehw+DY0vitQ0Zm4\ngt5EQI+H7aNvMJ84Sd8zSbs9qn2hY5brtc5CbNyz4ZEsvI+A92e7WuCKPLfQnJD1\nQv5WgA9K/rdAR8Rwv9rYT4KZRGC2IvLW0P5SI579XTR2RMsFT5P9fLkF5v/YVZ9g\n7t7zKGmLYOdudc3sc5EYwXoMERIUlL7PKOb6Tuh3WvKn/HgL7kxocwm8MPmKsA19\nswY8nsmHIRow9A9sbV5n4wL63lBx4gs0qZtZd1ztaU8iL5jpdOVw1kjqV+Tr3v5l\n4AVYgthhzoEw2VocTu4To2TArtf1IbrADNMBUEBlQrGIWDqqSX8oiOQ1InJu7UTP\nCpVCITx1L0P2A6mcmf8wD+U3aUW4lWiysWlgXPjxP2MEiFi7/zQfhURtVVOVxwwe\neKWRHqi+wvOSbbutPrFbj8PAW3Ic2cd3DKfciZ0bRTT7fl0xHYwei0QjckoFwZ5J\nC+2pPwbmtwHW18VnT5Vm5690aYRRRVRk9piImNSSBwajU4Tqql8=\n=mPWY\n-----END PGP SIGNATURE-----",
+          "payload": "tree 7dda714664402fa0ae864bb87cda03656dd6fdb3\nparent 2f3f6397bb92beccaccce16742f0574d1617fb3e\nparent 3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec\nauthor merge-script <seb.kung@gmail.com> 1796395312 +0100\ncommitter merge-script <seb.kung@gmail.com> 1796395312 +0100\n\nMerge bitcoin/bitcoin#36696: CTransaction: Add constructor taking inputs and outputs\n\n3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec test: Demonstrate new CTransaction constructor in sigopcount_tests (Daniel Pfeifer)\neeac75977a41ccf40efe2e81ba6c20654b9233a1 CTxIn: Accept scriptWitness in constructor (Daniel Pfeifer)\n5d48cd381b4cf5afdf5f86917bdce3712d6fa55b CTransaction: Add a value constructor (Daniel Pfeifer)\n\nPull request description:\n\n  Part of #36692. Please view this PR in context of changes like https://github.com/bitcoin/bitcoin/pull/36694.\n\n  `CTransaction` gains a constructor that allows direct declarative construction as an alternative to building through `CMutableTransaction`. `CTxIn`'s constructors gain an optional argument to pass the script witness.\n\nACKs for top commit:\n  yuvicc:\n    cr-ACK 3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec\n  alexanderwiederin:\n    ACK 3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec\n  hodlinator:\n    re-ACK 3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec\n  janb84:\n    re-ACK 3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec\n  optout21:\n    ACK 3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec\n  sedited:\n    ACK 3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec\n\nTree-SHA512: 9bb9c43bdc309a523add1a0446c9f08c86ce6140f8e31ac4cbe4f016801afeccf620c9e816a0761040c7122249b7b383e9485c48a327aca5e83da809f86a6454\n",
+          "verified_at": "2026-12-04T14:47:03Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/847444a51750d6052b49155c441855c3c2451926",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/847444a51750d6052b49155c441855c3c2451926",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/847444a51750d6052b49155c441855c3c2451926/comments",
+      "author": {
+        "login": "sedited",
+        "id": 8421793,
+        "node_id": "MDQ6VXNlcjg0MjE3OTM=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/8421793?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/sedited",
+        "html_url": "https://github.com/sedited",
+        "followers_url": "https://api.github.com/users/sedited/followers",
+        "following_url": "https://api.github.com/users/sedited/following{/other_user}",
+        "gists_url": "https://api.github.com/users/sedited/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/sedited/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/sedited/subscriptions",
+        "organizations_url": "https://api.github.com/users/sedited/orgs",
+        "repos_url": "https://api.github.com/users/sedited/repos",
+        "events_url": "https://api.github.com/users/sedited/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/sedited/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "sedited",
+        "id": 8421793,
+        "node_id": "MDQ6VXNlcjg0MjE3OTM=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/8421793?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/sedited",
+        "html_url": "https://github.com/sedited",
+        "followers_url": "https://api.github.com/users/sedited/followers",
+        "following_url": "https://api.github.com/users/sedited/following{/other_user}",
+        "gists_url": "https://api.github.com/users/sedited/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/sedited/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/sedited/subscriptions",
+        "organizations_url": "https://api.github.com/users/sedited/orgs",
+        "repos_url": "https://api.github.com/users/sedited/repos",
+        "events_url": "https://api.github.com/users/sedited/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/sedited/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "2f3f6397bb92beccaccce16742f0574d1617fb3e",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/2f3f6397bb92beccaccce16742f0574d1617fb3e",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/2f3f6397bb92beccaccce16742f0574d1617fb3e"
+        },
+        {
+          "sha": "3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/3ffffa071c2eeaa61ad4ff111a8ab53cdbc9cbec"
+        }
+      ]
+    },
     {
       "sha": "2f3f6397bb92beccaccce16742f0574d1617fb3e",
       "node_id": "C_kwDOABII59oAKDJmM2Y2Mzk3YmI5MmJlY2NhY2NjZTE2NzQyZjA1NzRkMTYxN2ZiM2U",
@@ -1285,431 +1720,6 @@
           "sha": "fe1c21a54fafe6fb93537e8286cb49a09ac104e2",
           "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/fe1c21a54fafe6fb93537e8286cb49a09ac104e2",
           "html_url": "https://github.com/bitcoin/bitcoin/commit/fe1c21a54fafe6fb93537e8286cb49a09ac104e2"
-        }
-      ]
-    },
-    {
-      "sha": "e3a72a374435ad3266c8931846bbcdb7b0e5e7c2",
-      "node_id": "C_kwDOABII59oAKGUzYTcyYTM3NDQzNWFkMzI2NmM4OTMxODQ2YmJjZGI3YjBlNWU3YzI",
-      "commit": {
-        "author": {
-          "name": "merge-script",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-02T14:27:52Z"
-        },
-        "committer": {
-          "name": "merge-script",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-02T14:27:52Z"
-        },
-        "message": "Merge bitcoin/bitcoin#37008: cmake: Always disable `install_name_tool` search in macOS cross-builds\n\n0fb48fe30ed6aaac20fd86e021938e7bc6c77f4e cmake: Always disable `install_name_tool` search in macOS cross-builds (Hennadii Stepanov)\n\nPull request description:\n\n  It was expected that CMake >= 4.2 would handle LLVM's `install_name_tool` binary properly. However, CMake [MR 10955](https://gitlab.kitware.com/cmake/cmake/-/merge_requests/10955) fixed the search only for the [unversioned](https://gitlab.kitware.com/cmake/cmake/-/work_items/28341) binary, which is not always available. For example, the `llvm` package on Debian Trixie installs only `/usr/bin/llvm-install-name-tool-19`, but not the unversioned `/usr/bin/llvm-install-name-tool`, which results in a failure when configuring a cross-build for macOS.\n\n  This PR applies the workaround regardless of the CMake version.\n\nACKs for top commit:\n  fanquake:\n    ACK 0fb48fe30ed6aaac20fd86e021938e7bc6c77f4e\n\nTree-SHA512: af7e1f72c2ba6b0981f514d2396623783efa011769fa497539937d3f77e9f8c60e2ebf5c15f52da4d6bf4c8a1b6a4d499b607ff39ba9fff854d8a8d7f2e77e11",
-        "tree": {
-          "sha": "32ab13394e5e5c2f3ef435b37fe5956489465a66",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/32ab13394e5e5c2f3ef435b37fe5956489465a66"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/e3a72a374435ad3266c8931846bbcdb7b0e5e7c2",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmsQKugbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBVk4QAIHTny2/IzXcX1QCFD4F\n4TjFRmWj65B0Nb6i2u2r/OVnRCiguiEcc6Bi0pvmoEa58pnWOKMVYBiQOBE5kODP\nR2Bkwr4qVkoChXu1O85EPXkDAZFbiBNcz8mWqKXxo85b/+YYsilwJ1ekaHI94aWQ\ntf3B0Gw2I7sEBa+bNJIuU4oRpiZw99Z7o6Lc/XTchthe+z0qQXvSGU6uFvSeoAld\nX9TS6GibPxQiuq8C+KDT3tzwbcyG5ALJ7qj1Wkx8H5kd+83cpdStk+fIXi+oRI2S\ny0OfYyCswdyzUfWYd1QzcEWX3FkJDBZOA/8+8V0pgwjd5+sL1CUyqGmkTB9pndWq\nGRa5EDSWtW23vKPZS3DYABPKHdT1lJTUeHJYLsdQTN+ZZgNbjA4uwtjy9tJkwTDG\nSDemV3JTtVwZc9i26uUgp/FseIj9YY2dc8OZHRhnOvzZ+LsZIuGt8vBAcMomQVgz\nfaPj9hW7NXla5ThYO0UUJDUw3gK7LLV4o+u7cHI+4tRVs9KxxuOAX3WGtmytfmpW\nEXZ1trjHe7698oF7OMoP+t7TfcdCic3+0qKSRDINfSKNidE8rkqu/5xbdH6xw56D\nZROKIGT7Dz/zzxXFzWHfExFKnPN3J9UgFzPB5MAGia2aWO8P00JA3Sv/HmPhtToN\nAyCS9hRm6wPrs/tRM9OU8ZLm\n=vkHm\n-----END PGP SIGNATURE-----",
-          "payload": "tree 32ab13394e5e5c2f3ef435b37fe5956489465a66\nparent 43236b86c28490be178991645bdc7d7c5cacd90a\nparent 0fb48fe30ed6aaac20fd86e021938e7bc6c77f4e\nauthor merge-script <fanquake@gmail.com> 1796221672 +0000\ncommitter merge-script <fanquake@gmail.com> 1796221672 +0000\n\nMerge bitcoin/bitcoin#37008: cmake: Always disable `install_name_tool` search in macOS cross-builds\n\n0fb48fe30ed6aaac20fd86e021938e7bc6c77f4e cmake: Always disable `install_name_tool` search in macOS cross-builds (Hennadii Stepanov)\n\nPull request description:\n\n  It was expected that CMake >= 4.2 would handle LLVM's `install_name_tool` binary properly. However, CMake [MR 10955](https://gitlab.kitware.com/cmake/cmake/-/merge_requests/10955) fixed the search only for the [unversioned](https://gitlab.kitware.com/cmake/cmake/-/work_items/28341) binary, which is not always available. For example, the `llvm` package on Debian Trixie installs only `/usr/bin/llvm-install-name-tool-19`, but not the unversioned `/usr/bin/llvm-install-name-tool`, which results in a failure when configuring a cross-build for macOS.\n\n  This PR applies the workaround regardless of the CMake version.\n\nACKs for top commit:\n  fanquake:\n    ACK 0fb48fe30ed6aaac20fd86e021938e7bc6c77f4e\n\nTree-SHA512: af7e1f72c2ba6b0981f514d2396623783efa011769fa497539937d3f77e9f8c60e2ebf5c15f52da4d6bf4c8a1b6a4d499b607ff39ba9fff854d8a8d7f2e77e11\n",
-          "verified_at": "2026-12-02T14:27:57Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/e3a72a374435ad3266c8931846bbcdb7b0e5e7c2",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/e3a72a374435ad3266c8931846bbcdb7b0e5e7c2",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/e3a72a374435ad3266c8931846bbcdb7b0e5e7c2/comments",
-      "author": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "43236b86c28490be178991645bdc7d7c5cacd90a",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/43236b86c28490be178991645bdc7d7c5cacd90a",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/43236b86c28490be178991645bdc7d7c5cacd90a"
-        },
-        {
-          "sha": "0fb48fe30ed6aaac20fd86e021938e7bc6c77f4e",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/0fb48fe30ed6aaac20fd86e021938e7bc6c77f4e",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/0fb48fe30ed6aaac20fd86e021938e7bc6c77f4e"
-        }
-      ]
-    },
-    {
-      "sha": "43236b86c28490be178991645bdc7d7c5cacd90a",
-      "node_id": "C_kwDOABII59oAKDQzMjM2Yjg2YzI4NDkwYmUxNzg5OTE2NDViZGM3ZDdjNWNhY2Q5MGE",
-      "commit": {
-        "author": {
-          "name": "merge-script",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-02T13:55:11Z"
-        },
-        "committer": {
-          "name": "merge-script",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-02T13:55:11Z"
-        },
-        "message": "Merge bitcoin/bitcoin#36952: doc: AssertUnreachable and NONFATAL_UNREACHABLE\n\nfaab9adae42d6182f455fb7fdbed1c6d9e41e797 doc: AssertUnreachable and NONFATAL_UNREACHABLE (MarcoFalke)\n\nPull request description:\n\n  * Move the \"Assertions and Checks\" section from \"tips and tricks\" (building and debugging) to \"guidelines\" (coding). (Can be reviewed via `--color-moved=dimmed-zebra`)\n  * Add missing point on `AssertUnreachable` and `NONFATAL_UNREACHABLE` to the dev notes.\n\nACKs for top commit:\n  optout21:\n    ACK faab9adae42d6182f455fb7fdbed1c6d9e41e797\n  l0rinc:\n    code review ACK faab9adae42d6182f455fb7fdbed1c6d9e41e797\n  hodlinator:\n    ACK faab9adae42d6182f455fb7fdbed1c6d9e41e797\n\nTree-SHA512: 0d0bf5b9d3dfe565c88f2a24759b25d290899e9960893311a649a3445177effba038af8e159c8126e1e1a723d885f41fab2e7d9b495ccaafd059023b0b777a46",
-        "tree": {
-          "sha": "c24cdbb32ed8f100d169d0f867b8eaa3d91ff82a",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/c24cdbb32ed8f100d169d0f867b8eaa3d91ff82a"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/43236b86c28490be178991645bdc7d7c5cacd90a",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmsQIz8bFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBtFgQAKsMg6Qbd0+xeEGDH+Dn\nW+ExhLvrMgwVKwsOwM1gjD6l2daH/L+Nd6JLOF/rKldLV+YhRVEQZIIUU7q/yJZa\nFSzk+kpcphldGUkfklwjVGJXYdNC3PvS0J+6LkkQmVg8Tb3l6R1rYYQBp+Z9p9u2\ndxblFZpVKGN0uBbH2ZYzeOdm4ayGu+fvDeysjeJnj83dDVWG4nBZAMoGC5UOepPZ\nPMrCko1QmViCycOnOsT/iaBAGb1se0q6kXQPRakjOv/xfHXqaVfROFcMUEIDG67h\nfx+HWDXs2yisltdCJdd6BQAm5AKp+p0PjdR17CzP3hEFhUwU3ymW0dQCt9GTKThg\ntGTgUR4uCdHMAtpQbJMPtznWANsR8b7V0oT1Xc56MKHu6DKSRKf7XM3NwSvK2GDZ\nY5mokF/Wiv0yxzthNHx/oFBXrvJceFmlG5xyT3z0D48FLCie+jl8OqR+wtZmTSIh\n5C7TI1LmNrxloTSMY8Dh2KfRTN3iSSFPp93vctl3fhbdKZ3V9Kh+lSAeywG3fvxV\neu8lgXQpZl/DqFBhtiwPDmPys8mgj6+BQhDv46nliFFSUigic2JdJz/b+ingZ5Wo\npG6QYlGwRcvdd1mu85GMSLjN6accLwbdSHEFWU3zyrCn4vV5yytF6KpJZTNu4mRe\nEDHK52GGl6oyxe9hdbjA87s3\n=DeZY\n-----END PGP SIGNATURE-----",
-          "payload": "tree c24cdbb32ed8f100d169d0f867b8eaa3d91ff82a\nparent 590b74987f9fa3329d9be499ff8fd18807ecb25b\nparent faab9adae42d6182f455fb7fdbed1c6d9e41e797\nauthor merge-script <fanquake@gmail.com> 1796219711 +0000\ncommitter merge-script <fanquake@gmail.com> 1796219711 +0000\n\nMerge bitcoin/bitcoin#36952: doc: AssertUnreachable and NONFATAL_UNREACHABLE\n\nfaab9adae42d6182f455fb7fdbed1c6d9e41e797 doc: AssertUnreachable and NONFATAL_UNREACHABLE (MarcoFalke)\n\nPull request description:\n\n  * Move the \"Assertions and Checks\" section from \"tips and tricks\" (building and debugging) to \"guidelines\" (coding). (Can be reviewed via `--color-moved=dimmed-zebra`)\n  * Add missing point on `AssertUnreachable` and `NONFATAL_UNREACHABLE` to the dev notes.\n\nACKs for top commit:\n  optout21:\n    ACK faab9adae42d6182f455fb7fdbed1c6d9e41e797\n  l0rinc:\n    code review ACK faab9adae42d6182f455fb7fdbed1c6d9e41e797\n  hodlinator:\n    ACK faab9adae42d6182f455fb7fdbed1c6d9e41e797\n\nTree-SHA512: 0d0bf5b9d3dfe565c88f2a24759b25d290899e9960893311a649a3445177effba038af8e159c8126e1e1a723d885f41fab2e7d9b495ccaafd059023b0b777a46\n",
-          "verified_at": "2026-12-02T13:55:17Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/43236b86c28490be178991645bdc7d7c5cacd90a",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/43236b86c28490be178991645bdc7d7c5cacd90a",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/43236b86c28490be178991645bdc7d7c5cacd90a/comments",
-      "author": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "590b74987f9fa3329d9be499ff8fd18807ecb25b",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/590b74987f9fa3329d9be499ff8fd18807ecb25b",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/590b74987f9fa3329d9be499ff8fd18807ecb25b"
-        },
-        {
-          "sha": "faab9adae42d6182f455fb7fdbed1c6d9e41e797",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/faab9adae42d6182f455fb7fdbed1c6d9e41e797",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/faab9adae42d6182f455fb7fdbed1c6d9e41e797"
-        }
-      ]
-    },
-    {
-      "sha": "590b74987f9fa3329d9be499ff8fd18807ecb25b",
-      "node_id": "C_kwDOABII59oAKDU5MGI3NDk4N2Y5ZmEzMzI5ZDliZTQ5OWZmOGZkMTg4MDdlY2IyNWI",
-      "commit": {
-        "author": {
-          "name": "merge-script",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-02T13:45:42Z"
-        },
-        "committer": {
-          "name": "merge-script",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-02T13:45:42Z"
-        },
-        "message": "Merge bitcoin/bitcoin#36759: torcontrol: Improve connection logging\n\n4ec95781e0c8fed7577f661bbe04967bea76365d torcontrol: Warn about failed connections only if Tor control is configured (Fabian Jahr)\ne998f12b55c341b7a6ac515aa7b09d1852e30132 torcontrol: Log when an active onion service is lost (Fabian Jahr)\n\nPull request description:\n\n  Before eae193e750235e4023b3e6313284eede2cd7a022, Connect() only started the connection and returned true. If tor wasn't running the refusal was reported later and only logged under -debug=tor. Since eae193e750 (in v32), every failed reconnect attempt logs:\n\n  ```\n  2026-11-04T14:14:08Z connect() to 127.0.0.1:9051 failed after wait: Connection refused (111)\n  2026-11-04T14:14:08Z [warning] tor: Error connecting to address 127.0.0.1:9051\n  2026-11-04T14:14:08Z [warning] tor: Initiating connection to Tor control port 127.0.0.1:9051 failed\n  ```\n\n  On a default configured node without tor, this pollutes debug.log with 18 lines every hour.\n\n  This improves it\n\nACKs for top commit:\n  fjahr:\n    ACK 4ec95781e0c8fed7577f661bbe04967bea76365d\n  jpk68:\n    ACK 4ec95781e0c8fed7577f661bbe04967bea76365d\n  pinheadmz:\n    ACK 4ec95781e0c8fed7577f661bbe04967bea76365d\n  winterrdog:\n    ACK 4ec95781e0c8fed7577f661bbe04967bea76365d. code reviewed and tested\n\nTree-SHA512: 2fd5ba84393826b24b92054e591cdd246e512154eb00904218fe38f7b0f50c4c5066a84cd6dc8d58cda96750177e774d4381dd60912a2a4a8f2bc6ee8bb991e3",
-        "tree": {
-          "sha": "380435128d4da063a9566e4c4af36059ef6c6129",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/380435128d4da063a9566e4c4af36059ef6c6129"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/590b74987f9fa3329d9be499ff8fd18807ecb25b",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmsQIQYbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBjroQAKYX4LIsh3graokgdQYm\nrAeL0CGxjZaDk2/pySvcDcmEya6Zxf8Zv0MICY1L5gW8VGOL6OB7CbxvU2ZxzFGs\ng1sKqQS6/cFuoBiGj34zyEmOVAbCcRfmvb7ei8dbMV0pdvA7WBeoNvulBCMCndCS\nN5Wkiz8/kHo+BlmUJBq1AegQWOBiLlZAkMRnQIBi3np9pq4vqoaMjd801/mnt5ln\nqjxQMKV+DNHnOLlgnb/ICWgZESk6Y1A7cMazIJIQnMl40keL6vHQ2U61ZB7uGgQE\nGZuRiFU4UMgPxL90X2sQVWORIKfjMcHCu+EnExT1e/8rp9sHUDAhJQH3enVkVmq0\nOpSbYEoYvhRPYLo1pwhfO5USX/aKhrIHXZz+npkFX/gaOh7MQNyXfamQTXg5/d0u\nubgIx6zw+9Debeu5G/y6NINQjlIbGwfw/IWd5u5yLDHwvRhQJfwWAUccctHIBGdc\nH/ydEqnMIUlZoG7k+jME+jdq7yvgB+r2Gexxove28WlUMigJbaKZmfzSnXP92qdi\nYvDjIPG0jg6F3yQ1JDQOyrDNfG6zl8su4Yevi3Dvi0iocE5CIFaAw617X4Qugm3m\nCuhvVAZx+q3+d7jtcnMpoiP7pJJReAA6Y8RhWdy/8APR5cx+Rhda1MTZd/Bvbhxl\nVzYgzMDrG/81DnK1ow/iQvMZ\n=k5bM\n-----END PGP SIGNATURE-----",
-          "payload": "tree 380435128d4da063a9566e4c4af36059ef6c6129\nparent cc27c50e87f348c154512a15f53cd552d4cd8844\nparent 4ec95781e0c8fed7577f661bbe04967bea76365d\nauthor merge-script <fanquake@gmail.com> 1796219142 +0000\ncommitter merge-script <fanquake@gmail.com> 1796219142 +0000\n\nMerge bitcoin/bitcoin#36759: torcontrol: Improve connection logging\n\n4ec95781e0c8fed7577f661bbe04967bea76365d torcontrol: Warn about failed connections only if Tor control is configured (Fabian Jahr)\ne998f12b55c341b7a6ac515aa7b09d1852e30132 torcontrol: Log when an active onion service is lost (Fabian Jahr)\n\nPull request description:\n\n  Before eae193e750235e4023b3e6313284eede2cd7a022, Connect() only started the connection and returned true. If tor wasn't running the refusal was reported later and only logged under -debug=tor. Since eae193e750 (in v32), every failed reconnect attempt logs:\n\n  ```\n  2026-11-04T14:14:08Z connect() to 127.0.0.1:9051 failed after wait: Connection refused (111)\n  2026-11-04T14:14:08Z [warning] tor: Error connecting to address 127.0.0.1:9051\n  2026-11-04T14:14:08Z [warning] tor: Initiating connection to Tor control port 127.0.0.1:9051 failed\n  ```\n\n  On a default configured node without tor, this pollutes debug.log with 18 lines every hour.\n\n  This improves it\n\nACKs for top commit:\n  fjahr:\n    ACK 4ec95781e0c8fed7577f661bbe04967bea76365d\n  jpk68:\n    ACK 4ec95781e0c8fed7577f661bbe04967bea76365d\n  pinheadmz:\n    ACK 4ec95781e0c8fed7577f661bbe04967bea76365d\n  winterrdog:\n    ACK 4ec95781e0c8fed7577f661bbe04967bea76365d. code reviewed and tested\n\nTree-SHA512: 2fd5ba84393826b24b92054e591cdd246e512154eb00904218fe38f7b0f50c4c5066a84cd6dc8d58cda96750177e774d4381dd60912a2a4a8f2bc6ee8bb991e3\n",
-          "verified_at": "2026-12-02T13:45:48Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/590b74987f9fa3329d9be499ff8fd18807ecb25b",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/590b74987f9fa3329d9be499ff8fd18807ecb25b",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/590b74987f9fa3329d9be499ff8fd18807ecb25b/comments",
-      "author": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "cc27c50e87f348c154512a15f53cd552d4cd8844",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/cc27c50e87f348c154512a15f53cd552d4cd8844",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/cc27c50e87f348c154512a15f53cd552d4cd8844"
-        },
-        {
-          "sha": "4ec95781e0c8fed7577f661bbe04967bea76365d",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/4ec95781e0c8fed7577f661bbe04967bea76365d",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/4ec95781e0c8fed7577f661bbe04967bea76365d"
-        }
-      ]
-    },
-    {
-      "sha": "22d03bf4e6131eba4703e8c220a606d4775c0b06",
-      "node_id": "C_kwDOABII59oAKDIyZDAzYmY0ZTYxMzFlYmE0NzAzZThjMjIwYTYwNmQ0Nzc1YzBiMDY",
-      "commit": {
-        "author": {
-          "name": "fanquake",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-02T10:27:29Z"
-        },
-        "committer": {
-          "name": "fanquake",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-02T10:40:27Z"
-        },
-        "message": "rpc: inline SetHasKeys as a lambda in getblockstats\n\nCo-authored-by: MarcoFalke <*~=`'#}+{/-|&$^_@721217.xyz>",
-        "tree": {
-          "sha": "eccd18ddd73ead0110954db72e1c8df69e5d928a",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/eccd18ddd73ead0110954db72e1c8df69e5d928a"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/22d03bf4e6131eba4703e8c220a606d4775c0b06",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmsP9ZsbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbB/xMQAKunGmW9PQ9m4PCQ2Wsd\nvyYriDitS14PTrtUbSF3VVjUxbzV2Rz10lkx7Htfhhu6NCwfaddugz1zEUzRAlvU\nrLwT8RuoCWrXIXNmatjWM3+t/MDJQTOfDqntEfucPcbMYbGmri+kiXFT6jioTvv1\n4EZXVvgduk2RKXe5PODOa0Tr1EgAKY/T1Sdnt9TnPemAFGC9qf49+LldX5aFoFIo\ni8Gwpy1TkERCm4uT+k/xnlVXMBsOb1wRUJGgCL+n4h0LxdcUsLeaGZeTXRJziZ3C\n28ayTl2rGYCItbA+NJ8KisZpBu1NJe1zPpR3UNGoI5lBhIggueHsFATfW+0W1J3N\nzSfwB95nPAxbrBRy2NW55LIfrlavJTsCVoJdLidJVXzQeYhDWPDArNVk8xMZR9ru\nlutjyx5OTQ4UJ4Bk4wxbb18h9R510XAfoGBdBkV/ogXvl4dgXDWUo/wq6WDPDZAA\n++2OAF3bXXszGNdM1oim/96MnJK8bQdGtAHvYa4pHgBOTok1YYUx/UA7yRDCPjXK\n3gu9n1LzKmIVGC5r6G8Ii8ThzqcqBq8GmsDgF4qZin0HMZ7c/nN9oAqixPcow/uo\n3mpKOJNi+O9+eOT/dgOIo4DeXp18tpncuRem6M6n1ziEf4PyIs6pfzbOw/aWVNIS\nMwVWNgzKPRJqWOgC5gAW3bRz\n=bvoE\n-----END PGP SIGNATURE-----",
-          "payload": "tree eccd18ddd73ead0110954db72e1c8df69e5d928a\nparent f41029ce205d95976fa39efd89508f94fdc8daef\nauthor fanquake <fanquake@gmail.com> 1796207249 +0000\ncommitter fanquake <fanquake@gmail.com> 1796208027 +0000\n\nrpc: inline SetHasKeys as a lambda in getblockstats\n\nCo-authored-by: MarcoFalke <*~=`'#}+{/-|&$^_@721217.xyz>\n",
-          "verified_at": "2026-12-02T10:53:31Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/22d03bf4e6131eba4703e8c220a606d4775c0b06",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/22d03bf4e6131eba4703e8c220a606d4775c0b06",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/22d03bf4e6131eba4703e8c220a606d4775c0b06/comments",
-      "author": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "f41029ce205d95976fa39efd89508f94fdc8daef",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/f41029ce205d95976fa39efd89508f94fdc8daef",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/f41029ce205d95976fa39efd89508f94fdc8daef"
-        }
-      ]
-    },
-    {
-      "sha": "f41029ce205d95976fa39efd89508f94fdc8daef",
-      "node_id": "C_kwDOABII59oAKGY0MTAyOWNlMjA1ZDk1OTc2ZmEzOWVmZDg5NTA4Zjk0ZmRjOGRhZWY",
-      "commit": {
-        "author": {
-          "name": "fanquake",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-01T12:03:44Z"
-        },
-        "committer": {
-          "name": "fanquake",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-02T10:40:27Z"
-        },
-        "message": "rpc: remove duplicate avgfeerate key in getblockstats",
-        "tree": {
-          "sha": "69d6bb2a254bb3463e4d9ffe93e0e9de03087c62",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/69d6bb2a254bb3463e4d9ffe93e0e9de03087c62"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/f41029ce205d95976fa39efd89508f94fdc8daef",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmsP9ZsbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBKewQALazjep7EVOHIi8LILoB\n+G6nwiMa3LRyJmL4MjlCjyMpEgQAB5qkr9eUw+HKLXa/JeNtSr04MlGJkHse299G\n5THrH7VuAoj3I2AYkOP25L/FGXAfJVlCfjhSb8Z9IIyeZ+xDnayggCSz6kUS4Ne3\nIqn05WQGtfuM1YyYzIFl0vGxdDSLj54u2czrNNP9Ay0msN2rPifwG2JqKtTxdl81\n9zyBxZ4Gnariky4cUw+7rrNmM/A7baqOzdjFVZSJSfDywSRChTyFHmy/7pzKDfG7\nG/jRYHks5wakD+mprc8mHkiKdzYf3L/STEJUMUn22yT2NgFRkcQqzocriT1UwiVT\nOZyFu0zAFlft4P1fq+/4uCUwGWzEdIuY7f4Saio7YA1p9gz+r3X6MuLizoLIH7VG\nK9ElFuk6kt1iZUStRABd1yGCOGQ94gN9Ty4ZEQyI+AA+TTcnV9NH8nGZkmaEfr/J\ntDG4qnG5LrC7xPJ8W4uvx70vrJ6j70HfnJmXlh/cFNKC3FwZEKmTS/kG1mqQiiRG\nuqInz95JR9K1/Hugnl9pBDHg5lVpNCbFw194+wwl+lvLkkf3V5dcCnrAMspLGrz3\nutbfHZGrNZUFBrvZnbIaqf+ZfhGhdndv1iYoI1Opsj3ExetHLf+YGvekFXBkmrh5\n6Vt4Qi8QzvOeptFKKh4ptGCp\n=ncgK\n-----END PGP SIGNATURE-----",
-          "payload": "tree 69d6bb2a254bb3463e4d9ffe93e0e9de03087c62\nparent cc27c50e87f348c154512a15f53cd552d4cd8844\nauthor fanquake <fanquake@gmail.com> 1796126624 +0000\ncommitter fanquake <fanquake@gmail.com> 1796208027 +0000\n\nrpc: remove duplicate avgfeerate key in getblockstats\n",
-          "verified_at": "2026-12-02T10:53:31Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/f41029ce205d95976fa39efd89508f94fdc8daef",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/f41029ce205d95976fa39efd89508f94fdc8daef",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/f41029ce205d95976fa39efd89508f94fdc8daef/comments",
-      "author": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "cc27c50e87f348c154512a15f53cd552d4cd8844",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/cc27c50e87f348c154512a15f53cd552d4cd8844",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/cc27c50e87f348c154512a15f53cd552d4cd8844"
         }
       ]
     }
