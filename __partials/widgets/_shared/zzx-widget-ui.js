@@ -1,180 +1,76 @@
-/* Shared presentation, without cloning canvases or replacing module controllers. */
+/* ZZX shared widget presentation v2 — controllers retain ownership of their DOM and data. */
 (function () {
   'use strict';
-  const W = window, D = document;
-  if (W.ZZXWidgetUI) return;
-  const source = D.currentScript.src, managed = new Map(), macroMenus = new WeakSet();
-  const stages = {
+  const W=window,D=document;
+  if(W.ZZXWidgetUI){W.ZZXWidgetUI.schedule?.();return;}
+  const SLOT='.btc-slot[data-widget], [data-widget-slot]', ROOT='[data-hud-root]';
+  const stages={
     'bitcoin-ticker':'.bitcoin-ticker__chart-stage',
     'price-24h':'[data-price24-stage]', 'volume-24h':'[data-volume24-stage]', 'high-low-24h':'[data-hl24-stage]',
-    'mempool':'.mempool__chart', 'mempool-goggles':'[data-mg-block]', 'mempool-specs':'[data-ms-block]',
-    'mempool-tiles':'[data-mt-stage]', 'mempool-mosaic':'[data-mm-block]', 'mempool-visualizer':'[data-mv-stage]',
-    'cmatrix':'[data-cm="screen"]', 'zmatrix':'[data-zm="screen"]', 'lava-rng':'[data-lr="screen"]',
-    'zzx-oscs':'[data-os="screen"]', 'bitrng-visualizer':'.brv-stage', 'videoplayer':'[data-v="stage"]',
-    'btc-gif':'.btc-gif__stage', 'btc-gif-price':'.btc-gif-price__stage', 'gif-war-chest':'.gw-stage', 'meme-war-chest':'.mw-stage',
-    'nodes':'.nodes__chart', 'hashrate':'[data-hr-chart]', 'hashrate-by-nation':'[data-hbn-rank-chart]',
+    mempool:'.mempool__chart','mempool-goggles':'[data-mg-block]','mempool-specs':'[data-ms-block]',
+    'mempool-tiles':'[data-mt-stage]','mempool-mosaic':'[data-mm-block]','mempool-visualizer':'[data-mv-stage]',
+    cmatrix:'[data-cm="screen"]',zmatrix:'[data-zm="screen"]','lava-rng':'[data-lr="screen"]',
+    'zzx-oscs':'[data-os="screen"]','bitrng-visualizer':'.brv-stage',videoplayer:'[data-v="stage"]',
+    'btc-gif':'.btc-gif__stage','btc-gif-price':'.btc-gif-price__stage','gif-war-chest':'.gw-stage','meme-war-chest':'.mw-stage',
+    nodes:'.nodes__chart',hashrate:'[data-hr-chart]','hashrate-by-nation':'[data-hbn-rank-chart]',
     'global-power-grid':'[data-gpg-profile-chart],.gpg__history-chart,[data-gpg-timezone-chart]'
   };
-  const moduleSlots = () => [...D.querySelectorAll('[data-hud-root] .btc-slot[data-widget]')];
-  const rootOf = slot => [...slot.children].find(e => e.hasAttribute('data-widget-root'));
-  const barOf = slot => [...slot.children].find(e => e.hasAttribute('data-widget-chrome'));
-  let hardware = null, hardwareTask = null, scheduled = false;
-  function rotaryModule() {
-    if (!hardwareTask) hardwareTask = import(new URL('hardware.js',source).href).then(m => hardware = m).catch(e => { hardwareTask = null; console.warn('[Widget knobs]',e); return null; });
-    return hardwareTask;
+  const idOf=s=>s?.getAttribute('data-widget')||s?.getAttribute('data-widget-slot');
+  const direct=(s,selector)=>s&&Array.from(s.children).find(e=>e.matches(selector));
+  const rootOf=s=>direct(s,'[data-widget-root]'),barOf=s=>direct(s,'[data-widget-chrome]');
+  const moduleSlots=()=>Array.from(D.querySelectorAll(SLOT)).filter(s=>s.closest(ROOT)&&rootOf(s));
+  const managed=new Map(), bound=new WeakMap(), menus=new WeakSet(), resizeSlots=new Set();
+  let scheduled=false, resizeFrame=0, hardwareTask=null, hardwareRetryAt=0;
+  const source=D.currentScript?.src||W.ZZXWidgetsCore?.url?.('/__partials/widgets/_shared/zzx-widget-ui.js')||'/__partials/widgets/_shared/zzx-widget-ui.js';
+  const attr=(e,k,v)=>{if(e&&e.getAttribute(k)!==String(v))e.setAttribute(k,String(v));};
+  const txt=(e,v)=>{if(e&&e.textContent!==v)e.textContent=v;};
+  function resize(slot){if(slot?.isConnected)resizeSlots.add(slot);if(resizeFrame)return;resizeFrame=W.requestAnimationFrame(()=>{resizeFrame=0;const list=[...resizeSlots];resizeSlots.clear();if(!list.length)return;W.dispatchEvent(new Event('resize'));for(const s of list)if(s.isConnected)s.dispatchEvent(new CustomEvent('zzx:widget-resize',{bubbles:true,detail:{id:idOf(s)}}));});}
+  function button(label,action){const b=D.createElement('button');b.type='button';b.textContent=label;b.dataset.widgetViewAction=action;return b;}
+  function notice(slot,message){const bar=barOf(slot);if(!bar)return;let e=bar.querySelector('[data-widget-view-status]');if(!e){e=D.createElement('span');e.dataset.widgetViewStatus='';e.className='zzx-view-status';e.setAttribute('role','status');bar.append(e);}txt(e,message);}
+  function visualStages(root,id){if(!root)return [];const explicit=root.querySelectorAll('[data-zzx-visual-stage], [data-visualizer-stage], .zzx-visualizer-stage');let nodes=[...explicit,...(Object.hasOwn(stages,id)?root.querySelectorAll(stages[id]):[])];if(!nodes.length){for(const g of root.querySelectorAll('canvas,video')){const host=g.closest('[class$="__stage"], [class$="-stage"], [class$="__chart"], [class$="-screen"]');nodes.push(host&&host!==root&&root.contains(host)&&!host.matches('label,button')?host:g);}}nodes=[...new Set(nodes)].filter(n=>n!==root&&root.contains(n));return nodes.filter(n=>!nodes.some(other=>other!==n&&other.contains(n)));}
+  function styleTables(root){for(const table of root.querySelectorAll('table,[role="table"]')){let wrap=table.parentElement;if(!wrap)continue;if(!wrap.matches('.zzx-data-scroll,.zzx-widget-scroll,[data-widget-scroll]')){if(wrap!==root&&wrap.children.length===1&&!wrap.matches('.btc-card,.zzx-card,details,summary,form,[data-widget-root]')){wrap.classList.add('zzx-data-scroll');}else{const node=D.createElement('div');node.className='zzx-data-scroll';table.before(node);node.append(table);wrap=node;}}if(!wrap.hasAttribute('tabindex'))wrap.tabIndex=0;if(!wrap.hasAttribute('aria-label'))wrap.setAttribute('aria-label',table.getAttribute('aria-label')||'Scrollable widget data');if(!wrap.hasAttribute('role'))wrap.setAttribute('role','region');table.classList.add('zzx-data-table');}
+    for(const list of root.querySelectorAll('.zx-list,.zzx-widget-list,[data-zx="list"],[data-bl="list"],[data-br="list"],[data-bp="list"],[data-gt="list"],[data-bh="list"],[data-bf="list"],[data-osi="list"],[data-arty="list"],[data-sp="list"],[data-bm="list"]')){list.classList.add('zzx-data-list');if(!list.hasAttribute('tabindex'))list.tabIndex=0;}}
+  // Hardware owns existing rotary widgets when available. Native ranges remain usable on failure.
+  function rotaryModule(){if(hardwareTask)return hardwareTask;if(Date.now()<hardwareRetryAt)return Promise.resolve(null);hardwareTask=Promise.resolve().then(()=>{const u=new URL('hardware.js',new URL(source,W.location.href));if(u.origin!==W.location.origin)throw Error('Hardware module must be same-origin');return import(u.href);}).then(m=>{if(typeof m.bindRotary!=='function')throw Error('bindRotary unavailable');return m;}).catch(e=>{hardwareTask=null;hardwareRetryAt=Date.now()+60000;console.warn('[Widget knobs] Native range fallback:',e);return null;});return hardwareTask;}
+  function nativeRotary(input){let drag=null;const oldTouch=input.style.touchAction;input.style.touchAction='none';const abort=new AbortController(),opts={signal:abort.signal};
+    const limits=()=>{const min=input.min===''?0:Number(input.min),max=input.max===''?100:Number(input.max),step=input.step==='any'?(max-min)/100:Number(input.step||1);return {min,max,step:step>0&&Number.isFinite(step)?step:1};};
+    const change=v=>{const before=input.value;input.value=String(v);if(input.value!==before){input.dispatchEvent(new Event('input',{bubbles:true}));return true;}return false;};
+    input.addEventListener('pointerdown',e=>{if(input.disabled||!e.isPrimary||e.button!==0)return;const {min,max}=limits();if(!(max>min))return;e.preventDefault();input.focus({preventScroll:true});drag={id:e.pointerId,y:e.clientY,start:Number(input.value),changed:false};try{input.setPointerCapture(e.pointerId);}catch(_){}},opts);
+    input.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId||input.disabled)return;const {min,max,step}=limits(),raw=drag.start+(drag.y-e.clientY)*(max-min)/120;const v=Math.min(max,Math.max(min,min+Math.round((raw-min)/step)*step));if(change(v))drag.changed=true;},opts);
+    const finish=e=>{if(drag?.id!==e.pointerId)return;const changed=drag.changed;drag=null;if(changed)input.dispatchEvent(new Event('change',{bubbles:true}));};for(const type of ['pointerup','pointercancel','lostpointercapture'])input.addEventListener(type,finish,opts);
+    input.addEventListener('keydown',e=>{if(input.disabled||e.altKey||e.ctrlKey||e.metaKey)return;const {min,max,step}=limits(),delta={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(!delta&&!['Home','End'].includes(e.key))return;e.preventDefault();const value=e.key==='Home'?min:e.key==='End'?max:Number(input.value)+delta*step;if(change(Math.min(max,Math.max(min,value))))input.dispatchEvent(new Event('change',{bubbles:true}));},opts);
+    return ()=>{abort.abort();input.style.touchAction=oldTouch;};}
+  function bindKnob(input,record){if(bound.has(input))return;const binding={pending:true,cleanup:null};bound.set(input,binding);record.knobs.add(input);void rotaryModule().then(m=>{if(record.disposed||!record.root.contains(input)||bound.get(input)!==binding){if(bound.get(input)===binding)bound.delete(input);return;}binding.pending=false;try{if(m){const result=m.bindRotary(input);if(typeof result==='function')binding.cleanup=result;else if(result&&typeof result.dispose==='function')binding.cleanup=()=>result.dispose();binding.external=true;}else binding.cleanup=nativeRotary(input);}catch(e){console.warn('[Widget knobs]',e);/* Do not bind a second controller after a partially executed external initializer. */}});}
+  function wrapKnobs(root,record){const knobs=[...root.querySelectorAll('.mp-dial input[type="range"]')];for(const input of knobs){const label=input.closest('label'),group=label?.parentElement;if(group&&group!==root&&!group.closest('details,[data-widget-macro-menu]')){const children=[...group.children],homogeneous=children.length>0&&children.every(e=>e.matches('label')&&e.querySelector('.mp-dial'));const target=homogeneous?group:label;if(target&&!menus.has(target)){const menu=D.createElement('details'),summary=D.createElement('summary');menu.dataset.widgetMacroMenu='';menu.dataset.macroControls='';menu.className='zzx-macro-menu';summary.textContent=homogeneous?'Macro knobs':input.getAttribute('aria-label')||'Macro knob';target.before(menu);menu.append(summary,target);menus.add(target);menu.addEventListener('toggle',()=>{if(menu.open)resize(record.slot);});}}bindKnob(input,record);}}
+  const nativeVisual=r=>r?.querySelector('button[data-zx="visualizer-only"],button[data-widget-visual-toggle]');
+  const nativeFull=r=>r?.querySelector('button[data-zx="fullscreen"],button[data-widget-fullscreen],button[data-visualizer-fullscreen]');
+  function nativeRefresh(root){return [...root.querySelectorAll('button')].find(b=>!b.hasAttribute('data-widget-view-action')&&[...b.attributes].some(a=>a.name.endsWith('-refresh')||a.name.startsWith('data-')&&a.value==='refresh'));}
+  function restoreCrop(rec){for(const n of rec.hidden){if(n.hidden)n.hidden=false;}rec.hidden.clear();for(const [n,attrs] of rec.marked){for(const key of attrs)n.removeAttribute(key);}rec.marked.clear();}
+  function mark(rec,node,key){if(node.hasAttribute(key))return;node.setAttribute(key,'');if(!rec.marked.has(node))rec.marked.set(node,new Set());rec.marked.get(node).add(key);}
+  function openCharts(rec){if(idOf(rec.slot)!=='bitcoin-ticker')return;const panel=rec.root.querySelector('[data-panel="charts"]');if(!panel?.hidden)return;if(W.ZZXBitcoinTickerPanels?.setPanel)W.ZZXBitcoinTickerPanels.setPanel(rec.root,'charts',true);else{panel.hidden=false;for(const b of rec.root.querySelectorAll('[data-open-panel="charts"]'))attr(b,'aria-expanded',true);}}
+  function visualMode(slot,value){const rec=managed.get(slot),root=rootOf(slot);if(!rec||rec.root!==root)return false;const selected=visualStages(root,idOf(slot)),native=nativeVisual(root);value=!!value&&!!(selected.length||native);const previous=slot.dataset.widgetVisualOnly==='true';
+    if(native){restoreCrop(rec);const pressed=native.getAttribute('aria-pressed');if(!native.disabled&&(pressed==='true'||pressed==='false')&&(pressed==='true')!==value)native.click();}
+    else if(value){openCharts(rec);const keep=new Set([root]);for(const stage of selected){for(let n=stage;n&&root.contains(n);n=n.parentElement)keep.add(n);}const controls=[...root.querySelectorAll('[data-widget-visual-controls],.zzx-visualizer-toolbar')];for(const n of controls){for(let p=n;p&&root.contains(p);p=p.parentElement)keep.add(p);}const desired=new Set();for(const n of keep){if([...selected,...controls].some(s=>s===n||s.contains(n)))continue;for(const child of n.children)if(!keep.has(child)&&!child.matches('script,style,link'))desired.add(child);}
+      for(const n of rec.hidden)if(!desired.has(n)){if(n.hidden)n.hidden=false;rec.hidden.delete(n);}for(const n of desired)if(!n.hidden){n.hidden=true;rec.hidden.add(n);}for(const [n,keys] of rec.marked){for(const k of [...keys])if(!keep.has(n)||(k==='data-widget-visual-stage'&&!selected.includes(n))||(k==='data-widget-visual-path'&&selected.includes(n))){n.removeAttribute(k);keys.delete(k);}if(!keys.size)rec.marked.delete(n);}for(const stage of selected)mark(rec,stage,'data-widget-visual-stage');for(const n of keep)if(!selected.includes(n))mark(rec,n,'data-widget-visual-path');
+    }else restoreCrop(rec);
+    attr(slot,'data-widget-visual-only',value);const toggle=rec.tools?.querySelector('[data-widget-view-action="visual"]');if(toggle){attr(toggle,'aria-pressed',value);txt(toggle,value?'Show data':'Visualizer only');}if(previous!==value)resize(slot);return value;}
+  async function refresh(slot){const rec=managed.get(slot),root=rootOf(slot);if(!rec||rec.root!==root)return false;if(rec.refreshing)return rec.refreshing;const native=nativeRefresh(root);if(native){if(native.disabled){notice(slot,'Refresh is already running or unavailable');return false;}native.click();notice(slot,'Refresh requested');return true;}const name={cmatrix:'cm',zmatrix:'zm','lava-rng':'lr'}[idOf(slot)],seed=name&&root.querySelector('[data-'+name+'="seed"]');if(seed){if(seed.disabled)return false;seed.click();notice(slot,'Visualizer seed refreshed');return true;}
+    const work=Promise.resolve().then(async()=>{try{if(await W.ZZXWidgetRuntime?.refresh?.(root)){if(!rec.disposed)notice(slot,'Refresh completed');return !rec.disposed;}if(rec.disposed)return false;resize(slot);root.dispatchEvent(new CustomEvent('zzx:widget-refresh',{bubbles:true,detail:{id:idOf(slot)}}));notice(slot,'Display redraw requested');return true;}catch(e){if(!rec.disposed)notice(slot,'Refresh failed: '+String(e.message||e));return false;}});rec.refreshing=work;work.finally(()=>{if(rec.refreshing===work)rec.refreshing=null;});return work;}
+  function dispose(rec){rec.disposed=true;restoreCrop(rec);rec.tools?.remove();for(const input of rec.knobs){const binding=bound.get(input);try{binding?.cleanup?.();}catch(_){}if(!binding?.external||binding.cleanup)bound.delete(input);}rec.knobs.clear();}
+  function enhance(slot){const id=idOf(slot),root=rootOf(slot),bar=barOf(slot);if(!root||!bar||!slot.closest(ROOT))return;let rec=managed.get(slot);if(rec&&(rec.root!==root||rec.bar!==bar)){dispose(rec);managed.delete(slot);rec=null;}if(!rec){rec={slot,root,bar,knobs:new Set(),hidden:new Set(),marked:new Map(),tools:null,disposed:false,refreshing:null};managed.set(slot,rec);}styleTables(root);wrapKnobs(root,rec);
+    // Config v2 owns font controls; do not create duplicate selectors here.
+    const selected=visualStages(root,id),native=nativeVisual(root),full=nativeFull(root);const actions=selected.length||native?['refresh',...(!native?['visual']:[]),...(!full?['fullscreen']:[])].filter(a=>a!=='refresh'||!nativeRefresh(root)):[];
+    if(actions.length){if(!rec.tools||rec.tools.parentElement!==bar){rec.tools=D.createElement('div');rec.tools.dataset.widgetViewTools='';rec.tools.className='zzx-view-tools';bar.append(rec.tools);}for(const b of [...rec.tools.children])if(!actions.includes(b.dataset.widgetViewAction))b.remove();for(const action of actions)if(!rec.tools.querySelector('[data-widget-view-action="'+action+'"]'))rec.tools.append(button({refresh:'Refresh',visual:'Visualizer only',fullscreen:'Full screen'}[action],action));const fs=rec.tools.querySelector('[data-widget-view-action="fullscreen"]');if(fs){fs.disabled=typeof slot.requestFullscreen!=='function'||D.fullscreenEnabled===false;attr(fs,'aria-pressed',D.fullscreenElement===slot);txt(fs,D.fullscreenElement===slot?'Exit full screen':'Full screen');}}
+    else{rec.tools?.remove();rec.tools=null;}
+    const prefs=W.ZZXWidgetLayout?.state?.().visualOnly;const value=prefs&&Object.hasOwn(prefs,id)?prefs[id]===true:native?native.getAttribute('aria-pressed')==='true':slot.dataset.widgetVisualOnly==='true';visualMode(slot,value);
+    for(const input of rec.knobs)if(!root.contains(input)){const b=bound.get(input);try{b?.cleanup?.();}catch(_){}if(!b?.external||b.cleanup)bound.delete(input);rec.knobs.delete(input);}
   }
-  function resize(slot) {
-    W.requestAnimationFrame(() => {
-      W.dispatchEvent(new Event('resize'));
-      slot.dispatchEvent(new CustomEvent('zzx:widget-resize',{bubbles:true,detail:{id:slot.dataset.widget}}));
-    });
-  }
-  function button(label, action) {
-    const b = D.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.widgetViewAction = action; return b;
-  }
-  function notice(slot,text) {
-    const bar = barOf(slot); if (!bar) return;
-    let node = bar.querySelector('[data-widget-view-status]');
-    if (!node) { node = D.createElement('span'); node.dataset.widgetViewStatus = ''; node.setAttribute('role','status'); node.className = 'zzx-view-status'; bar.append(node); }
-    node.textContent = text;
-  }
-  function visualStages(root,id) {
-    let nodes = stages[id] ? [...root.querySelectorAll(stages[id])] : [];
-    if (!nodes.length) {
-      for (const graphic of root.querySelectorAll('canvas,video')) {
-        const host = graphic.closest('[data-widget-visual-stage], [class$="__stage"], [class$="-stage"], [class$="__chart"], [class$="-screen"]') || graphic.parentElement;
-        if (host !== root && !host.matches('label,button') && !nodes.includes(host)) nodes.push(host);
-      }
-    }
-    return nodes;
-  }
-  function styleTables(root) {
-    for (const table of root.querySelectorAll('table,[role="table"]')) {
-      let wrap = table.parentElement;
-      if (wrap === root || wrap.matches('.btc-card,.zzx-card') || wrap.hasAttribute('data-widget-root')) {
-        const node = D.createElement('div'); table.before(node); node.append(table); wrap = node;
-      }
-      wrap.classList.add('zzx-data-scroll');
-      if (!wrap.hasAttribute('tabindex')) wrap.tabIndex = 0;
-      if (!wrap.hasAttribute('aria-label')) wrap.setAttribute('aria-label',table.getAttribute('aria-label') || 'Scrollable widget data');
-      if (!wrap.hasAttribute('role')) wrap.setAttribute('role','region');
-      table.classList.add('zzx-data-table');
-    }
-    for (const list of root.querySelectorAll('[data-bl="list"],[data-br="list"],[data-bp="list"],[data-gt="list"],[data-bh="list"],[data-bf="list"],[data-osi="list"],[data-arty="list"],[data-sp="list"],[data-bm="list"]')) {
-      list.classList.add('zzx-data-list');
-      if (!list.hasAttribute('tabindex')) list.tabIndex = 0;
-    }
-  }
-  function wrapKnobs(root) {
-    const knobs = [...root.querySelectorAll('.mp-dial input[type="range"]')];
-    for (const input of knobs) {
-      const label = input.closest('label'), group = label?.parentElement;
-      if (!group || group === root || group.closest('[data-widget-macro-menu]')) continue;
-      const allLabels = [...group.children].filter(e => e.matches('label'));
-      const homogeneous = allLabels.length && allLabels.every(e => e.querySelector('.mp-dial')) && allLabels.length === group.children.length;
-      const target = homogeneous ? group : label;
-      if (target.closest('details') || macroMenus.has(target)) continue;
-      const menu = D.createElement('details'), summary = D.createElement('summary');
-      menu.dataset.widgetMacroMenu = ''; menu.className = 'zzx-macro-menu'; summary.textContent = homogeneous ? 'Macro knobs' : input.getAttribute('aria-label') || 'Macro knob';
-      target.before(menu); menu.append(summary,target); macroMenus.add(target);
-      menu.addEventListener('toggle',() => { if (menu.open) resize(root.closest('.btc-slot')); });
-    }
-    if (knobs.length) void rotaryModule().then(m => { if (m && root.isConnected) for (const input of knobs) m.bindRotary(input); });
-  }
-  function visualMode(slot,value) {
-    const root = rootOf(slot); if (!root) return;
-    for (const node of root.querySelectorAll('[data-widget-visual-path],[data-widget-visual-stage]')) { delete node.dataset.widgetVisualPath; delete node.dataset.widgetVisualStage; }
-    delete root.dataset.widgetVisualPath;
-    const selected = visualStages(root,slot.dataset.widget);
-    value = !!value && selected.length > 0;
-    if (value && slot.dataset.widget === 'bitcoin-ticker') {
-      const panel = root.querySelector('[data-panel="charts"]');
-      if (panel?.hidden) {
-        if (W.ZZXBitcoinTickerPanels) W.ZZXBitcoinTickerPanels.setPanel(root,'charts',true);
-        else { panel.hidden = false; for (const b of root.querySelectorAll('[data-open-panel="charts"]')) b.setAttribute('aria-expanded','true'); }
-      }
-    }
-    for (const stage of selected) {
-      stage.dataset.widgetVisualStage = '';
-      for (let node = stage.parentElement; node && root.contains(node); node = node.parentElement) node.dataset.widgetVisualPath = '';
-    }
-    const changed = slot.dataset.widgetVisualOnly !== String(value); slot.dataset.widgetVisualOnly = String(value);
-    const toggle = barOf(slot)?.querySelector('[data-widget-view-action="visual"]');
-    if (toggle) { toggle.setAttribute('aria-pressed',String(value)); toggle.textContent = value ? 'Show data' : 'Visualizer only'; }
-    if (changed) resize(slot);
-  }
-  function refreshButton(root) {
-    return [...root.querySelectorAll('button')].find(b => [...b.attributes].some(a => a.name.endsWith('-refresh') || a.name === 'data-action' && a.value === 'refresh' || a.name.startsWith('data-') && a.value === 'refresh'));
-  }
-  function refresh(slot) {
-    const root = rootOf(slot); if (!root) return;
-    const native = refreshButton(root);
-    if (native) { if (!native.disabled) { native.click(); notice(slot,'Refresh requested'); } else notice(slot,'Refresh is already running or unavailable'); return; }
-    const names = {'cmatrix':'cm','zmatrix':'zm','lava-rng':'lr'};
-    const seed = names[slot.dataset.widget] && root.querySelector('[data-' + names[slot.dataset.widget] + '="seed"]');
-    if (seed) { if (!seed.disabled) seed.click(); notice(slot,'Visualizer seed refreshed'); return; }
-    // Resize tells existing renderers to repaint; it does not create a second poller.
-    resize(slot);
-    root.dispatchEvent(new CustomEvent('zzx:widget-refresh',{bubbles:true,detail:{id:slot.dataset.widget}}));
-    notice(slot,'Display redraw requested');
-  }
-  function enhance(slot) {
-    const id = slot.dataset.widget, root = rootOf(slot), bar = barOf(slot);
-    if (!root || !bar) return;
-    managed.set(id,slot); styleTables(root); wrapKnobs(root);
-    const tray = bar.querySelector('.zzx-module__tray');
-    if (tray && !tray.querySelector('[data-widget-font-controls]')) {
-      const fonts = D.createElement('div'); fonts.dataset.widgetFontControls = ''; fonts.className = 'zzx-font-controls'; tray.append(fonts); W.ZZXWidgetConfig?.fontControls(fonts,id);
-    }
-    if (visualStages(root,id).length) {
-      let tools = bar.querySelector('[data-widget-view-tools]');
-      if (!tools) {
-        tools = D.createElement('div'); tools.dataset.widgetViewTools = ''; tools.className = 'zzx-view-tools';
-        tools.append(button('Refresh','refresh'),button('Visualizer only','visual'),button('Full screen','fullscreen')); bar.append(tools);
-        const full = tools.querySelector('[data-widget-view-action="fullscreen"]');
-        if (typeof slot.requestFullscreen !== 'function') { full.disabled = true; full.title = 'Full screen is unavailable in this browser'; }
-      }
-      visualMode(slot,W.ZZXWidgetLayout?.state().visualOnly?.[id] === true);
-    }
-    W.ZZXWidgetConfig?.restoreMounted();
-  }
-  function scan() {
-    scheduled = false;
-    for (const [id,slot] of managed) if (!slot.isConnected) managed.delete(id);
-    for (const slot of moduleSlots()) enhance(slot);
-    for (const host of D.querySelectorAll('[data-widget-groups]')) if (host.children.length) W.ZZXWidgetConfig?.mountToolbar(host);
-  }
-  function schedule() { if (!scheduled) { scheduled = true; W.requestAnimationFrame(scan); } }
-  D.addEventListener('click',async e => {
-    const b = e.target.closest?.('[data-widget-view-action]'); if (!b) return;
-    const slot = b.closest('.btc-slot[data-widget]'); if (!slot) return;
-    if (b.dataset.widgetViewAction === 'refresh') return refresh(slot);
-    if (b.dataset.widgetViewAction === 'visual') {
-      const value = slot.dataset.widgetVisualOnly !== 'true';
-      if (value) {
-        W.ZZXWidgetLayout?.setCollapsed(slot.dataset.widget,false);
-        if (slot.dataset.widget === 'bitcoin-ticker') W.ZZXBitcoinTickerPanels?.setPanel(rootOf(slot),'charts',true);
-      }
-      W.ZZXWidgetLayout?.setVisualOnly(slot.dataset.widget,value); visualMode(slot,value); return;
-    }
-    try {
-      W.ZZXWidgetLayout?.setCollapsed(slot.dataset.widget,false);
-      if (D.fullscreenElement === slot) await D.exitFullscreen();
-      else await slot.requestFullscreen();
-      resize(slot);
-    } catch (error) { notice(slot,'Full screen unavailable: ' + error.message); }
-  });
-  D.addEventListener('fullscreenchange',() => {
-    for (const slot of managed.values()) {
-      const b = barOf(slot)?.querySelector('[data-widget-view-action="fullscreen"]');
-      if (b) { const active = D.fullscreenElement === slot; b.textContent = active ? 'Exit full screen' : 'Full screen'; b.setAttribute('aria-pressed',String(active)); }
-      resize(slot);
-    }
-  });
-  W.addEventListener('zzx:widget-status',schedule); W.addEventListener('zzx:widget-layout',schedule); W.addEventListener('zzx:widget-config-loaded',schedule);
-  const observer = new MutationObserver(records => {
-    if (records.some(r => [...r.addedNodes].some(n => n.nodeType === 1 && (n.matches?.('[data-widget-root],[data-widget-chrome],canvas,table,.mp-dial') || n.querySelector?.('canvas,table,.mp-dial,[data-widget-root]'))) || [...r.removedNodes].some(n => n.nodeType === 1 && (n.matches?.('[data-widget-root]') || n.querySelector?.('[data-widget-root]'))))) schedule();
-  });
-  observer.observe(D.documentElement,{childList:true,subtree:true});
-  W.ZZXWidgetUI = Object.freeze({enhance,schedule,refresh,visualMode,visualStages}); schedule();
+  function scan(){scheduled=false;for(const [slot,rec] of managed)if(!slot.isConnected||!slot.closest(ROOT)||rootOf(slot)!==rec.root){dispose(rec);managed.delete(slot);}for(const slot of moduleSlots())try{enhance(slot);}catch(e){console.warn('[Widget UI]',idOf(slot),e);}for(const host of D.querySelectorAll('[data-widget-groups]'))if(host.children.length)W.ZZXWidgetConfig?.mountToolbar?.(host);W.ZZXWidgetConfig?.restoreMounted?.();}
+  function schedule(){if(!scheduled){scheduled=true;W.requestAnimationFrame(scan);}}
+  D.addEventListener('click',async e=>{const b=e.target.closest?.('[data-widget-view-action]');if(!b||b.disabled)return;const slot=b.closest(SLOT),rec=managed.get(slot);if(!rec||!rec.tools?.contains(b))return;const action=b.dataset.widgetViewAction;if(action==='refresh'){await refresh(slot);return;}if(action==='visual'){const value=slot.dataset.widgetVisualOnly!=='true';if(value)W.ZZXWidgetLayout?.setCollapsed?.(idOf(slot),false);W.ZZXWidgetLayout?.setVisualOnly?.(idOf(slot),value);visualMode(slot,value);return;}if(action!=='fullscreen')return;try{W.ZZXWidgetLayout?.setCollapsed?.(idOf(slot),false);if(D.fullscreenElement===slot)await D.exitFullscreen();else await slot.requestFullscreen();resize(slot);}catch(err){notice(slot,'Full screen unavailable: '+String(err.message||err));}});
+  D.addEventListener('fullscreenchange',()=>{for(const [slot,rec] of managed){const b=rec.tools?.querySelector('[data-widget-view-action="fullscreen"]');if(b){const active=D.fullscreenElement===slot;attr(b,'aria-pressed',active);txt(b,active?'Exit full screen':'Full screen');}resize(slot);}});
+  for(const event of ['zzx:widget-status','zzx:widget-layout','zzx:widget-config-loaded','zzx:widgets:ready','zzx:partials-ready','zzx:partials:ready'])W.addEventListener(event,schedule);
+  const selector='button,[data-hud-root],[data-widget-root],[data-widget-chrome],canvas,video,table,[role="table"],.mp-dial,.zx-list,[data-zx="list"],[data-widget-visual-toggle],[data-zx="visualizer-only"],[data-zx="fullscreen"]';
+  const observer=new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches(selector)||n.querySelector(selector)))))schedule();});observer.observe(D.documentElement,{childList:true,subtree:true});
+  W.ZZXWidgetUI=Object.freeze({__version:2,enhance,schedule,refresh,visualMode,visualStages});schedule();
 })();
