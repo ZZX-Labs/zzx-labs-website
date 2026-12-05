@@ -1,77 +1,210 @@
-/* Shared widget chrome; chart/media geometry remains module-owned. */
-[data-hud-root].btc-rail{grid-template-columns:repeat(var(--zzx-columns,2),minmax(0,1fr));gap:var(--zzx-gap,.6rem);color:var(--zzx-text,#e5e7de)}
-.btc-rail>.btc-slot.zzx-module{display:flex;flex-direction:column;align-self:start;overflow:visible;min-width:0;border:1px solid var(--zzx-border-strong,#414141);border-radius:var(--zzx-radius,10px);background:var(--zzx-bg,#171717);color:var(--zzx-text,#e5e7de);box-shadow:var(--zzx-shadow,0 4px 12px #0004);font-family:var(--zzx-font-mono,"IBMPlexMono",monospace)}
-.btc-rail>.btc-slot.zzx-module>[data-widget-root]{flex-direction:column;min-width:0}
-.btc-rail>.btc-slot.zzx-module>[data-widget-root]>:first-child:not(style,script){width:100%;max-width:100%;box-sizing:border-box;border:0;border-radius:0 0 var(--zzx-radius,10px) var(--zzx-radius,10px);box-shadow:none;padding:var(--zzx-padding,.7rem);font-family:var(--zzx-font-mono,"IBMPlexMono",monospace)}
-.btc-rail .zzx-module__bar{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;padding:.45rem var(--zzx-padding,.7rem);border-bottom:1px solid var(--zzx-border,#414141);min-width:0;color:var(--zzx-accent,#c0d674);position:relative}
-.btc-rail .zzx-module__title{flex:1 1 8rem;min-width:0;font:1rem/1.25 var(--zzx-font-display,"AdultSwimFont",sans-serif);color:var(--zzx-accent-alt,#e6a42b);overflow-wrap:anywhere}
-.btc-rail .zzx-module__tools{margin:0;padding:0;border:0;position:static}
-.btc-rail .zzx-module__tools>summary{cursor:pointer;list-style-position:inside}
-.btc-rail .zzx-module__tools[open]{flex-basis:100%}
-.btc-rail .zzx-module__tray{display:flex;flex-wrap:wrap;gap:.35rem;padding:.5rem;background:var(--zzx-bg-deep,#080808);border:1px solid var(--zzx-border,#414141);border-radius:var(--zzx-radius,10px);margin-top:.4rem}
-.btc-rail .zzx-module__tray label{flex:1 1 12rem;display:grid;gap:.25rem;font-size:.875rem}
-.btc-rail [data-widget-drag]{touch-action:none;cursor:grab;user-select:none}
-.btc-rail [data-widget-drop=true]{outline:2px dashed var(--zzx-accent-alt,#e6a42b);outline-offset:2px}
-.btc-rail [data-widget-macros=false] [data-widget-macro-group]{display:none!important}
-.btc-rail [data-widget-collapsed=true]>[data-widget-root],.btc-rail [hidden]{display:none!important}
-.btc-rail :is(.zzx-module__bar,.zzx-module__tray,.zzx-module-manager__toolbar,.zzx-module-row) :is(button,summary,select,input){box-sizing:border-box;min-height:var(--zzx-control-height,34px);max-width:100%;border:1px solid var(--zzx-border,#414141);border-radius:4px;padding:.35rem .5rem;font:inherit;font-size:.875rem;background:var(--zzx-bg-soft,#222);color:var(--zzx-accent,#c0d674)}
-.btc-rail :is(button,select,input,textarea,summary):focus-visible{outline:2px solid var(--zzx-accent-alt,#e6a42b);outline-offset:2px}
-.btc-rail button:disabled{opacity:.45;cursor:not-allowed}
-.btc-rail input:is([type=checkbox],[type=radio],[type=range]){accent-color:var(--zzx-accent,#c0d674)}
-.btc-rail .zzx-module-manager__toolbar{display:flex;align-items:end;gap:.4rem;flex-wrap:wrap}
-.btc-rail .zzx-module-manager__toolbar label{display:grid;gap:.25rem;flex:1 1 14rem}
-.btc-rail .zzx-module-manager__toolbar input{flex:1 1 12rem}
-.btc-rail .zzx-module-list{display:flex;flex-direction:column;gap:.35rem;max-height:65vh;overflow:auto;padding:.3rem;overscroll-behavior:contain}
-.btc-rail .zzx-module-row{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem;padding:.45rem;background:var(--zzx-bg-deep,#080808);border:1px solid var(--zzx-border,#414141);border-radius:4px}
-.btc-rail .zzx-module-row__name{flex:1 1 10rem;font-size:.875rem;overflow-wrap:anywhere}
-.btc-rail [data-module-visible][aria-checked=true]{border-color:var(--zzx-accent,#c0d674)}
-.btc-rail [data-module-visible][aria-checked=false]{color:var(--zzx-muted,#b7bf9a)}
-.btc-rail :is(.btc-card__title,.zzx-card__title){font-family:var(--zzx-font-display,"AdultSwimFont",sans-serif)}
-.btc-rail [data-theme-error],.btc-rail .zzx-module__error{font-size:.875rem;color:var(--zzx-error,#e39696)}
-.btc-rail .zzx-module__error{display:flex;flex-basis:100%;gap:.4rem;align-items:center;overflow-wrap:anywhere}
-.btc-rail [data-widget-root] :is(button,select,textarea,summary,input:not([type=range],[type=checkbox],[type=radio],[type=color],[type=file],[type=hidden])){font-family:var(--zzx-font-mono,"IBMPlexMono",monospace);font-size:.875rem;min-height:var(--zzx-control-height,34px);border-radius:4px;border:1px solid var(--zzx-border,#414141);background:var(--zzx-bg-soft,#222);color:var(--zzx-accent,#c0d674);box-sizing:border-box;max-width:100%}
-.btc-rail [data-widget-root] button[aria-pressed=true]{border-color:var(--zzx-accent-alt,#e6a42b)}
-.btc-rail [data-widget-root] [data-widget-macro-group]:not(label){grid-template-columns:repeat(var(--zzx-detail-columns,3),minmax(0,1fr));gap:var(--zzx-gap,.6rem)}
-@media(max-width:620px){[data-hud-root].btc-rail{grid-template-columns:minmax(0,1fr)}.btc-rail .zzx-module-row__name{flex-basis:calc(100% - 4rem)}}
-@media(prefers-reduced-motion:reduce){.btc-rail *{scroll-behavior:auto!important}}
-
-.btc-rail .zzx-module-row__health{font-size:.75rem;color:var(--zzx-muted,#b7bf9a);border:1px solid var(--zzx-border,#414141);border-radius:4px;padding:.2rem .35rem;}
-.btc-rail .zzx-module-row__health[data-module-state=on]{color:var(--zzx-up,#74c69d)}
-.btc-rail .zzx-module-row__health[data-module-state=error]{color:var(--zzx-error,#d67474)}
-.btc-rail .zzx-module-row__health:is([data-module-state=loading],[data-module-state=stale]){color:var(--zzx-accent-alt,#e6a42b)}
-
-/* Compact shared instruments; module renderers continue to own their canvases. */
-.btc-rail .zzx-module [data-widget-root] .mp-dial{width:40px;height:40px;min-width:40px;min-height:40px;flex:0 0 40px;touch-action:none}
-.btc-rail .zzx-module [data-widget-root] .mp-dial-face{width:31px;height:31px;box-sizing:content-box}
-.btc-rail .zzx-module [data-widget-root] .mp-dial-face i{top:3px;height:8px;width:2px;left:calc(50% - 1px)}
-.btc-rail .zzx-module [data-widget-root] .mp-dial input[type=range]{width:100%;height:100%;min-height:0;touch-action:none;cursor:ns-resize}
-.btc-rail .zzx-module [data-widget-root] .mp-dial:focus-within{outline:2px solid var(--zzx-accent-alt,#e6a42b);outline-offset:3px}
-.btc-rail .zzx-macro-menu,.btc-rail .zzx-config{border:1px solid var(--zzx-border,#414141);border-radius:var(--zzx-radius,8px);margin:.45rem 0;padding:.4rem;background:var(--zzx-bg-deep,#080808);min-width:0}
-.btc-rail .zzx-macro-menu>summary,.btc-rail .zzx-config>summary{cursor:pointer;min-height:30px;display:list-item;list-style:disclosure-closed inside;font-size:.8rem;color:var(--zzx-accent-alt,#e6a42b);user-select:none}
-.btc-rail :is(.zzx-macro-menu,.zzx-config)[open]>summary{list-style-type:disclosure-open;margin-bottom:.4rem}
-.btc-rail .zzx-macro-menu [data-widget-macro-group]:not(label){grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:.4rem}
-.btc-rail .zzx-font-controls{display:flex;flex-wrap:wrap;gap:.4rem;flex:1 1 100%;min-width:0}
-.btc-rail .zzx-view-tools{display:flex;flex-wrap:wrap;gap:.3rem;flex:1 1 100%}
-.btc-rail .zzx-view-status{font-size:.75rem;flex:1 1 100%;color:var(--zzx-muted,#b7bf9a)}
-.btc-rail .zzx-module>[data-widget-root]{--zzx-font-mono:var(--zzx-user-font-body,var(--zzx-theme-font-body,"IBMPlexMono",ui-monospace,monospace));font-family:var(--zzx-font-mono)}
-.btc-rail .zzx-module :is(.btc-card__title,.zzx-card__title,.zzx-module__title){font-family:var(--zzx-user-font-title,var(--zzx-font-display,"AdultSwimFont",sans-serif))}
-.btc-rail .zzx-module [data-widget-root] :is(input,select,textarea,button,summary,table,output){font-family:var(--zzx-user-font-body,var(--zzx-font-mono,"IBMPlexMono",monospace))}
-
-/* One table/list treatment, with bounded vertical and horizontal scrolling. */
-.btc-rail .zzx-module .zzx-data-scroll,.btc-rail .zzx-module .zzx-data-list{max-height:28rem;max-height:min(60vh,28rem);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;min-width:0;max-width:100%;border:1px solid var(--zzx-border,#414141);border-radius:6px;background:var(--zzx-bg-deep,#080808)}
-.btc-rail .zzx-module .zzx-data-table{border-collapse:separate;border-spacing:0;width:100%;max-width:none;font-size:.78rem;font-variant-numeric:tabular-nums;color:var(--zzx-text,#e5e7de)}
-.btc-rail .zzx-module .zzx-data-table :is(th,td,[role=cell],[role=columnheader]){padding:.45rem .55rem;border:0;border-bottom:1px solid var(--zzx-border-soft,#303030);text-align:left;vertical-align:top;color:inherit}
-.btc-rail .zzx-module .zzx-data-table :is(thead,[role=columnheader]){position:sticky;top:0;z-index:2;background:var(--zzx-bg-soft,#222);color:var(--zzx-accent-alt,#e6a42b)}
-.btc-rail .zzx-module .zzx-data-table tbody tr:nth-child(even){background:var(--zzx-bg-soft,#222)}
-.btc-rail .zzx-module .zzx-data-list>button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--zzx-border-soft,#303030);border-radius:0;padding:.55rem;background:var(--zzx-bg-deep,#080808)}
-.btc-rail .zzx-module .zzx-data-list>button[aria-pressed=true]{background:var(--zzx-bg-soft,#222);box-shadow:inset 3px 0 var(--zzx-accent,#c0d674)}
-
-/* Keep the original visual nodes, their listeners and their tooltip containers. */
-.btc-rail .zzx-module[data-widget-visual-only=true] [data-widget-visual-path]>:not([data-widget-visual-path],[data-widget-visual-stage]){display:none!important}
-.btc-rail .zzx-module[data-widget-visual-only=true] [data-widget-visual-path]{width:100%;min-width:0;max-width:none;padding:0;border:0;margin:0}
-.btc-rail .zzx-module[data-widget-visual-only=true] [data-widget-visual-stage]{display:block!important;width:100%;max-width:none;box-sizing:border-box}
-.btc-slot.zzx-module:fullscreen{display:flex;flex-direction:column;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:auto;padding:.5rem;box-sizing:border-box;background:var(--zzx-bg,#171717);color:var(--zzx-text,#e5e7de)}
-.btc-slot.zzx-module:fullscreen>[data-widget-chrome]{flex:none}
-.btc-slot.zzx-module:fullscreen>[data-widget-root]{flex:1;min-height:0;overflow:auto}
-.btc-slot.zzx-module:fullscreen [data-widget-visual-stage]{min-height:clamp(240px,65vh,900px)}
-@media(pointer:coarse){.btc-rail .zzx-module [data-widget-root] .mp-dial{width:44px;height:44px;min-width:44px;min-height:44px}.btc-rail .zzx-module [data-widget-root] .mp-dial-face{width:35px;height:35px}}
+/* __partials/widgets/_shared/zzx-widget-controls.css — v2.0
+ * Shared HUD chrome, instruments and data scrollports. The HUD shell owns
+ * grid tracks and modes; widget controllers own visibility, drawing geometry,
+ * events and persisted preferences. No global form resets or font registry.
+ */
+[data-hud-root].btc-rail,
+[data-hud-root] .zzx-module {
+  --zzx-chrome-hit: max(44px, var(--zzx-control-height, 44px));
+  --zzx-chrome-radius: var(--zzx-radius, var(--zzx-theme-radius, 10px));
+  --zzx-chrome-gap: var(--zzx-gap, .6rem);
+  --zzx-chrome-pad: var(--zzx-padding, .7rem);
+  --zzx-chrome-scroll: var(--zzx-widget-list-height, min(60vh, 320px));
+  color: var(--zzx-text, var(--text, #e5e7de));
+}
+/* Preserve the shell's adaptive tracks, explicit spans, and narrow embeds. */
+[data-hud-root] > :is(.btc-slot, [data-widget-slot]).zzx-module {
+  display: flex; flex-direction: column; align-self: start;
+  box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%;
+  min-block-size: 0; overflow: visible;
+  border: 1px solid var(--zzx-border-strong, #414141);
+  border-radius: var(--zzx-chrome-radius, 10px);
+  background: var(--zzx-bg, #171717);
+  color: var(--zzx-text, var(--text, #e5e7de));
+  box-shadow: var(--zzx-shadow, 0 4px 12px #0004);
+  font-family: var(--zzx-user-font-body, var(--zzx-theme-font-body, var(--zzx-font-mono, IBMPlexMono, monospace)));
+  font-variant-numeric: tabular-nums;
+  /* Container units/queries follow the widget width, not the viewport. */
+  container-type: inline-size;
+}
+[data-hud-root] .zzx-module > [data-widget-root] {
+  box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%;
+  min-block-size: 0; flex: 1 1 auto;
+  font-family: var(--zzx-user-font-body, var(--zzx-theme-font-body, var(--zzx-font-mono, IBMPlexMono, monospace)));
+}
+/* Only the known primary card loses its duplicate outer frame. Do not
+ * restyle arbitrary first children such as canvases, scripts or media. */
+[data-hud-root] .zzx-module > [data-widget-root] > :is(.btc-card, .zzx-card, .zzx-expanded):first-child {
+  inline-size: 100%; max-inline-size: 100%; box-sizing: border-box;
+  border: 0; box-shadow: none;
+  border-radius: 0 0 var(--zzx-chrome-radius, 10px) var(--zzx-chrome-radius, 10px);
+  padding: var(--zzx-chrome-pad, .7rem);
+}
+[data-hud-root] .zzx-module__bar {
+  display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center;
+  gap: .35rem; padding: .45rem var(--zzx-chrome-pad, .7rem);
+  min-inline-size: 0; border-block-end: 1px solid var(--zzx-border, #414141);
+  color: var(--zzx-accent, #c0d674); position: relative;
+}
+[data-hud-root] .zzx-module[data-widget-collapsed="true"] > .zzx-module__bar { border-block-end: 0; }
+[data-hud-root] .zzx-module__title {
+  flex: 1 1 8rem; min-inline-size: 0;
+  font: 400 1rem/1.3 var(--zzx-user-font-title, var(--zzx-theme-font-title, var(--zzx-font-display, AdultSwimFont, sans-serif)));
+  color: var(--zzx-accent-alt, #e6a42b); overflow-wrap: anywhere;
+}
+[data-hud-root] .zzx-module :is(.btc-card__title, .zzx-card__title, .zzx-widget-header__title) {
+  font-family: var(--zzx-user-font-title, var(--zzx-theme-font-title, var(--zzx-font-display, AdultSwimFont, sans-serif)));
+}
+[data-hud-root] .zzx-module__tools { margin: 0; padding: 0; border: 0; min-inline-size: 0; position: static; }
+[data-hud-root] .zzx-module__tools[open] { flex: 1 1 100%; }
+[data-hud-root] .zzx-module__tray {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem;
+  box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%;
+  padding: .5rem; margin-block-start: .4rem;
+  background: var(--zzx-bg-deep, #080808);
+  border: 1px solid var(--zzx-border, #414141);
+  border-radius: var(--zzx-chrome-radius, 10px);
+}
+[data-hud-root] :is(.zzx-module__tray, .zzx-module-manager__toolbar, .zzx-font-controls) > label {
+  flex: 1 1 12rem; display: grid; gap: .25rem; min-inline-size: 0;
+  font-size: .85rem; overflow-wrap: anywhere;
+}
+[data-hud-root] :is(.zzx-module__tray, .zzx-module-manager__toolbar, .zzx-font-controls) > label > :is(input, select) { inline-size: 100%; min-inline-size: 0; }
+/* Explicit chrome controls only; native knobs, switches, and player skins
+ * must not inherit ordinary button/input box geometry. */
+[data-hud-root] :is(.zzx-module__bar, .zzx-module__tray, .zzx-module-manager__toolbar, .zzx-module-row, .zzx-config) :is(button, select, input:not([type=range],[type=checkbox],[type=radio],[type=color],[type=hidden]), summary):not(:where(.zzx-knob-dial,.zzx-visualizer-action,.audio-btn,.video-btn,[data-control-style="custom"],[data-control-style="custom"] *,.zzx-macro-menu :is(.mp-dial,.zzx-knob,.zzx-fader,.zzx-switch) *)) {
+  box-sizing: border-box; min-block-size: var(--zzx-chrome-hit, 44px); min-inline-size: 0; max-inline-size: 100%;
+  border: 1px solid var(--zzx-border, #414141); border-radius: 4px;
+  padding: .35rem .55rem;
+  font: 500 .875rem/1.35 var(--zzx-user-font-body, var(--zzx-theme-font-body, var(--zzx-font-mono, IBMPlexMono, monospace)));
+  background: var(--zzx-bg-soft, #222); color: var(--zzx-accent, #c0d674);
+  overflow-wrap: anywhere;
+}
+[data-hud-root] :is(.zzx-module__bar, .zzx-module__tray, .zzx-module-manager__toolbar, .zzx-module-row) button { cursor: pointer; min-inline-size: 44px; white-space: normal; touch-action: manipulation; }
+[data-hud-root] :is(.zzx-module__tray, .zzx-module-manager__toolbar, .zzx-font-controls) :is(select, input:not([type=range],[type=checkbox],[type=radio],[type=hidden])) { font-size: max(1rem, 16px); }
+[data-hud-root] :is(.zzx-module__tools,.zzx-macro-menu,.zzx-config) > summary { cursor: pointer; list-style-position: inside; user-select: none; align-content: center; }
+[data-hud-root] :is(.zzx-module__tools,.zzx-macro-menu,.zzx-config)[open] > summary { color: var(--zzx-accent-alt,#e6a42b); }
+[data-hud-root] :is(.zzx-module__bar,.zzx-module__tray,.zzx-module-manager__toolbar,.zzx-module-row) button:is([aria-pressed="true"],[aria-checked="true"]) { border-color: var(--zzx-accent,#c0d674); box-shadow: inset 0 0 0 1px var(--zzx-accent,#c0d674); }
+@media (hover:hover) {
+  [data-hud-root] :is(.zzx-module__bar,.zzx-module-manager__toolbar,.zzx-module-row) button:not(:disabled,[aria-disabled="true"]):hover { border-color: var(--zzx-accent-alt,#e6a42b); color: var(--zzx-accent-alt,#e6a42b); }
+}
+[data-hud-root] :is(button,select,input,textarea,summary,a,[tabindex]):focus-visible { outline: 2px solid var(--zzx-accent-alt,#e6a42b); outline-offset: 2px; }
+[data-hud-root] :is(button,select,input):is(:disabled,[aria-disabled="true"]) { opacity: .55; cursor: not-allowed; }
+[data-hud-root] :is(input[type=checkbox],input[type=radio],input[type=range]):not(:where(.zzx-knob-input,.zzx-fader-input,.zzx-switch-input,[data-control-style="custom"],[data-control-style="custom"] *)) { accent-color: var(--zzx-accent,#c0d674); }
+/* Legacy ordinary controls use a low-specificity component baseline, never
+ * the higher-specificity chrome rules. Module skins can still override it. */
+@layer components {
+  :where([data-hud-root] [data-widget-root]) :where(button,select,textarea,summary,input:not([type=range],[type=checkbox],[type=radio],[type=color],[type=file],[type=hidden])):not(:where(.zzx-knob-dial,.zzx-visualizer-action,.audio-btn,.video-btn,.video-play-btn,[data-control-style="custom"],[data-control-style="custom"] *,[data-form-style="custom"],[data-form-style="custom"] *)) {
+    box-sizing: border-box; min-block-size: 44px; max-inline-size: 100%;
+    font-family: var(--zzx-user-font-body, var(--zzx-theme-font-body,var(--zzx-font-mono, IBMPlexMono, monospace)));
+    border-radius: 4px; border: 1px solid var(--zzx-border,#414141);
+    background: var(--zzx-bg-soft,#222); color: var(--zzx-accent,#c0d674);
+  }
+  :where([data-hud-root] [data-widget-root]) :where(select,textarea,input:not([type=range],[type=checkbox],[type=radio],[type=color],[type=file],[type=hidden])):not(:where([data-control-style="custom"],[data-control-style="custom"] *,[data-form-style="custom"],[data-form-style="custom"] *)) { font-size: max(1rem,16px); }
+}
+/* Visibility is authoritative; chrome must never resurrect disabled slots. */
+[data-hud-root][hidden], [data-hud-root][data-hud-state="hidden"],
+[data-hud-root] :is(.btc-slot,[data-widget-slot]):is([hidden],[data-ticker-visible="false"],[data-widget-enabled="0"]),
+[data-hud-root] [hidden]:not([hidden="until-found"]),
+[data-hud-root] [data-widget-collapsed="true"] > [data-widget-root],
+[data-hud-root] [data-widget-macros="false"] :is([data-widget-macro-group],[data-widget-macro-menu]) { display: none !important; }
+[data-hud-root] [data-widget-drag] { cursor: grab; touch-action: none; user-select: none; }
+[data-hud-root] [data-widget-drag]:active { cursor: grabbing; }
+[data-hud-root] [data-widget-drop="true"] { outline: 2px dashed var(--zzx-accent-alt,#e6a42b); outline-offset: -2px; }
+/* Searchable module switchboard. Rows remain in DOM order; do not paginate. */
+[data-hud-root] .zzx-module-manager__toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: .4rem; min-inline-size: 0; }
+[data-hud-root] .zzx-module-manager__toolbar > input { flex: 1 1 12rem; }
+[data-hud-root] .zzx-module-list {
+  display: flex; flex-direction: column; gap: .35rem;
+  box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%;
+  max-block-size: var(--zzx-chrome-scroll, min(60vh,320px));
+  overflow: auto; padding: .3rem; overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+[data-hud-root] .zzx-module-row {
+  display: flex; flex: 0 0 auto; align-items: center; flex-wrap: wrap;
+  gap: .3rem; padding: .45rem; min-inline-size: 0;
+  background: var(--zzx-bg-deep,#080808); border: 1px solid var(--zzx-border,#414141); border-radius: 6px;
+}
+[data-hud-root] .zzx-module-row__name { flex: 1 1 10rem; min-inline-size: 0; font-size: .875rem; overflow-wrap: anywhere; }
+[data-hud-root] [data-module-visible] { min-inline-size: 4rem; font-weight: 600; }
+[data-hud-root] [data-module-visible][aria-checked="true"] { border-color: var(--zzx-accent,#c0d674); color: var(--zzx-accent,#c0d674); }
+[data-hud-root] [data-module-visible][aria-checked="false"] { color: var(--zzx-muted,#b7bf9a); border-color: var(--zzx-border,#414141); }
+[data-hud-root] .zzx-module-row__health { font-size: .75rem; color: var(--zzx-muted,#b7bf9a); border: 1px solid var(--zzx-border,#414141); border-radius: 4px; padding: .2rem .35rem; overflow-wrap: anywhere; }
+[data-hud-root] .zzx-module-row__health[data-module-state="on"] { color: var(--zzx-up,#74c69d); }
+[data-hud-root] .zzx-module-row__health[data-module-state="error"] { color: var(--zzx-error,#d67474); }
+[data-hud-root] .zzx-module-row__health:is([data-module-state="loading"],[data-module-state="stale"]) { color: var(--zzx-accent-alt,#e6a42b); }
+[data-hud-root] :is([data-theme-error],.zzx-module__error) { color: var(--zzx-error,#d67474); font-size: .85rem; overflow-wrap: anywhere; }
+[data-hud-root] .zzx-module__error { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: .4rem; min-inline-size: 0; }
+/* Legacy mp-dial: a 28px face within a stable 44px target for every pointer.
+ * Rotation transforms and range visibility remain owned by hardware.js and
+ * the widget skin. Modern .zzx-knob/.zzx-fader/.zzx-switch are untouched. */
+[data-hud-root] .zzx-module [data-widget-root] .mp-dial {
+  --_zzx-mp-face: var(--zzx-knob-size, 28px);
+  --_zzx-mp-hit: max(44px, calc(var(--_zzx-mp-face) + 8px));
+  display: inline-grid; place-items: center; position: relative; box-sizing: border-box;
+  inline-size: var(--_zzx-mp-hit); block-size: var(--_zzx-mp-hit);
+  min-inline-size: var(--_zzx-mp-hit); min-block-size: var(--_zzx-mp-hit);
+  flex: 0 0 var(--_zzx-mp-hit); touch-action: none; cursor: ns-resize;
+}
+[data-hud-root] .zzx-module [data-widget-root] .mp-dial-face { display: block; inline-size: var(--_zzx-mp-face,28px); block-size: var(--_zzx-mp-face,28px); box-sizing: border-box; }
+[data-hud-root] .zzx-module [data-widget-root] .mp-dial-face i { top: 3px; height: 7px; width: 2px; left: calc(50% - 1px); }
+[data-hud-root] .zzx-module [data-widget-root] .mp-dial input[type=range] { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; min-block-size: 0; max-inline-size: 100%; margin: 0; padding: 0; touch-action: none; cursor: ns-resize; }
+[data-hud-root] .zzx-module [data-widget-root] .mp-dial input[type=range]:disabled { cursor: not-allowed; }
+[data-hud-root] .zzx-module [data-widget-root] .mp-dial:focus-within { outline: 2px solid var(--zzx-accent-alt,#e6a42b); outline-offset: 2px; }
+[data-hud-root] :is(.zzx-macro-menu,.zzx-config) { box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%; margin: .45rem 0; padding: .4rem; border: 1px solid var(--zzx-border,#414141); border-radius: var(--zzx-chrome-radius,10px); background: var(--zzx-bg-deep,#080808); }
+[data-hud-root] :is(.zzx-macro-menu,.zzx-config) > summary { display: list-item; box-sizing: border-box; padding: .35rem .55rem; min-block-size: var(--zzx-chrome-hit,44px); color: var(--zzx-accent-alt,#e6a42b); }
+[data-hud-root] :is(.zzx-macro-menu,.zzx-config)[open] > summary { margin-block-end: .4rem; }
+/* Only opt-in grid banks receive track changes; arbitrary macro groups may
+ * be flex rows or media hardware with their own layout. */
+[data-hud-root] .zzx-module [data-widget-root] :is(.zzx-knob-bank,.zzx-fader-bank,[data-macro-grid]) { grid-template-columns: repeat(auto-fit,minmax(min(100%,var(--zzx-knob-bank-min,64px)),1fr)); gap: .4rem; min-inline-size: 0; }
+[data-hud-root] .zzx-font-controls, [data-hud-root] .zzx-view-tools { display: flex; flex-wrap: wrap; gap: .4rem; flex: 1 1 100%; min-inline-size: 0; }
+[data-hud-root] .zzx-view-status { font-size: .75rem; flex: 1 1 100%; color: var(--zzx-muted,#b7bf9a); overflow-wrap: anywhere; }
+/* One continuous scroll treatment, including expanded feeds and UI-owned
+ * wrappers. Native table display and cell semantics remain unchanged. */
+[data-hud-root] .zzx-module :is(.zzx-data-scroll,.zzx-data-list,.zzx-widget-scroll,[data-widget-scroll]) {
+  box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%;
+  max-block-size: var(--zzx-chrome-scroll,min(60vh,320px));
+  overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+  border: 1px solid var(--zzx-border,#414141); border-radius: 6px;
+  background: var(--zzx-bg-deep,#080808);
+}
+[data-hud-root] .zzx-module .zzx-data-table { border-collapse: separate; border-spacing: 0; inline-size: 100%; max-inline-size: none; margin: 0; font: 400 .85rem/1.4 var(--zzx-user-font-body,var(--zzx-theme-font-body,var(--zzx-font-mono,IBMPlexMono,monospace))); font-variant-numeric: tabular-nums; color: var(--zzx-text,var(--text,#e5e7de)); }
+[data-hud-root] .zzx-module .zzx-data-table :is(th,td,[role="cell"],[role="columnheader"]) { padding: .45rem .55rem; border: 0; border-block-end: 1px solid var(--zzx-border-soft,#303030); text-align: start; vertical-align: top; color: inherit; overflow-wrap: anywhere; }
+[data-hud-root] .zzx-module .zzx-data-table :is(thead,[role="columnheader"]) { position: sticky; inset-block-start: 0; z-index: 2; background: var(--zzx-bg-soft,#222); color: var(--zzx-accent-alt,#e6a42b); }
+[data-hud-root] .zzx-module .zzx-data-table tbody tr:nth-child(even) { background: var(--zzx-bg-soft,#222); }
+[data-hud-root] .zzx-module .zzx-data-list > button { inline-size: 100%; text-align: start; min-block-size: 44px; border: 0; border-block-end: 1px solid var(--zzx-border-soft,#303030); border-radius: 0; padding: .55rem; background: var(--zzx-bg-deep,#080808); overflow-wrap: anywhere; }
+[data-hud-root] .zzx-module .zzx-data-list > button[aria-pressed="true"] { background: var(--zzx-bg-soft,#222); box-shadow: inset 3px 0 var(--zzx-accent,#c0d674); }
+/* UI v2 owns crop visibility via hidden attributes and preserves native
+ * toolbars. Marked stages retain their original grid/flex/display values;
+ * never force a hidden stage visible or stretch arbitrary canvas/video. */
+[data-hud-root] .zzx-module[data-widget-visual-only="true"] :is([data-widget-visual-path],[data-widget-visual-stage]) { min-inline-size: 0; max-inline-size: 100%; box-sizing: border-box; }
+[data-hud-root] .zzx-module[data-widget-visual-only="true"] [data-widget-visual-path] { inline-size: 100%; }
+/* Fullscreen is a viewport-sized scrollable shell, not a canvas resize.
+ * Native controller fullscreen (e.g. expanded) retains its own styles. */
+:is(.btc-slot,[data-widget-slot]).zzx-module:fullscreen {
+  display: flex; flex-direction: column; box-sizing: border-box;
+  inline-size: 100vw; block-size: 100vh; block-size: 100dvh;
+  max-inline-size: none; max-block-size: none; margin: 0;
+  overflow: auto; overscroll-behavior: contain; padding: .5rem;
+  border-radius: 0; background: var(--zzx-bg,#171717);
+  color: var(--zzx-text,#e5e7de);
+}
+:is(.btc-slot,[data-widget-slot]).zzx-module:fullscreen::backdrop { background: var(--zzx-bg-deep,#080808); }
+:is(.btc-slot,[data-widget-slot]).zzx-module:fullscreen > [data-widget-chrome] { flex: 0 0 auto; }
+:is(.btc-slot,[data-widget-slot]).zzx-module:fullscreen > [data-widget-root] { flex: 1 1 auto; min-block-size: 0; min-inline-size: 0; }
+:is(.btc-slot,[data-widget-slot]).zzx-module:fullscreen [data-widget-visual-stage] { max-inline-size: 100%; min-inline-size: 0; }
+@container (max-width: 320px) {
+  [data-hud-root] .zzx-module__title { flex-basis: 100%; order: -1; }
+  [data-hud-root] :is(.zzx-module__tray,.zzx-module-manager__toolbar,.zzx-font-controls) > label { flex-basis: 100%; }
+  [data-hud-root] .zzx-module-row__name { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-hud-root] :is(.zzx-module__bar,.zzx-module__tray,.zzx-module-list,.zzx-data-scroll,.zzx-data-list,.zzx-view-tools) { scroll-behavior: auto !important; }
+  [data-hud-root] :is(.zzx-module__bar,.zzx-module__tray,.zzx-module-row) button { transition: none; }
+}
+@media (forced-colors: active) {
+  [data-hud-root] :is(button,select,input,textarea,summary,a,[tabindex]):focus-visible { outline-color: Highlight; }
+  [data-hud-root] [data-widget-drop="true"] { outline-color: Highlight; }
+  [data-hud-root] :is([data-module-visible],[data-widget-view-action])[aria-pressed="true"], [data-hud-root] [data-module-visible][aria-checked="true"] { border-color: Highlight; color: Highlight; }
+}
