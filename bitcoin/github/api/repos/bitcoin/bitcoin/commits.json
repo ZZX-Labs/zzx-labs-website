@@ -1,8 +1,95 @@
 {
   "schema": "zzx-github-commits-mirror-v1",
-  "generated_at": "2026-12-06T05:49:26.688477Z",
+  "generated_at": "2026-12-06T15:20:57.480078Z",
   "repository": "bitcoin/bitcoin",
   "commits": [
+    {
+      "sha": "f81190c0bed3584858c51a7c07588f1b8d5b3f10",
+      "node_id": "C_kwDOABII59oAKGY4MTE5MGMwYmVkMzU4NDg1OGM1MWE3YzA3NTg4ZjFiOGQ1YjNmMTA",
+      "commit": {
+        "author": {
+          "name": "merge-script",
+          "email": "fanquake@gmail.com",
+          "date": "2026-12-06T12:50:35Z"
+        },
+        "committer": {
+          "name": "merge-script",
+          "email": "fanquake@gmail.com",
+          "date": "2026-12-06T12:50:35Z"
+        },
+        "message": "Merge bitcoin/bitcoin#36800: net: parse NAT-PMP result code as 16-bit BE in PCP fallback\n\n53e997e41f888ba211bda5d3a9168da3aad58bc0 net: parse NAT-PMP result code as 16-bit BE in PCP fallback (Rahad Bhuiya)\n\nPull request description:\n\n  When checking whether a gateway replied with NAT-PMP unsupported version (RFC 6887 appendix A and RFC 6886 section 3.5), `PCPRequestPortMap` mistakenly used `PCP_RESPONSE_HDR_RESULT_OFS` (3) and compared only a single byte against `NATPMP_RESULT_UNSUPP_VERSION`.\n\n  NAT-PMP result codes are 16-bit big-endian values starting at offset 2 (`NATPMP_RESPONSE_HDR_RESULT_OFS`). A 16-bit result code with low byte 1 and a non-zero high byte (such as `0x0101`) would previously be incorrectly treated as `UNSUPP_VERSION`.\n\n  This PR fixes the check to use `ReadBE16(response.data() + NATPMP_RESPONSE_HDR_RESULT_OFS)` matching the rest of `pcp.cpp` (lines 348 and 390), and uses `NATPMP_HDR_VERSION_OFS` for the version field offset. A unit test is added to `pcp_tests.cpp`.\n\nACKs for top commit:\n  willcl-ark:\n    utACK 53e997e41f888ba211bda5d3a9168da3aad58bc0\n  hodlinator:\n    ACK 53e997e41f888ba211bda5d3a9168da3aad58bc0\n\nTree-SHA512: d06701b41b28ed29da62312a9631f8e25ab8d388537704c5c1ae86c139f9bc228891a0e1f3e64d12fb3549106dd6cbb922ea0c362f004e86333e92f22dcc18de",
+        "tree": {
+          "sha": "cc452010e01316c3f92015a65d1ada8343e93e7d",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/cc452010e01316c3f92015a65d1ada8343e93e7d"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/f81190c0bed3584858c51a7c07588f1b8d5b3f10",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmsVWhsbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBzyoP/Ay4yHb6abLywuj1AEzV\nAibayXdEbfCO5fQ4rtLMKEWresmEuU26IIB3VudbFRwqWndq0O2akjnPgxFxJ8lz\n2wJSIEENLymLecoXiKEgg8ocquaNDWLR6A8JIb6PT488zsjtbLVCFAUjclkCwTDf\nqhOH5ZTQeWUAmv6hcQwSk4B1haHfGGy3fsqwG9CAU+/iuwr9SqK23KusiPac+PRq\ni2shohdyPfDl956TY6l5qgaevfpSFQe/+ekkJCfY51G1xRlOQ/5bihQt+/XFfY7B\nbXNApsBXTV9q8rN/MD4t8wFm9AVYTRNz5CaBj6k7pUv9OhOx4Bxfub25/rjNaVkh\nojtrEyIwbBMgzh0jRJbg80o+IHQqipTAM78kqgTIaobqoh9RUhTDaNwgkgGeNmbO\nGrF0j1UCuYtsjHHmk6kZcxzHkc1k6okKDgAA3H9/PFmzROfumLP8f/EqY8TYPb62\n5rAYj9k/qEELtInTOC6Xnhfg5RCDMLJLhnXTXb9vhs/PTvM60WvgQ952J57BaJdv\nCi1LHIEiwM1BHHJFAos/RFh4mkEQIHeU1QPl8RGXKsZZEkUgArimKpmXIQMFQu3H\nsKqcZTe7+klOynVf6nKAaoYe2SZWjKlx9yfRgm4FFQqO3krtUQzo9xOGJA0d+tyh\neDTv6lnh8F5sqltAIXVqNLOh\n=ptZu\n-----END PGP SIGNATURE-----",
+          "payload": "tree cc452010e01316c3f92015a65d1ada8343e93e7d\nparent e8a59362c9589f327f87a30b3ce03cd7d1bb3edc\nparent 53e997e41f888ba211bda5d3a9168da3aad58bc0\nauthor merge-script <fanquake@gmail.com> 1796561435 +0000\ncommitter merge-script <fanquake@gmail.com> 1796561435 +0000\n\nMerge bitcoin/bitcoin#36800: net: parse NAT-PMP result code as 16-bit BE in PCP fallback\n\n53e997e41f888ba211bda5d3a9168da3aad58bc0 net: parse NAT-PMP result code as 16-bit BE in PCP fallback (Rahad Bhuiya)\n\nPull request description:\n\n  When checking whether a gateway replied with NAT-PMP unsupported version (RFC 6887 appendix A and RFC 6886 section 3.5), `PCPRequestPortMap` mistakenly used `PCP_RESPONSE_HDR_RESULT_OFS` (3) and compared only a single byte against `NATPMP_RESULT_UNSUPP_VERSION`.\n\n  NAT-PMP result codes are 16-bit big-endian values starting at offset 2 (`NATPMP_RESPONSE_HDR_RESULT_OFS`). A 16-bit result code with low byte 1 and a non-zero high byte (such as `0x0101`) would previously be incorrectly treated as `UNSUPP_VERSION`.\n\n  This PR fixes the check to use `ReadBE16(response.data() + NATPMP_RESPONSE_HDR_RESULT_OFS)` matching the rest of `pcp.cpp` (lines 348 and 390), and uses `NATPMP_HDR_VERSION_OFS` for the version field offset. A unit test is added to `pcp_tests.cpp`.\n\nACKs for top commit:\n  willcl-ark:\n    utACK 53e997e41f888ba211bda5d3a9168da3aad58bc0\n  hodlinator:\n    ACK 53e997e41f888ba211bda5d3a9168da3aad58bc0\n\nTree-SHA512: d06701b41b28ed29da62312a9631f8e25ab8d388537704c5c1ae86c139f9bc228891a0e1f3e64d12fb3549106dd6cbb922ea0c362f004e86333e92f22dcc18de\n",
+          "verified_at": "2026-12-06T12:50:41Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/f81190c0bed3584858c51a7c07588f1b8d5b3f10",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/f81190c0bed3584858c51a7c07588f1b8d5b3f10",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/f81190c0bed3584858c51a7c07588f1b8d5b3f10/comments",
+      "author": {
+        "login": "fanquake",
+        "id": 863730,
+        "node_id": "MDQ6VXNlcjg2MzczMA==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/fanquake",
+        "html_url": "https://github.com/fanquake",
+        "followers_url": "https://api.github.com/users/fanquake/followers",
+        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
+        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
+        "organizations_url": "https://api.github.com/users/fanquake/orgs",
+        "repos_url": "https://api.github.com/users/fanquake/repos",
+        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/fanquake/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "fanquake",
+        "id": 863730,
+        "node_id": "MDQ6VXNlcjg2MzczMA==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/fanquake",
+        "html_url": "https://github.com/fanquake",
+        "followers_url": "https://api.github.com/users/fanquake/followers",
+        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
+        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
+        "organizations_url": "https://api.github.com/users/fanquake/orgs",
+        "repos_url": "https://api.github.com/users/fanquake/repos",
+        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/fanquake/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "e8a59362c9589f327f87a30b3ce03cd7d1bb3edc",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/e8a59362c9589f327f87a30b3ce03cd7d1bb3edc",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/e8a59362c9589f327f87a30b3ce03cd7d1bb3edc"
+        },
+        {
+          "sha": "53e997e41f888ba211bda5d3a9168da3aad58bc0",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/53e997e41f888ba211bda5d3a9168da3aad58bc0",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/53e997e41f888ba211bda5d3a9168da3aad58bc0"
+        }
+      ]
+    },
     {
       "sha": "e8a59362c9589f327f87a30b3ce03cd7d1bb3edc",
       "node_id": "C_kwDOABII59oAKGU4YTU5MzYyYzk1ODlmMzI3Zjg3YTMwYjNjZTAzY2Q3ZDFiYjNlZGM",
@@ -1623,88 +1710,6 @@
           "sha": "8e7e39d63ffb8c4bc5759648f46f94c7db840a21",
           "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/8e7e39d63ffb8c4bc5759648f46f94c7db840a21",
           "html_url": "https://github.com/bitcoin/bitcoin/commit/8e7e39d63ffb8c4bc5759648f46f94c7db840a21"
-        }
-      ]
-    },
-    {
-      "sha": "74429685c8f3cf0300a565e883b6248ae46da3c2",
-      "node_id": "C_kwDOABII59oAKDc0NDI5Njg1YzhmM2NmMDMwMGE1NjVlODgzYjYyNDhhZTQ2ZGEzYzI",
-      "commit": {
-        "author": {
-          "name": "Hennadii Stepanov",
-          "email": "32963518+hebasto@users.noreply.github.com",
-          "date": "2026-12-04T14:57:31Z"
-        },
-        "committer": {
-          "name": "Hennadii Stepanov",
-          "email": "32963518+hebasto@users.noreply.github.com",
-          "date": "2026-12-04T14:57:31Z"
-        },
-        "message": "depends, qt: Add missing <stdlib.h> for `getenv`",
-        "tree": {
-          "sha": "0e08cc2ebb066bbaa9370045b9ae896656463e01",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/0e08cc2ebb066bbaa9370045b9ae896656463e01"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/74429685c8f3cf0300a565e883b6248ae46da3c2",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQIzBAABCgAdFiEE0dvyxLlvLev0wWZUQQEIES5+qB8FAmsS1NsACgkQQQEIES5+\nqB9ULA//Rj9BgCc35P2E8tumwnfFjkKcNDzewUNC11SbTk01tIcdKXHsZ9UxHdg5\nZEVYZEOXuvwD4cw3KXDDhF/76aliUjXcs++JTN755Qxn03yhnrXeReqE4ywiVJsm\nqgPVmvcoGe+8ya93cQOhOMUBYsiCoKcsRtmhhqcmkPL15qxCCJevN7nVsWontSGP\n63R2GiS7qs8eTKcd4q+12r+PXyRPJA6QWNoUjmc4mRENrqvKtUl/m1T5t3XPuB0I\nx+QpKOm3Yf7ZPW92va6iSyoHVIQzVSuBP+XT6RhmupED2v6/aWfOUEJIZUifx9ma\n585hVfRPL1TF5EwAHaw3DzNeDcyynTJtK+sC91g4Tqxuj0IFNkYT94z4XA/igqIP\nmwKFQygm45B4ukWXjdyB0nKGf6jC2PjbhztLMt8Ecwh4nXIp1Q4+jXcrm8RpRZx3\naZWUXLixzvnVnXjXPAvmeGJ8uEQMAyTsCBUQWJeRA9asgBDb2SxdatbLMYunGhrM\n3BzGiOlo38kAKzJyRKwn3OnjnKyBleG/SbHyKr2n8qxTe334WkvLqISdO2ocaFv3\nyRFZXlia2nUdM8fcjZKQHOsLvKdwf/pwvN5X+cYnSOUlM7jAIN+Gm2lQSdGE6gVH\ntauTrnfNHavQPGTljoQbxBMJgVq4PymuN4PfEilpb4jOqj4bFW8=\n=yk4n\n-----END PGP SIGNATURE-----",
-          "payload": "tree 0e08cc2ebb066bbaa9370045b9ae896656463e01\nparent 2f3f6397bb92beccaccce16742f0574d1617fb3e\nauthor Hennadii Stepanov <32963518+hebasto@users.noreply.github.com> 1796396251 +0000\ncommitter Hennadii Stepanov <32963518+hebasto@users.noreply.github.com> 1796396251 +0000\n\ndepends, qt: Add missing <stdlib.h> for `getenv`\n",
-          "verified_at": "2026-12-04T14:57:46Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/74429685c8f3cf0300a565e883b6248ae46da3c2",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/74429685c8f3cf0300a565e883b6248ae46da3c2",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/74429685c8f3cf0300a565e883b6248ae46da3c2/comments",
-      "author": {
-        "login": "hebasto",
-        "id": 32963518,
-        "node_id": "MDQ6VXNlcjMyOTYzNTE4",
-        "avatar_url": "https://avatars.githubusercontent.com/u/32963518?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/hebasto",
-        "html_url": "https://github.com/hebasto",
-        "followers_url": "https://api.github.com/users/hebasto/followers",
-        "following_url": "https://api.github.com/users/hebasto/following{/other_user}",
-        "gists_url": "https://api.github.com/users/hebasto/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/hebasto/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/hebasto/subscriptions",
-        "organizations_url": "https://api.github.com/users/hebasto/orgs",
-        "repos_url": "https://api.github.com/users/hebasto/repos",
-        "events_url": "https://api.github.com/users/hebasto/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/hebasto/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "hebasto",
-        "id": 32963518,
-        "node_id": "MDQ6VXNlcjMyOTYzNTE4",
-        "avatar_url": "https://avatars.githubusercontent.com/u/32963518?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/hebasto",
-        "html_url": "https://github.com/hebasto",
-        "followers_url": "https://api.github.com/users/hebasto/followers",
-        "following_url": "https://api.github.com/users/hebasto/following{/other_user}",
-        "gists_url": "https://api.github.com/users/hebasto/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/hebasto/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/hebasto/subscriptions",
-        "organizations_url": "https://api.github.com/users/hebasto/orgs",
-        "repos_url": "https://api.github.com/users/hebasto/repos",
-        "events_url": "https://api.github.com/users/hebasto/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/hebasto/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "2f3f6397bb92beccaccce16742f0574d1617fb3e",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/2f3f6397bb92beccaccce16742f0574d1617fb3e",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/2f3f6397bb92beccaccce16742f0574d1617fb3e"
         }
       ]
     }
