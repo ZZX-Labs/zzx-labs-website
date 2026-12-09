@@ -1,8 +1,177 @@
 {
   "schema": "zzx-github-commits-mirror-v1",
-  "generated_at": "2026-12-09T01:29:54.854985Z",
+  "generated_at": "2026-12-09T13:21:24.236606Z",
   "repository": "bitcoin/bitcoin",
   "commits": [
+    {
+      "sha": "eacf3137437733b1cb931ca10db075dc701b0e8a",
+      "node_id": "C_kwDOABII59oAKGVhY2YzMTM3NDM3NzMzYjFjYjkzMWNhMTBkYjA3NWRjNzAxYjBlOGE",
+      "commit": {
+        "author": {
+          "name": "merge-script",
+          "email": "fanquake@gmail.com",
+          "date": "2026-12-09T12:19:39Z"
+        },
+        "committer": {
+          "name": "merge-script",
+          "email": "fanquake@gmail.com",
+          "date": "2026-12-09T12:19:39Z"
+        },
+        "message": "Merge bitcoin/bitcoin#37172: test: fix unloaded wallet check in -getinfo test\n\n2778d9787b3babc85accd048c925cf46bf7b8a31 test: fix unloaded wallet check in -getinfo test (naturalflavo)\n\nPull request description:\n\n  The check `assert wallets[0] not in cli_get_info` in `test/functional/interface_bitcoin_cli.py` can never fail. It is meant to confirm that the unloaded default wallet is no longer listed in the `-getinfo` output. However, it searches the top-level keys of `cli_get_info` (`Chain`, `Blocks`, `Balances`, ...), and wallet names only appear inside `cli_get_info['Balances']`.\n\n  This PR makes the check search `cli_get_info['Balances']` instead. Only the test changes. Program behavior stays the same.\n\n  The check was introduced in a37e29d32f.\n\n  **Testing**\n\n  - I added the old check at a point where all three wallets are loaded. It still passed.\n  - I added the fixed check at the same point. It failed with `AssertionError`, as it should.\n  - With the fix applied, `interface_bitcoin_cli.py` passes.\n\nACKs for top commit:\n  maflcko:\n    review lgtm ACK 2778d9787b3babc85accd048c925cf46bf7b8a31\n\nTree-SHA512: 8a9110215fcf2b3d4425c0fbb3f1fd734a774f7b98657c62064ad75bb74e2da27f6fdb7a379ea905e373bee9bcb3b126736669359c9591c2036fbf249adc62cb",
+        "tree": {
+          "sha": "82335b25694c7a6da4e659903bc0fab79c54307e",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/82335b25694c7a6da4e659903bc0fab79c54307e"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/eacf3137437733b1cb931ca10db075dc701b0e8a",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmsZR1sbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBhRcQAIRd8KwZoiIvIO3Hl5G5\n9gwNHm1GXkk+EtKlhSyCr2FgO2xzBOqBhsKccO73Wj6aJ43eRix9Bnet2X8tEiVC\n+bPaKQReAVRQVF9ZVm6HYY6iD/WVHX4752KaWbgrbsGSUz6GNwaupTHR/mzQ3vXE\nQxvDTuhR9e0pMgPGWC2CAJGOnJuHnn3rvD0gW55NzrxK80arKtbDvJpHBTNePjkG\nE4V83GCsDlIzQ0Np+BmOvk1We1ZVwjadfkcbSgFpLe+K9C2NPSDS/HVH3zrcjnw8\nC7YOHcsMkM6kHN1rnhvefRTlPujW3EIvp4WZWRoKPszXD5HVuxN9xsQ67z9HP+UQ\njo863lscAFMXaWIxJklrPS2f2cT32oaCaF8zP0AoOI6W/duWQTjMVXP4NeTEJaNe\nYNpHIg9amgACOSwPG4crZW0aphNjenfiE0EXfi5MB+UYLR2DaNKVsuqC4rmEhcT6\nXf2Z1IJIvCPuYTHJOSIWDT1pwSLUgdEyL2sOUICPHsDzB/U/c4I4YKgonRf43IDq\ntLsTUWCxBDDfnahpaQIMaZjHD5NfZ6qPLUxCfB8ENIh28KyoUGQfCi8e7n0R5gip\ndnVuWvFzdHqnwwf55pQnlmw4T3ikXHPrPCxm2I5OoAsR3ydiuUhnb5OqhefNBgbQ\nfS2ZRS/96/sqpuPbOlZKfmQF\n=/Ie9\n-----END PGP SIGNATURE-----",
+          "payload": "tree 82335b25694c7a6da4e659903bc0fab79c54307e\nparent aa38c399a16365a2728a9879f65f8eb63674d3a9\nparent 2778d9787b3babc85accd048c925cf46bf7b8a31\nauthor merge-script <fanquake@gmail.com> 1796818779 +0000\ncommitter merge-script <fanquake@gmail.com> 1796818779 +0000\n\nMerge bitcoin/bitcoin#37172: test: fix unloaded wallet check in -getinfo test\n\n2778d9787b3babc85accd048c925cf46bf7b8a31 test: fix unloaded wallet check in -getinfo test (naturalflavo)\n\nPull request description:\n\n  The check `assert wallets[0] not in cli_get_info` in `test/functional/interface_bitcoin_cli.py` can never fail. It is meant to confirm that the unloaded default wallet is no longer listed in the `-getinfo` output. However, it searches the top-level keys of `cli_get_info` (`Chain`, `Blocks`, `Balances`, ...), and wallet names only appear inside `cli_get_info['Balances']`.\n\n  This PR makes the check search `cli_get_info['Balances']` instead. Only the test changes. Program behavior stays the same.\n\n  The check was introduced in a37e29d32f.\n\n  **Testing**\n\n  - I added the old check at a point where all three wallets are loaded. It still passed.\n  - I added the fixed check at the same point. It failed with `AssertionError`, as it should.\n  - With the fix applied, `interface_bitcoin_cli.py` passes.\n\nACKs for top commit:\n  maflcko:\n    review lgtm ACK 2778d9787b3babc85accd048c925cf46bf7b8a31\n\nTree-SHA512: 8a9110215fcf2b3d4425c0fbb3f1fd734a774f7b98657c62064ad75bb74e2da27f6fdb7a379ea905e373bee9bcb3b126736669359c9591c2036fbf249adc62cb\n",
+          "verified_at": "2026-12-09T12:19:46Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/eacf3137437733b1cb931ca10db075dc701b0e8a",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/eacf3137437733b1cb931ca10db075dc701b0e8a",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/eacf3137437733b1cb931ca10db075dc701b0e8a/comments",
+      "author": {
+        "login": "fanquake",
+        "id": 863730,
+        "node_id": "MDQ6VXNlcjg2MzczMA==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/fanquake",
+        "html_url": "https://github.com/fanquake",
+        "followers_url": "https://api.github.com/users/fanquake/followers",
+        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
+        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
+        "organizations_url": "https://api.github.com/users/fanquake/orgs",
+        "repos_url": "https://api.github.com/users/fanquake/repos",
+        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/fanquake/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "fanquake",
+        "id": 863730,
+        "node_id": "MDQ6VXNlcjg2MzczMA==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/fanquake",
+        "html_url": "https://github.com/fanquake",
+        "followers_url": "https://api.github.com/users/fanquake/followers",
+        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
+        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
+        "organizations_url": "https://api.github.com/users/fanquake/orgs",
+        "repos_url": "https://api.github.com/users/fanquake/repos",
+        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/fanquake/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "aa38c399a16365a2728a9879f65f8eb63674d3a9",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/aa38c399a16365a2728a9879f65f8eb63674d3a9",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/aa38c399a16365a2728a9879f65f8eb63674d3a9"
+        },
+        {
+          "sha": "2778d9787b3babc85accd048c925cf46bf7b8a31",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/2778d9787b3babc85accd048c925cf46bf7b8a31",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/2778d9787b3babc85accd048c925cf46bf7b8a31"
+        }
+      ]
+    },
+    {
+      "sha": "2778d9787b3babc85accd048c925cf46bf7b8a31",
+      "node_id": "C_kwDOABII59oAKDI3NzhkOTc4N2IzYmFiYzg1YWNjZDA0OGM5MjVjZjQ2YmY3YjhhMzE",
+      "commit": {
+        "author": {
+          "name": "naturalflavo",
+          "email": "tkddus121@gmail.com",
+          "date": "2026-12-08T23:52:22Z"
+        },
+        "committer": {
+          "name": "naturalflavo",
+          "email": "tkddus121@gmail.com",
+          "date": "2026-12-08T23:52:22Z"
+        },
+        "message": "test: fix unloaded wallet check in -getinfo test",
+        "tree": {
+          "sha": "82335b25694c7a6da4e659903bc0fab79c54307e",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/82335b25694c7a6da4e659903bc0fab79c54307e"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/2778d9787b3babc85accd048c925cf46bf7b8a31",
+        "comment_count": 0,
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/2778d9787b3babc85accd048c925cf46bf7b8a31",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/2778d9787b3babc85accd048c925cf46bf7b8a31",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/2778d9787b3babc85accd048c925cf46bf7b8a31/comments",
+      "author": {
+        "login": "naturalflavo",
+        "id": 107030534,
+        "node_id": "U_kgDOBmEoBg",
+        "avatar_url": "https://avatars.githubusercontent.com/u/107030534?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/naturalflavo",
+        "html_url": "https://github.com/naturalflavo",
+        "followers_url": "https://api.github.com/users/naturalflavo/followers",
+        "following_url": "https://api.github.com/users/naturalflavo/following{/other_user}",
+        "gists_url": "https://api.github.com/users/naturalflavo/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/naturalflavo/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/naturalflavo/subscriptions",
+        "organizations_url": "https://api.github.com/users/naturalflavo/orgs",
+        "repos_url": "https://api.github.com/users/naturalflavo/repos",
+        "events_url": "https://api.github.com/users/naturalflavo/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/naturalflavo/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "naturalflavo",
+        "id": 107030534,
+        "node_id": "U_kgDOBmEoBg",
+        "avatar_url": "https://avatars.githubusercontent.com/u/107030534?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/naturalflavo",
+        "html_url": "https://github.com/naturalflavo",
+        "followers_url": "https://api.github.com/users/naturalflavo/followers",
+        "following_url": "https://api.github.com/users/naturalflavo/following{/other_user}",
+        "gists_url": "https://api.github.com/users/naturalflavo/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/naturalflavo/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/naturalflavo/subscriptions",
+        "organizations_url": "https://api.github.com/users/naturalflavo/orgs",
+        "repos_url": "https://api.github.com/users/naturalflavo/repos",
+        "events_url": "https://api.github.com/users/naturalflavo/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/naturalflavo/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "aa38c399a16365a2728a9879f65f8eb63674d3a9",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/aa38c399a16365a2728a9879f65f8eb63674d3a9",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/aa38c399a16365a2728a9879f65f8eb63674d3a9"
+        }
+      ]
+    },
     {
       "sha": "aa38c399a16365a2728a9879f65f8eb63674d3a9",
       "node_id": "C_kwDOABII59oAKGFhMzhjMzk5YTE2MzY1YTI3MjhhOTg3OWY2NWY4ZWI2MzY3NGQzYTk",
@@ -1536,175 +1705,6 @@
           "sha": "a1912eee2a633c66d6265d253cb1d95637d43c49",
           "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/a1912eee2a633c66d6265d253cb1d95637d43c49",
           "html_url": "https://github.com/bitcoin/bitcoin/commit/a1912eee2a633c66d6265d253cb1d95637d43c49"
-        }
-      ]
-    },
-    {
-      "sha": "a1912eee2a633c66d6265d253cb1d95637d43c49",
-      "node_id": "C_kwDOABII59oAKGExOTEyZWVlMmE2MzNjNjZkNjI2NWQyNTNjYjFkOTU2MzdkNDNjNDk",
-      "commit": {
-        "author": {
-          "name": "Bruno Garcia",
-          "email": "brunoely.gc@gmail.com",
-          "date": "2026-12-07T16:05:22Z"
-        },
-        "committer": {
-          "name": "Bruno Garcia",
-          "email": "brunoely.gc@gmail.com",
-          "date": "2026-12-07T16:05:22Z"
-        },
-        "message": "wallet: drop unused ReturnDestination parameters\n\nAfter the legacy wallet removal, DescriptorScriptPubKeyMan::ReturnDestination\nonly uses index, leaving internal, addr, and ReserveDestination::fInternal\nunused.",
-        "tree": {
-          "sha": "d9b8864781de1ee002faa45f458bbb1ce07203d4",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/d9b8864781de1ee002faa45f458bbb1ce07203d4"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/a1912eee2a633c66d6265d253cb1d95637d43c49",
-        "comment_count": 0,
-        "verification": {
-          "verified": false,
-          "reason": "unsigned",
-          "signature": null,
-          "payload": null,
-          "verified_at": null
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/a1912eee2a633c66d6265d253cb1d95637d43c49",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/a1912eee2a633c66d6265d253cb1d95637d43c49",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/a1912eee2a633c66d6265d253cb1d95637d43c49/comments",
-      "author": {
-        "login": "brunoerg",
-        "id": 19480819,
-        "node_id": "MDQ6VXNlcjE5NDgwODE5",
-        "avatar_url": "https://avatars.githubusercontent.com/u/19480819?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/brunoerg",
-        "html_url": "https://github.com/brunoerg",
-        "followers_url": "https://api.github.com/users/brunoerg/followers",
-        "following_url": "https://api.github.com/users/brunoerg/following{/other_user}",
-        "gists_url": "https://api.github.com/users/brunoerg/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/brunoerg/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/brunoerg/subscriptions",
-        "organizations_url": "https://api.github.com/users/brunoerg/orgs",
-        "repos_url": "https://api.github.com/users/brunoerg/repos",
-        "events_url": "https://api.github.com/users/brunoerg/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/brunoerg/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "brunoerg",
-        "id": 19480819,
-        "node_id": "MDQ6VXNlcjE5NDgwODE5",
-        "avatar_url": "https://avatars.githubusercontent.com/u/19480819?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/brunoerg",
-        "html_url": "https://github.com/brunoerg",
-        "followers_url": "https://api.github.com/users/brunoerg/followers",
-        "following_url": "https://api.github.com/users/brunoerg/following{/other_user}",
-        "gists_url": "https://api.github.com/users/brunoerg/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/brunoerg/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/brunoerg/subscriptions",
-        "organizations_url": "https://api.github.com/users/brunoerg/orgs",
-        "repos_url": "https://api.github.com/users/brunoerg/repos",
-        "events_url": "https://api.github.com/users/brunoerg/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/brunoerg/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "dd930d1266e39605c34812517a8c13894904c375",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/dd930d1266e39605c34812517a8c13894904c375",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/dd930d1266e39605c34812517a8c13894904c375"
-        }
-      ]
-    },
-    {
-      "sha": "dd930d1266e39605c34812517a8c13894904c375",
-      "node_id": "C_kwDOABII59oAKGRkOTMwZDEyNjZlMzk2MDVjMzQ4MTI1MTdhOGMxMzg5NDkwNGMzNzU",
-      "commit": {
-        "author": {
-          "name": "Hennadii Stepanov",
-          "email": "32963518+hebasto@users.noreply.github.com",
-          "date": "2026-12-07T15:34:18Z"
-        },
-        "committer": {
-          "name": "Hennadii Stepanov",
-          "email": "32963518+hebasto@users.noreply.github.com",
-          "date": "2026-12-07T15:34:18Z"
-        },
-        "message": "Merge bitcoin/bitcoin#37130: refactor: drop redundant `get()` calls on smart pointers\n\n580c50907cd2b5ca3afe4cb6aea66b1f8728cd89 tidy: enable readability-redundant-smartptr-get (fanquake)\n5a14d837ca33d78655ca084399dbcdc8887825c1 refactor: drop redundant get() calls on smart pointers (fanquake)\n\nPull request description:\n\n  Enable the `redundant-smartptr-get` `clang-tidy` check: https://clang.llvm.org/extra/clang-tidy/checks/readability/redundant-smartptr-get.html.\n\nACKs for top commit:\n  optout21:\n    crACK 580c50907cd2b5ca3afe4cb6aea66b1f8728cd89\n  l0rinc:\n    code review ACK 580c50907cd2b5ca3afe4cb6aea66b1f8728cd89\n  hebasto:\n    ACK 580c50907cd2b5ca3afe4cb6aea66b1f8728cd89.\n  stickies-v:\n    ACK 580c50907cd2b5ca3afe4cb6aea66b1f8728cd89\n\nTree-SHA512: 76e63f4ef6fe78fd3d8a9f0fbc5c8a3a05bc1fb4709cdadafb3b8d8b612e79c6d68d36e80f4d27cf75b20d68170d27f5998f31827da5f053ebf20f531db709c7",
-        "tree": {
-          "sha": "2ab6cb81fdb35bffd99997aed68fa46a4aca59c3",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/2ab6cb81fdb35bffd99997aed68fa46a4aca59c3"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/dd930d1266e39605c34812517a8c13894904c375",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQIzBAABCgAdFiEE0dvyxLlvLev0wWZUQQEIES5+qB8FAmsW0foACgkQQQEIES5+\nqB8Hbg//VGJ1e3DfLadtPpco4W0yVsMZjSjYFq1kKspRFjLelY6FCWT3j4IX8o44\nQa6HQ2yNSABhgg7kCKf0L5DGjic7/WB5+DwCqGP+dFIqDHPGeBTzvhEZjJeDKN7o\nXWOj7kHszR5u317PPvK7nvX3p++PQfxluzfdvwdkAa+K2KW9/v69NZyM1mOqWS1F\n975z31DUpK1SplMf50itsRDWhh3l1LWzxLhQ28spuWGkCo67uhSMQX2EYAP3XWpT\nj/3sFcox0sgrgVbn3p/6I9Dh12xJzIAOBbFGQ5qN1TlsWdaH8k7XpzYmD3wlWM2s\n3avv5Ut8s0/pDRBjZanX4DCcubpN8wd8pmFOXokLm6TIM8Uj6khTu423g0ZTimFZ\n0PiJTc0ftjxDiRPSFwWEzr/sNXI9gMamDepgfVPMqpreeRhkZC5zoOWHnogO2SM7\nBW9qqO90S3Qu9cKMVCPoEnKxahAcisbwkMH4ITON1bysVCp/CXXGLf15uNGCEygV\n68oEvz9g7jHjLPqrlMUy0Cx6bkycC5Mq765YG2fMA06C2uXt4rHMV3dvMYT/cRrt\nG6vnA0ZcxdWzvZT1qVvzpk4e/Aif6pMk8BEu0I0+EPfhOswcctHXG/jyANsEDcRc\nfT4uqRSnGwlgt0vO0xXslD9YWpeKIx1bPzvSeCduMHt912HU3qw=\n=PqeV\n-----END PGP SIGNATURE-----",
-          "payload": "tree 2ab6cb81fdb35bffd99997aed68fa46a4aca59c3\nparent 3db2a86042be1045a631f62edaa0abeb6c798dc8\nparent 580c50907cd2b5ca3afe4cb6aea66b1f8728cd89\nauthor Hennadii Stepanov <32963518+hebasto@users.noreply.github.com> 1796657658 +0000\ncommitter Hennadii Stepanov <32963518+hebasto@users.noreply.github.com> 1796657658 +0000\n\nMerge bitcoin/bitcoin#37130: refactor: drop redundant `get()` calls on smart pointers\n\n580c50907cd2b5ca3afe4cb6aea66b1f8728cd89 tidy: enable readability-redundant-smartptr-get (fanquake)\n5a14d837ca33d78655ca084399dbcdc8887825c1 refactor: drop redundant get() calls on smart pointers (fanquake)\n\nPull request description:\n\n  Enable the `redundant-smartptr-get` `clang-tidy` check: https://clang.llvm.org/extra/clang-tidy/checks/readability/redundant-smartptr-get.html.\n\nACKs for top commit:\n  optout21:\n    crACK 580c50907cd2b5ca3afe4cb6aea66b1f8728cd89\n  l0rinc:\n    code review ACK 580c50907cd2b5ca3afe4cb6aea66b1f8728cd89\n  hebasto:\n    ACK 580c50907cd2b5ca3afe4cb6aea66b1f8728cd89.\n  stickies-v:\n    ACK 580c50907cd2b5ca3afe4cb6aea66b1f8728cd89\n\nTree-SHA512: 76e63f4ef6fe78fd3d8a9f0fbc5c8a3a05bc1fb4709cdadafb3b8d8b612e79c6d68d36e80f4d27cf75b20d68170d27f5998f31827da5f053ebf20f531db709c7\n",
-          "verified_at": "2026-12-07T15:34:51Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/dd930d1266e39605c34812517a8c13894904c375",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/dd930d1266e39605c34812517a8c13894904c375",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/dd930d1266e39605c34812517a8c13894904c375/comments",
-      "author": {
-        "login": "hebasto",
-        "id": 32963518,
-        "node_id": "MDQ6VXNlcjMyOTYzNTE4",
-        "avatar_url": "https://avatars.githubusercontent.com/u/32963518?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/hebasto",
-        "html_url": "https://github.com/hebasto",
-        "followers_url": "https://api.github.com/users/hebasto/followers",
-        "following_url": "https://api.github.com/users/hebasto/following{/other_user}",
-        "gists_url": "https://api.github.com/users/hebasto/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/hebasto/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/hebasto/subscriptions",
-        "organizations_url": "https://api.github.com/users/hebasto/orgs",
-        "repos_url": "https://api.github.com/users/hebasto/repos",
-        "events_url": "https://api.github.com/users/hebasto/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/hebasto/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "hebasto",
-        "id": 32963518,
-        "node_id": "MDQ6VXNlcjMyOTYzNTE4",
-        "avatar_url": "https://avatars.githubusercontent.com/u/32963518?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/hebasto",
-        "html_url": "https://github.com/hebasto",
-        "followers_url": "https://api.github.com/users/hebasto/followers",
-        "following_url": "https://api.github.com/users/hebasto/following{/other_user}",
-        "gists_url": "https://api.github.com/users/hebasto/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/hebasto/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/hebasto/subscriptions",
-        "organizations_url": "https://api.github.com/users/hebasto/orgs",
-        "repos_url": "https://api.github.com/users/hebasto/repos",
-        "events_url": "https://api.github.com/users/hebasto/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/hebasto/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "3db2a86042be1045a631f62edaa0abeb6c798dc8",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/3db2a86042be1045a631f62edaa0abeb6c798dc8",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/3db2a86042be1045a631f62edaa0abeb6c798dc8"
-        },
-        {
-          "sha": "580c50907cd2b5ca3afe4cb6aea66b1f8728cd89",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/580c50907cd2b5ca3afe4cb6aea66b1f8728cd89",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/580c50907cd2b5ca3afe4cb6aea66b1f8728cd89"
         }
       ]
     }
