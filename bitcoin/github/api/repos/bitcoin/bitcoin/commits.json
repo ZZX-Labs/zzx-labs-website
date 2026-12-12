@@ -1,8 +1,95 @@
 {
   "schema": "zzx-github-commits-mirror-v1",
-  "generated_at": "2026-12-12T03:43:08.547357Z",
+  "generated_at": "2026-12-12T19:22:40.614085Z",
   "repository": "bitcoin/bitcoin",
   "commits": [
+    {
+      "sha": "65800c81b1aa85d1e5f4b0a9d515891d38cc1d15",
+      "node_id": "C_kwDOABII59oAKDY1ODAwYzgxYjFhYTg1ZDFlNWY0YjBhOWQ1MTU4OTFkMzhjYzFkMTU",
+      "commit": {
+        "author": {
+          "name": "merge-script",
+          "email": "fanquake@gmail.com",
+          "date": "2026-12-12T08:38:11Z"
+        },
+        "committer": {
+          "name": "merge-script",
+          "email": "fanquake@gmail.com",
+          "date": "2026-12-12T08:38:11Z"
+        },
+        "message": "Merge bitcoin/bitcoin#36753: rpc: Report -rpcwhitelist denials as JSON-RPC errors\n\n9344403603fd91739109f055d3da615cce7bc553 rpc: Add RPC_REQUEST_NOT_EXECUTED error for refused -rpcwhitelist batches (Ryan Ofsky)\n29ee15effd8c490907050e32002b19576a605c14 rpc: Add RPC_METHOD_NOT_PERMITTED error for -rpcwhitelist denials (Ryan Ofsky)\n1e9ba1ea71e662a6a425d7b01417f9dcc6c51872 cli: report generatetoaddress errors in -generate (Ryan Ofsky)\n2fbb5cafca2dd5e1c992f8881fd36a95125836f9 refactor: rpc: move batch handling into ExecuteBatch() (Ryan Ofsky)\na67f8beff07af5393065b8fe6ed09007082da0f7 refactor: rpc: split client fields out of JSONRPCRequest (Ryan Ofsky)\ncbe0eed50505daed604143073e82f0edf7461bda test: characterize -rpcwhitelist denial replies (Ryan Ofsky)\n4bfe1902bfc2e5348161dfe5c0143c55fa14289a doc: describe JSON-RPC batch requests (Ryan Ofsky)\n\nPull request description:\n\n  This PR adds two JSON-RPC error codes for requests refused by `-rpcwhitelist`, which until now got an HTTP 403 status with an empty body:\n\n  - `RPC_METHOD_NOT_PERMITTED` (-38) is returned for a refused request, with HTTP 200 for JSON-RPC 2.0 requests and 403 for legacy 1.x requests.\n  - `RPC_REQUEST_NOT_EXECUTED` (-39) is returned for the other requests in a refused batch. A refused batch now gets HTTP 200 and an array with an error for each request, and still runs none of them.\n\n  **Problem:** `-rpcwhitelist` errors are currently handled differently from other JSON-RPC errors, so clients report them with vague or misleading messages, and for JSON-RPC 2.0 requests the handling does not follow [documented behavior](https://github.com/bitcoin/bitcoin/blob/master/doc/JSON-RPC-interface.md#json-rpc-11-vs-20). Specifically, requests refused by `-rpcwhitelist` get HTTP 403 with an empty body, so the refusal shows up as a generic transport error rather than a specific JSON-RPC error. This is especially a problem for JSON-RPC 2.0 requests, which are [supposed to](https://github.com/bitcoin/bitcoin/commit/bf1a1f1662427fbf1a43bb951364eface469bdb7) report failed method calls only as JSON-RPC errors, not HTTP errors. The empty reply causes a concrete problem when JSON-RPC requests are sent over IPC instead of HTTP: `bitcoin-cli -ipcconnect` receives only the response body, so a refused call prints a JSON type error instead of a permission error, as described in a [private security review](https://ipcbugs.ofsky.org/audits/ar-56/). Over HTTP, `bitcoin-cli` currently stops at the 403 status and prints only \"server returned HTTP error 403\" instead of the actual error.\n\n  **Solution:** Report whitelist denials like any other failed call: a JSON-RPC error in the body, with the HTTP status the request's version calls for. This brings the behavior in line with the documentation. `bitcoin-cli` then prints the permission error over both HTTP and IPC, with no change to the IPC interface. The first commit documents how batch requests work, since the documentation didn't mention them. The second adds tests for the current replies, so the later commits' test changes show how each reply changes. Two refactoring commits follow: one suggested in #36642 moves connection fields out of `JSONRPCRequest` into a new `JSONRPCClient` struct, and one moves the batch handling out of `ExecuteHTTPRPC()` into an `ExecuteBatch()` function. A small `bitcoin-cli` fix makes `-generate` report errors from `generatetoaddress`, which it ignored. The last two commits make the change, in `src/httprpc.cpp` and `src/rpc/protocol.h`. Details in the commit messages.\n\n  Compatibility: HTTP clients that send `\"jsonrpc\": \"2.0\"` or batches and check for a 403 status need to read the error code instead. Single 1.x requests keep the 403 status, now with an error body.\n\n  Open question for review: `RPC_METHOD_NOT_PERMITTED` could be named `RPC_ACCESS_DENIED`, and `RPC_REQUEST_NOT_EXECUTED` is documented as batch-specific but would fit any request refused before it runs.\n\nACKs for top commit:\n  winterrdog:\n    ACK 9344403603fd91739109f055d3da615cce7bc553. code reviewed and tested\n  hodlinator:\n    re-ACK 9344403603fd91739109f055d3da615cce7bc553\n  pinheadmz:\n    ACK 9344403603fd91739109f055d3da615cce7bc553\n  janb84:\n    ACK 9344403603fd91739109f055d3da615cce7bc553\n\nTree-SHA512: df66f677aaca12318e7dfadbc8ecc791a77fd0f941f442c0696fc91f1a1301a25ce8f10a318f54d4e2a34d184dbe4be44972c4b2526d5a1c398dabcc08fbcc19",
+        "tree": {
+          "sha": "5c3a72c24dc5c2fb442b4a889281e77004d50f7d",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/5c3a72c24dc5c2fb442b4a889281e77004d50f7d"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/65800c81b1aa85d1e5f4b0a9d515891d38cc1d15",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmsdB/MbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBg7gP/2wh6qMNi/QIuYl1WrDN\n3o/vAvnQmKwQs4y4po4OgS2qWDawXz9+4uON4bg+/cUd7BLuiPrkvKZ39ENcfbCX\nRB1WC2DcJc3PXxpaLj3dPwIOG72C44o/sPZorhqE7zCK6QsMa2rb2J8GhPcYiw+r\nmI1y7hcCuCuW6X76cCaCZz6UVQBV+xsW/VeK+dTo8mVaDtR71Iw1qSLOG/XLnrUA\nV9nHfDOGnLDwCsjIlWrliOlFQEQCCGk0fgd2H5gAHzX+q7dzmKy/r1Y0twyTI8yI\nXN3mOpkULysmjZWHp9m3v0HRfJc5UOHKSYvQp8AFe6iXfvuH3/B8h1VpSgPAOIMF\nXzNlq5dvHPFcSpnezsU0eqT805GTLWgEqBAUYqX0PVYYUtTtGrCBbwwRC2vlw6Bh\nw6iS2r0xzLJirlwsoF3Li/DDhr24vX8DxJk2hC/JJXXWGYeI50u5ZwrVJREDoBso\nF3K5sKELD9o0e35Ju5ve4Jqz02h46sNhLK2faWbDRpDLgVlqzW/M5m9ZSVLGcEUy\ngwBmTLaAeiDRkJcWvn4aOkxh7nveHSD8E3FM6oEbkTaerZjlWBdXZyU2U/+ad6Ix\nAwkhyTjSroNo9aSbfoUExuwCnQSLzhPX0sS6ZONqCK7PNAzzETv9e6EQqOJIUt4k\nKCb8fwmT/gvJ2K94VOFpwc4Z\n=AKmm\n-----END PGP SIGNATURE-----",
+          "payload": "tree 5c3a72c24dc5c2fb442b4a889281e77004d50f7d\nparent 8880d6f58d2684f1f7ac8f425dee8a17dfd75e7d\nparent 9344403603fd91739109f055d3da615cce7bc553\nauthor merge-script <fanquake@gmail.com> 1797064691 +0800\ncommitter merge-script <fanquake@gmail.com> 1797064691 +0800\n\nMerge bitcoin/bitcoin#36753: rpc: Report -rpcwhitelist denials as JSON-RPC errors\n\n9344403603fd91739109f055d3da615cce7bc553 rpc: Add RPC_REQUEST_NOT_EXECUTED error for refused -rpcwhitelist batches (Ryan Ofsky)\n29ee15effd8c490907050e32002b19576a605c14 rpc: Add RPC_METHOD_NOT_PERMITTED error for -rpcwhitelist denials (Ryan Ofsky)\n1e9ba1ea71e662a6a425d7b01417f9dcc6c51872 cli: report generatetoaddress errors in -generate (Ryan Ofsky)\n2fbb5cafca2dd5e1c992f8881fd36a95125836f9 refactor: rpc: move batch handling into ExecuteBatch() (Ryan Ofsky)\na67f8beff07af5393065b8fe6ed09007082da0f7 refactor: rpc: split client fields out of JSONRPCRequest (Ryan Ofsky)\ncbe0eed50505daed604143073e82f0edf7461bda test: characterize -rpcwhitelist denial replies (Ryan Ofsky)\n4bfe1902bfc2e5348161dfe5c0143c55fa14289a doc: describe JSON-RPC batch requests (Ryan Ofsky)\n\nPull request description:\n\n  This PR adds two JSON-RPC error codes for requests refused by `-rpcwhitelist`, which until now got an HTTP 403 status with an empty body:\n\n  - `RPC_METHOD_NOT_PERMITTED` (-38) is returned for a refused request, with HTTP 200 for JSON-RPC 2.0 requests and 403 for legacy 1.x requests.\n  - `RPC_REQUEST_NOT_EXECUTED` (-39) is returned for the other requests in a refused batch. A refused batch now gets HTTP 200 and an array with an error for each request, and still runs none of them.\n\n  **Problem:** `-rpcwhitelist` errors are currently handled differently from other JSON-RPC errors, so clients report them with vague or misleading messages, and for JSON-RPC 2.0 requests the handling does not follow [documented behavior](https://github.com/bitcoin/bitcoin/blob/master/doc/JSON-RPC-interface.md#json-rpc-11-vs-20). Specifically, requests refused by `-rpcwhitelist` get HTTP 403 with an empty body, so the refusal shows up as a generic transport error rather than a specific JSON-RPC error. This is especially a problem for JSON-RPC 2.0 requests, which are [supposed to](https://github.com/bitcoin/bitcoin/commit/bf1a1f1662427fbf1a43bb951364eface469bdb7) report failed method calls only as JSON-RPC errors, not HTTP errors. The empty reply causes a concrete problem when JSON-RPC requests are sent over IPC instead of HTTP: `bitcoin-cli -ipcconnect` receives only the response body, so a refused call prints a JSON type error instead of a permission error, as described in a [private security review](https://ipcbugs.ofsky.org/audits/ar-56/). Over HTTP, `bitcoin-cli` currently stops at the 403 status and prints only \"server returned HTTP error 403\" instead of the actual error.\n\n  **Solution:** Report whitelist denials like any other failed call: a JSON-RPC error in the body, with the HTTP status the request's version calls for. This brings the behavior in line with the documentation. `bitcoin-cli` then prints the permission error over both HTTP and IPC, with no change to the IPC interface. The first commit documents how batch requests work, since the documentation didn't mention them. The second adds tests for the current replies, so the later commits' test changes show how each reply changes. Two refactoring commits follow: one suggested in #36642 moves connection fields out of `JSONRPCRequest` into a new `JSONRPCClient` struct, and one moves the batch handling out of `ExecuteHTTPRPC()` into an `ExecuteBatch()` function. A small `bitcoin-cli` fix makes `-generate` report errors from `generatetoaddress`, which it ignored. The last two commits make the change, in `src/httprpc.cpp` and `src/rpc/protocol.h`. Details in the commit messages.\n\n  Compatibility: HTTP clients that send `\"jsonrpc\": \"2.0\"` or batches and check for a 403 status need to read the error code instead. Single 1.x requests keep the 403 status, now with an error body.\n\n  Open question for review: `RPC_METHOD_NOT_PERMITTED` could be named `RPC_ACCESS_DENIED`, and `RPC_REQUEST_NOT_EXECUTED` is documented as batch-specific but would fit any request refused before it runs.\n\nACKs for top commit:\n  winterrdog:\n    ACK 9344403603fd91739109f055d3da615cce7bc553. code reviewed and tested\n  hodlinator:\n    re-ACK 9344403603fd91739109f055d3da615cce7bc553\n  pinheadmz:\n    ACK 9344403603fd91739109f055d3da615cce7bc553\n  janb84:\n    ACK 9344403603fd91739109f055d3da615cce7bc553\n\nTree-SHA512: df66f677aaca12318e7dfadbc8ecc791a77fd0f941f442c0696fc91f1a1301a25ce8f10a318f54d4e2a34d184dbe4be44972c4b2526d5a1c398dabcc08fbcc19\n",
+          "verified_at": "2026-12-12T08:38:19Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/65800c81b1aa85d1e5f4b0a9d515891d38cc1d15",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/65800c81b1aa85d1e5f4b0a9d515891d38cc1d15",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/65800c81b1aa85d1e5f4b0a9d515891d38cc1d15/comments",
+      "author": {
+        "login": "fanquake",
+        "id": 863730,
+        "node_id": "MDQ6VXNlcjg2MzczMA==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/fanquake",
+        "html_url": "https://github.com/fanquake",
+        "followers_url": "https://api.github.com/users/fanquake/followers",
+        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
+        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
+        "organizations_url": "https://api.github.com/users/fanquake/orgs",
+        "repos_url": "https://api.github.com/users/fanquake/repos",
+        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/fanquake/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "fanquake",
+        "id": 863730,
+        "node_id": "MDQ6VXNlcjg2MzczMA==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/fanquake",
+        "html_url": "https://github.com/fanquake",
+        "followers_url": "https://api.github.com/users/fanquake/followers",
+        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
+        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
+        "organizations_url": "https://api.github.com/users/fanquake/orgs",
+        "repos_url": "https://api.github.com/users/fanquake/repos",
+        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/fanquake/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "8880d6f58d2684f1f7ac8f425dee8a17dfd75e7d",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/8880d6f58d2684f1f7ac8f425dee8a17dfd75e7d",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/8880d6f58d2684f1f7ac8f425dee8a17dfd75e7d"
+        },
+        {
+          "sha": "9344403603fd91739109f055d3da615cce7bc553",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/9344403603fd91739109f055d3da615cce7bc553",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/9344403603fd91739109f055d3da615cce7bc553"
+        }
+      ]
+    },
     {
       "sha": "8880d6f58d2684f1f7ac8f425dee8a17dfd75e7d",
       "node_id": "C_kwDOABII59oAKDg4ODBkNmY1OGQyNjg0ZjFmN2FjOGY0MjVkZWU4YTE3ZGZkNzVlN2Q",
@@ -1558,93 +1645,6 @@
           "sha": "d283774c3d7e67240d33e8c4d58cb7c14a744c15",
           "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/d283774c3d7e67240d33e8c4d58cb7c14a744c15",
           "html_url": "https://github.com/bitcoin/bitcoin/commit/d283774c3d7e67240d33e8c4d58cb7c14a744c15"
-        }
-      ]
-    },
-    {
-      "sha": "3b2a701d54e49c72fa555558f7ef0c176a3dc5a7",
-      "node_id": "C_kwDOABII59oAKDNiMmE3MDFkNTRlNDljNzJmYTU1NTU1OGY3ZWYwYzE3NmEzZGM1YTc",
-      "commit": {
-        "author": {
-          "name": "merge-script",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-09T14:48:00Z"
-        },
-        "committer": {
-          "name": "merge-script",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-09T14:48:00Z"
-        },
-        "message": "Merge bitcoin/bitcoin#37168: Update libmultiprocess subtree to fix IPC server crashes and disconnect races\n\ne525f4b128c02c737f914ffd7c7d648fb4990149 Squashed 'src/ipc/libmultiprocess/' changes from acded1aafae..eb5d72cdf6d (Ryan Ofsky)\n\nPull request description:\n\n  The changes can be verified by running `test/lint/git-subtree-check.sh src/ipc/libmultiprocess` as described in [developer notes](https://github.com/bitcoin/bitcoin/blob/master/doc/developer-notes.md#subtrees) and [lint instructions](https://github.com/bitcoin/bitcoin/tree/master/test/lint#git-subtree-checksh).\n\n  Changes since last subtree update (#36747):\n\n  - Fixes a server crash when a client that does not use libmultiprocess calls a method on an object after `destroy()` ([bitcoin/bitcoin#36502](https://github.com/bitcoin/bitcoin/issues/36502)), and a use-after-free when it calls `destroy()` while other calls on the object are running. Both now return errors ([#382](https://github.com/bitcoin-core/libmultiprocess/pull/382), with a fix for a deadlock it caused when a client disconnects during `destroy()` in [#405](https://github.com/bitcoin-core/libmultiprocess/pull/405)).\n  - Fixes three disconnect bugs: a use-after-free while tearing down the thread map, seen when a client loses its connection to Bitcoin Core; a race that could run a disconnect handler after its `Connection` was deleted; and `ListenConnections` no longer accepting connections at its `max_connections` limit after a local disconnect ([#361](https://github.com/bitcoin-core/libmultiprocess/pull/361)).\n  - Lets `ListenConnections()` callers stop accepting connections without disconnecting accepted clients: it now returns a `Listener` handle whose `stop()` closes the listening socket, needed by [bitcoin/bitcoin#37009](https://github.com/bitcoin/bitcoin/pull/37009) so `bitcoin-node` doesn't hang after shutdown when an IPC client reconnects. It also closes the listening socket after an `accept()` error, so new clients get \"connection refused\" instead of connecting to a socket nobody serves ([#403](https://github.com/bitcoin-core/libmultiprocess/pull/403)).\n  - Allows wrapped interfaces to inherit from unwrapped interfaces, needed by [bitcoin/bitcoin#29409](https://github.com/bitcoin/bitcoin/pull/29409). `ProxyClientMethodTraits` and `ProxyServerMethodTraits` specializations now take the interface type as their first template argument ([#377](https://github.com/bitcoin-core/libmultiprocess/pull/377)).\n  - Replaces the pipe used to schedule `EventLoop::sync()` calls with `kj::Executor::executeSync` ([#376](https://github.com/bitcoin-core/libmultiprocess/pull/376)).\n  - Sets `FD_CLOEXEC` atomically in `SocketPair` where `SOCK_CLOEXEC` is available, so a process forked at the same time by another thread cannot inherit the sockets ([#394](https://github.com/bitcoin-core/libmultiprocess/pull/394)).\n  - Fixes a descriptor leak in `SpawnProcess` when the second `SocketPair()` call or building the child's arguments throws, by managing the descriptors with `kj::AutoCloseFd` ([#395](https://github.com/bitcoin-core/libmultiprocess/pull/395)).\n  - Names event loop threads on illumos ([#396](https://github.com/bitcoin-core/libmultiprocess/pull/396)) and OpenBSD ([#399](https://github.com/bitcoin-core/libmultiprocess/pull/399)).\n  - Build improvements: makes the `TARGET_headers` target cover every `target_capnp_sources` call, needed by [bitcoin/bitcoin#10102](https://github.com/bitcoin/bitcoin/pull/10102) ([#372](https://github.com/bitcoin-core/libmultiprocess/pull/372)), applies the Nix include directory workaround only inside Nix, fixing IWYU and clang-tidy builds with libc++ ([#401](https://github.com/bitcoin-core/libmultiprocess/pull/401)), and passes the installed include directory to `mpgen`, so packages installed with a different prefix or moved after installing still find `mp/proxy.capnp` ([#375](https://github.com/bitcoin-core/libmultiprocess/pull/375)).\n  - Test, CI, documentation, and minor code improvements: CI coverage for static Cap'n Proto built with autotools ([#373](https://github.com/bitcoin-core/libmultiprocess/pull/373)), building Bitcoin Core with its minimum Xcode version in macOS CI ([#402](https://github.com/bitcoin-core/libmultiprocess/pull/402)), NetBSD release bumps ([#391](https://github.com/bitcoin-core/libmultiprocess/pull/391)), and version bump ([#388](https://github.com/bitcoin-core/libmultiprocess/pull/388)).\n\nACKs for top commit:\n  nullfail:\n    ACK 0aab2bd67f7deb1daff24c640971c0368bbb6981\n  fanquake:\n    ACK 0aab2bd67f7deb1daff24c640971c0368bbb6981\n\nTree-SHA512: 2ac7ac1b62edc8b71e8cb0af6ebbc1d067e7ba9d6052ac4984e54c6ee0da1c5bd748aafaf153077ca04994c8e9fdbb22f27376bdb0a4fc9eb2fb6e5acdf8e9b6",
-        "tree": {
-          "sha": "28d94b6fdece6f32449979ce6ff2d05c18c6f7de",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/28d94b6fdece6f32449979ce6ff2d05c18c6f7de"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/3b2a701d54e49c72fa555558f7ef0c176a3dc5a7",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmsZaiAbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbByhwP/3oLGT/0gplwK/+urvY/\n2cBxyrMWWGBVVSMc6qGzjWNvZxXsdtf/i4hsjyJ0+aJTSnaJjO1yGB+sV7jcgzzy\n8yDgqCuLHaB86JydJGXTOEIsu6q70ZHXEONaZwZQ41t7zmVloAGmNqhuk0EhfVmj\ninMPcM2I7vcaunlluSnHLRnXrunX9X7SiKy12rYPgk3PEd+R993k+ITqwU/d/n5f\nRidzZjUCv8O8pUTkXInDXLqA52pEI4jKb4PhYAALGjJUXOhF97gHsmtMa2CH/X21\nblfekc04Hc5UAYkHTvfK0X4T/oqcAShzijC4waNpXIjgjdB/2dBfyFPCHlA5RrU2\n+4uKHrTRM8/m5wxjgxYcqY52fFe8cXgczi1JFYk+lnuOE7JCSm1Y0BCmU/z/us20\nFVBs3zrQJfb2n//SXOCD4VOSD+7Kqxb5Agf+cLa7WmaWg2LjS0Xgt9nrb5WAbfY+\n58tZoT0E2tR6SxUGuXNOZfw0QFnghZ4/sARKxwPY2ivi846hVg1Kwoj2Se9hdjv2\nthzH37wesblLhgE9kdDS1ZT3p0TpNIaMc/vHoPUc+Y2SdNclgc2LNRbwB2hQVIhU\nu33Jhi+JpZptWj05amD+xXmRLREcVYs9GXrc96ahGVptTvUhJEZ4XSWoWeLzYL3c\nr8Eh1MZFL43JdDTetXc/10M/\n=BnBK\n-----END PGP SIGNATURE-----",
-          "payload": "tree 28d94b6fdece6f32449979ce6ff2d05c18c6f7de\nparent 114b10ceb782719abfd856cc40161fe5c2a63041\nparent 0aab2bd67f7deb1daff24c640971c0368bbb6981\nauthor merge-script <fanquake@gmail.com> 1796827680 +0000\ncommitter merge-script <fanquake@gmail.com> 1796827680 +0000\n\nMerge bitcoin/bitcoin#37168: Update libmultiprocess subtree to fix IPC server crashes and disconnect races\n\ne525f4b128c02c737f914ffd7c7d648fb4990149 Squashed 'src/ipc/libmultiprocess/' changes from acded1aafae..eb5d72cdf6d (Ryan Ofsky)\n\nPull request description:\n\n  The changes can be verified by running `test/lint/git-subtree-check.sh src/ipc/libmultiprocess` as described in [developer notes](https://github.com/bitcoin/bitcoin/blob/master/doc/developer-notes.md#subtrees) and [lint instructions](https://github.com/bitcoin/bitcoin/tree/master/test/lint#git-subtree-checksh).\n\n  Changes since last subtree update (#36747):\n\n  - Fixes a server crash when a client that does not use libmultiprocess calls a method on an object after `destroy()` ([bitcoin/bitcoin#36502](https://github.com/bitcoin/bitcoin/issues/36502)), and a use-after-free when it calls `destroy()` while other calls on the object are running. Both now return errors ([#382](https://github.com/bitcoin-core/libmultiprocess/pull/382), with a fix for a deadlock it caused when a client disconnects during `destroy()` in [#405](https://github.com/bitcoin-core/libmultiprocess/pull/405)).\n  - Fixes three disconnect bugs: a use-after-free while tearing down the thread map, seen when a client loses its connection to Bitcoin Core; a race that could run a disconnect handler after its `Connection` was deleted; and `ListenConnections` no longer accepting connections at its `max_connections` limit after a local disconnect ([#361](https://github.com/bitcoin-core/libmultiprocess/pull/361)).\n  - Lets `ListenConnections()` callers stop accepting connections without disconnecting accepted clients: it now returns a `Listener` handle whose `stop()` closes the listening socket, needed by [bitcoin/bitcoin#37009](https://github.com/bitcoin/bitcoin/pull/37009) so `bitcoin-node` doesn't hang after shutdown when an IPC client reconnects. It also closes the listening socket after an `accept()` error, so new clients get \"connection refused\" instead of connecting to a socket nobody serves ([#403](https://github.com/bitcoin-core/libmultiprocess/pull/403)).\n  - Allows wrapped interfaces to inherit from unwrapped interfaces, needed by [bitcoin/bitcoin#29409](https://github.com/bitcoin/bitcoin/pull/29409). `ProxyClientMethodTraits` and `ProxyServerMethodTraits` specializations now take the interface type as their first template argument ([#377](https://github.com/bitcoin-core/libmultiprocess/pull/377)).\n  - Replaces the pipe used to schedule `EventLoop::sync()` calls with `kj::Executor::executeSync` ([#376](https://github.com/bitcoin-core/libmultiprocess/pull/376)).\n  - Sets `FD_CLOEXEC` atomically in `SocketPair` where `SOCK_CLOEXEC` is available, so a process forked at the same time by another thread cannot inherit the sockets ([#394](https://github.com/bitcoin-core/libmultiprocess/pull/394)).\n  - Fixes a descriptor leak in `SpawnProcess` when the second `SocketPair()` call or building the child's arguments throws, by managing the descriptors with `kj::AutoCloseFd` ([#395](https://github.com/bitcoin-core/libmultiprocess/pull/395)).\n  - Names event loop threads on illumos ([#396](https://github.com/bitcoin-core/libmultiprocess/pull/396)) and OpenBSD ([#399](https://github.com/bitcoin-core/libmultiprocess/pull/399)).\n  - Build improvements: makes the `TARGET_headers` target cover every `target_capnp_sources` call, needed by [bitcoin/bitcoin#10102](https://github.com/bitcoin/bitcoin/pull/10102) ([#372](https://github.com/bitcoin-core/libmultiprocess/pull/372)), applies the Nix include directory workaround only inside Nix, fixing IWYU and clang-tidy builds with libc++ ([#401](https://github.com/bitcoin-core/libmultiprocess/pull/401)), and passes the installed include directory to `mpgen`, so packages installed with a different prefix or moved after installing still find `mp/proxy.capnp` ([#375](https://github.com/bitcoin-core/libmultiprocess/pull/375)).\n  - Test, CI, documentation, and minor code improvements: CI coverage for static Cap'n Proto built with autotools ([#373](https://github.com/bitcoin-core/libmultiprocess/pull/373)), building Bitcoin Core with its minimum Xcode version in macOS CI ([#402](https://github.com/bitcoin-core/libmultiprocess/pull/402)), NetBSD release bumps ([#391](https://github.com/bitcoin-core/libmultiprocess/pull/391)), and version bump ([#388](https://github.com/bitcoin-core/libmultiprocess/pull/388)).\n\nACKs for top commit:\n  nullfail:\n    ACK 0aab2bd67f7deb1daff24c640971c0368bbb6981\n  fanquake:\n    ACK 0aab2bd67f7deb1daff24c640971c0368bbb6981\n\nTree-SHA512: 2ac7ac1b62edc8b71e8cb0af6ebbc1d067e7ba9d6052ac4984e54c6ee0da1c5bd748aafaf153077ca04994c8e9fdbb22f27376bdb0a4fc9eb2fb6e5acdf8e9b6\n",
-          "verified_at": "2026-12-09T14:48:07Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/3b2a701d54e49c72fa555558f7ef0c176a3dc5a7",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/3b2a701d54e49c72fa555558f7ef0c176a3dc5a7",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/3b2a701d54e49c72fa555558f7ef0c176a3dc5a7/comments",
-      "author": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "114b10ceb782719abfd856cc40161fe5c2a63041",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/114b10ceb782719abfd856cc40161fe5c2a63041",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/114b10ceb782719abfd856cc40161fe5c2a63041"
-        },
-        {
-          "sha": "0aab2bd67f7deb1daff24c640971c0368bbb6981",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/0aab2bd67f7deb1daff24c640971c0368bbb6981",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/0aab2bd67f7deb1daff24c640971c0368bbb6981"
         }
       ]
     }
