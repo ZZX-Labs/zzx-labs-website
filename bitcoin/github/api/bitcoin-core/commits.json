@@ -1,8 +1,95 @@
 {
   "schema": "zzx-bitcoin-core-commit-mirror-v1",
-  "generated_at": "2026-12-14T02:40:50.696074Z",
+  "generated_at": "2026-12-14T18:28:02.559120Z",
   "repository": "bitcoin/bitcoin",
   "commits": [
+    {
+      "sha": "9cbb313207efe4cb5a72134e82daa72c2477633a",
+      "node_id": "C_kwDOABII59oAKDljYmIzMTMyMDdlZmU0Y2I1YTcyMTM0ZTgyZGFhNzJjMjQ3NzYzM2E",
+      "commit": {
+        "author": {
+          "name": "Ryan Ofsky",
+          "email": "ryan@ofsky.org",
+          "date": "2026-12-14T17:29:44Z"
+        },
+        "committer": {
+          "name": "Ryan Ofsky",
+          "email": "ryan@ofsky.org",
+          "date": "2026-12-14T17:33:47Z"
+        },
+        "message": "Merge bitcoin/bitcoin#37036: ipc: Stop logging IPC request and response values\n\n4c1c53f55f59ff20af4aa1591dbe4b43f21782b2 ipc: Stop logging IPC request and response values (Ryan Ofsky)\n\nPull request description:\n\n  **Problem:** With trace logging enabled, `debug.log` can contain wallet passphrases and private keys passed to `bitcoin-cli`. When `bitcoin-cli` connects over IPC, which it does by default since v32 if the node was started with `-ipcbind`, libmultiprocess logs the contents of every request and response at trace level, including the arguments of calls like `walletpassphrase` and `signrawtransactionwithkey`. Generic troubleshooting settings like `-debug=1 -loglevel=trace` turn this on. The same calls over HTTP log only the method name. This was first reported privately in a security audit ([IPC trace logging](https://ipcbugs.ofsky.org/audits/ar-83/)).\n\n  **Solution:** Stop requesting trace-level logging from libmultiprocess, so the contents of IPC calls are never logged. Debug-level logging of each call's type is unchanged. Small change in `src/ipc/capnp/protocol.cpp`, with a functional test that checks an IPC call's argument does not appear in `debug.log`.\n\n  A follow-up could restore trace logging for other IPC methods with a libmultiprocess annotation that redacts specific fields, applied to the JSON-RPC request and result of `Rpc.executeRpc`. Redacting individual RPC arguments would take more work, since nothing marks which RPC arguments and results are sensitive.\n\nACKs for top commit:\n  davidgumberg:\n    crACK https://github.com/bitcoin/bitcoin/pull/37036/commits/4c1c53f55f59ff20af4aa1591dbe4b43f21782b2\n  nervana21:\n    tACK 4c1c53f55f59ff20af4aa1591dbe4b43f21782b2\n  nullfail:\n    tACK 4c1c53f55f\n  sedited:\n    ACK 4c1c53f55f59ff20af4aa1591dbe4b43f21782b2\n  enochaz:\n    ACK https://github.com/bitcoin/bitcoin/pull/37036/changes/4c1c53f55f59ff20af4aa1591dbe4b43f21782b2\n\nTree-SHA512: 8a17296a36733408ebc414e713060ab40a820c1c6a3aac44992a900fda0df23b13248eb1a5776f6cfc7df7a7d427f95729234682e034f97d08f056b90cc54712",
+        "tree": {
+          "sha": "c996f317187278d9c717852c4bc3944f35366a6a",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/c996f317187278d9c717852c4bc3944f35366a6a"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/9cbb313207efe4cb5a72134e82daa72c2477633a",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQIzBAABCgAdFiEETRs9Xsuhp+BTce6+RoAOMPx0imYFAmsgKHsACgkQRoAOMPx0\nimYKng//RD4keWCbj3nJV9mxo6iwOU0vBphGrUz84WJoeFWbRL895LjvnehcE66Y\nDiiR+IC1/lrbK7nhNskvDY5eBLCBsRCEHpSeJqNJvvsdXITCzIT6w6t07a3K8qx9\ntgzyn+j1sUuYOYP4Skkryri+DYR1UDmzfbpfMtLS5VFiNaLBC4UPQS1ykZrBdtrU\njbU90E8n+UjccB0DnwblStSymLGrwPtJ3Dz1nzgXUdnFMr7DlEx7PCgmohTaDj0y\ncZyFqkxoYKSxLjVS923YFPMrPVYMlevEVIY2Xk3ovBaeJ3bigQXLIN8IdVsT1pDA\nnwrQJuo35gSBeWhaLNwzGT48gSdf0gzAzhzFYRu2ahxPiBetsR82kZEWFkoWp7RK\nX51qJV+HLOwOQO8sncie6NrFeN3kIiNYe/Ck9hDyr5CyNQXDVZWx8eAw0Y8/HSBk\nUVL/SD72nArqvrg1iG+m9JEAv7/86eXmKhufBkOFjYoNbsEvayUq4TC8DOlDMfEl\nMNBISCxpf8o8m/ruiMaLOeLkUe6NzXrG8Q6eK5Wt+MCJDlzkRgTJFeEogmaR/J1Z\n5ScKfJL1p4VC4mz1/o+hYtsWSWLzSpN18Jd5cU3uOnGJPoSZ/cWeCAsPs0LWsLPN\n7zwR8dn6ie+gqRfBEtwWKcBeyUxt6QZshYJEYz9CWavPyC3iIWo=\n=15im\n-----END PGP SIGNATURE-----",
+          "payload": "tree c996f317187278d9c717852c4bc3944f35366a6a\nparent 65800c81b1aa85d1e5f4b0a9d515891d38cc1d15\nparent 4c1c53f55f59ff20af4aa1591dbe4b43f21782b2\nauthor Ryan Ofsky <ryan@ofsky.org> 1797269384 -0500\ncommitter Ryan Ofsky <ryan@ofsky.org> 1797269627 -0500\n\nMerge bitcoin/bitcoin#37036: ipc: Stop logging IPC request and response values\n\n4c1c53f55f59ff20af4aa1591dbe4b43f21782b2 ipc: Stop logging IPC request and response values (Ryan Ofsky)\n\nPull request description:\n\n  **Problem:** With trace logging enabled, `debug.log` can contain wallet passphrases and private keys passed to `bitcoin-cli`. When `bitcoin-cli` connects over IPC, which it does by default since v32 if the node was started with `-ipcbind`, libmultiprocess logs the contents of every request and response at trace level, including the arguments of calls like `walletpassphrase` and `signrawtransactionwithkey`. Generic troubleshooting settings like `-debug=1 -loglevel=trace` turn this on. The same calls over HTTP log only the method name. This was first reported privately in a security audit ([IPC trace logging](https://ipcbugs.ofsky.org/audits/ar-83/)).\n\n  **Solution:** Stop requesting trace-level logging from libmultiprocess, so the contents of IPC calls are never logged. Debug-level logging of each call's type is unchanged. Small change in `src/ipc/capnp/protocol.cpp`, with a functional test that checks an IPC call's argument does not appear in `debug.log`.\n\n  A follow-up could restore trace logging for other IPC methods with a libmultiprocess annotation that redacts specific fields, applied to the JSON-RPC request and result of `Rpc.executeRpc`. Redacting individual RPC arguments would take more work, since nothing marks which RPC arguments and results are sensitive.\n\nACKs for top commit:\n  davidgumberg:\n    crACK https://github.com/bitcoin/bitcoin/pull/37036/commits/4c1c53f55f59ff20af4aa1591dbe4b43f21782b2\n  nervana21:\n    tACK 4c1c53f55f59ff20af4aa1591dbe4b43f21782b2\n  nullfail:\n    tACK 4c1c53f55f\n  sedited:\n    ACK 4c1c53f55f59ff20af4aa1591dbe4b43f21782b2\n  enochaz:\n    ACK https://github.com/bitcoin/bitcoin/pull/37036/changes/4c1c53f55f59ff20af4aa1591dbe4b43f21782b2\n\nTree-SHA512: 8a17296a36733408ebc414e713060ab40a820c1c6a3aac44992a900fda0df23b13248eb1a5776f6cfc7df7a7d427f95729234682e034f97d08f056b90cc54712\n",
+          "verified_at": "2026-12-14T17:33:56Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/9cbb313207efe4cb5a72134e82daa72c2477633a",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/9cbb313207efe4cb5a72134e82daa72c2477633a",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/9cbb313207efe4cb5a72134e82daa72c2477633a/comments",
+      "author": {
+        "login": "ryanofsky",
+        "id": 7133040,
+        "node_id": "MDQ6VXNlcjcxMzMwNDA=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/7133040?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/ryanofsky",
+        "html_url": "https://github.com/ryanofsky",
+        "followers_url": "https://api.github.com/users/ryanofsky/followers",
+        "following_url": "https://api.github.com/users/ryanofsky/following{/other_user}",
+        "gists_url": "https://api.github.com/users/ryanofsky/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/ryanofsky/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/ryanofsky/subscriptions",
+        "organizations_url": "https://api.github.com/users/ryanofsky/orgs",
+        "repos_url": "https://api.github.com/users/ryanofsky/repos",
+        "events_url": "https://api.github.com/users/ryanofsky/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/ryanofsky/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "ryanofsky",
+        "id": 7133040,
+        "node_id": "MDQ6VXNlcjcxMzMwNDA=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/7133040?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/ryanofsky",
+        "html_url": "https://github.com/ryanofsky",
+        "followers_url": "https://api.github.com/users/ryanofsky/followers",
+        "following_url": "https://api.github.com/users/ryanofsky/following{/other_user}",
+        "gists_url": "https://api.github.com/users/ryanofsky/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/ryanofsky/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/ryanofsky/subscriptions",
+        "organizations_url": "https://api.github.com/users/ryanofsky/orgs",
+        "repos_url": "https://api.github.com/users/ryanofsky/repos",
+        "events_url": "https://api.github.com/users/ryanofsky/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/ryanofsky/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "65800c81b1aa85d1e5f4b0a9d515891d38cc1d15",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/65800c81b1aa85d1e5f4b0a9d515891d38cc1d15",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/65800c81b1aa85d1e5f4b0a9d515891d38cc1d15"
+        },
+        {
+          "sha": "4c1c53f55f59ff20af4aa1591dbe4b43f21782b2",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/4c1c53f55f59ff20af4aa1591dbe4b43f21782b2",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/4c1c53f55f59ff20af4aa1591dbe4b43f21782b2"
+        }
+      ]
+    },
     {
       "sha": "65800c81b1aa85d1e5f4b0a9d515891d38cc1d15",
       "node_id": "C_kwDOABII59oAKDY1ODAwYzgxYjFhYTg1ZDFlNWY0YjBhOWQ1MTU4OTFkMzhjYzFkMTU",
@@ -8283,93 +8370,6 @@
           "sha": "751956e3ca9bb7fff8f9e13cf5cd2f1dd054f849",
           "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/751956e3ca9bb7fff8f9e13cf5cd2f1dd054f849",
           "html_url": "https://github.com/bitcoin/bitcoin/commit/751956e3ca9bb7fff8f9e13cf5cd2f1dd054f849"
-        }
-      ]
-    },
-    {
-      "sha": "e7b916b3a09d8bb86dd93e6ec1173b3afc93f5ea",
-      "node_id": "C_kwDOABII59oAKGU3YjkxNmIzYTA5ZDhiYjg2ZGQ5M2U2ZWMxMTczYjNhZmM5M2Y1ZWE",
-      "commit": {
-        "author": {
-          "name": "merge-script",
-          "email": "seb.kung@gmail.com",
-          "date": "2026-12-04T15:11:05Z"
-        },
-        "committer": {
-          "name": "merge-script",
-          "email": "seb.kung@gmail.com",
-          "date": "2026-12-04T15:11:05Z"
-        },
-        "message": "Merge bitcoin/bitcoin#36931: test: cover negative output after positive in CheckTransaction\n\n8e7e39d63ffb8c4bc5759648f46f94c7db840a21 test: cover negative output after positive in CheckTransaction (ViniciusCestarii)\n\nPull request description:\n\n  Kills mutant https://mutanthub.space/mutants/4675:\n\n  ```diff\n  diff --git a/src/consensus/tx_check.cpp b/src/consensus/tx_check.cpp\n  index 473538e..d484547 100644\n  --- a/src/consensus/tx_check.cpp\n  +++ b/src/consensus/tx_check.cpp\n  @@ -32,11 +32,11 @@ bool CheckTransaction(const CTransaction& tx, TxValidationState& state)\n       CAmount nValueOut = 0;\n       for (const auto& txout : tx.vout)\n       {\n  -        if (txout.nValue < 0)\n  +        nValueOut += txout.nValue;\n  +        if (nValueOut < 0)\n               return state.Invalid(TxValidationResult::TX_CONSENSUS, \"bad-txns-vout-negative\");\n           if (txout.nValue > MAX_MONEY)\n               return state.Invalid(TxValidationResult::TX_CONSENSUS, \"bad-txns-vout-toolarge\");\n  -        nValueOut += txout.nValue;\n           if (!MoneyRange(nValueOut))\n               return state.Invalid(TxValidationResult::TX_CONSENSUS, \"bad-txns-txouttotal-toolarge\");\n       }\n  ```\n\n  This mutant could lead to an inflation bug, and the only other check that prevents that is in `GetValueOut`.\n\nACKs for top commit:\n  mercie-ux:\n    re-ACK [8e7e39d](https://github.com/bitcoin/bitcoin/commit/8e7e39d63ffb8c4bc5759648f46f94c7db840a21)\n  nebula-21:\n    tACK 8e7e39d63ffb8c4bc5759648f46f94c7db840a21\n  brunoerg:\n    ACK 8e7e39d63ffb8c4bc5759648f46f94c7db840a21\n  sedited:\n    ACK 8e7e39d63ffb8c4bc5759648f46f94c7db840a21\n\nTree-SHA512: 1ee114851c2a38742b02400b5243245d39314679f5bf21371c1abc86f9db19da282c4806325bb6b82a32400e76b050d632dfc8d8e776856469a8694db25c3ae1",
-        "tree": {
-          "sha": "986f6cdad7202d3fe2aae71fdb652129b58f5e21",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/986f6cdad7202d3fe2aae71fdb652129b58f5e21"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/e7b916b3a09d8bb86dd93e6ec1173b3afc93f5ea",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQIzBAABCgAdFiEE8s/Eq9C5nYN+67fQm3m0VpHbQXMFAmsS2AkACgkQm3m0VpHb\nQXPYNg/9FBLksmIGhoHQC4p5wVQWIEqcS063HdMBvAFOq+aGo6+bLBhupRa2FUOF\nVPzx7v6BLjTiB/3Rkw7cnO6Hh6Vwoz2QVwGnKTKVaeyXiE5uWqQSvrfZNjE5j8Xz\nUG/T1/e768q3ZOQNIbOxleWI/r05517Mu3z5ywMIRdlnVwPSIEM+XxeXDKX6Rg4R\nLsX7mwaznsl8bHKZD/32MYM6ICDpRfWd7FcRVZGFAV6Z3ZM7oonc8MS9l7/WfkSW\nZ/rkCpBwLHz1jCA7PR8MQnZujosDmBIZ7zjqbcDvRQ2J/nq4m4oI31v+n0/NfUH/\nzEaxv3tE3b/xWbfNPW0F2x7Em2x7ZTVP8OReFHJb1aVWFeFKMIY8m5JDXFthfetO\nGYZp2/uFDoiqNityKEafqwE6iQQLBydd0m0zHIixtQ8h49hTNvwyf/VDjRxWaCUp\nCQECiQTBjujugrmnTCuRiXglw1wYyStiVX2h0t6pmYqszMxou7gucqR/ulvTkOA5\nV5hqkwmVcOo347qjqarC62dUrKaR0tqk4XjPvWMnOLk6W+ftT9pd+apl6/5Q8L9T\nv9RftbfQaDED/B7Yzed/332fPYh6WHfQlcntgVj7W8il1p8wBvP2A2PtDFaZnNVX\n+NOePaDJPL6pZuR4UbJ7DVtqyICRUMjO2+viGXkVHXosu1kltzM=\n=Smnh\n-----END PGP SIGNATURE-----",
-          "payload": "tree 986f6cdad7202d3fe2aae71fdb652129b58f5e21\nparent 847444a51750d6052b49155c441855c3c2451926\nparent 8e7e39d63ffb8c4bc5759648f46f94c7db840a21\nauthor merge-script <seb.kung@gmail.com> 1796397065 +0100\ncommitter merge-script <seb.kung@gmail.com> 1796397065 +0100\n\nMerge bitcoin/bitcoin#36931: test: cover negative output after positive in CheckTransaction\n\n8e7e39d63ffb8c4bc5759648f46f94c7db840a21 test: cover negative output after positive in CheckTransaction (ViniciusCestarii)\n\nPull request description:\n\n  Kills mutant https://mutanthub.space/mutants/4675:\n\n  ```diff\n  diff --git a/src/consensus/tx_check.cpp b/src/consensus/tx_check.cpp\n  index 473538e..d484547 100644\n  --- a/src/consensus/tx_check.cpp\n  +++ b/src/consensus/tx_check.cpp\n  @@ -32,11 +32,11 @@ bool CheckTransaction(const CTransaction& tx, TxValidationState& state)\n       CAmount nValueOut = 0;\n       for (const auto& txout : tx.vout)\n       {\n  -        if (txout.nValue < 0)\n  +        nValueOut += txout.nValue;\n  +        if (nValueOut < 0)\n               return state.Invalid(TxValidationResult::TX_CONSENSUS, \"bad-txns-vout-negative\");\n           if (txout.nValue > MAX_MONEY)\n               return state.Invalid(TxValidationResult::TX_CONSENSUS, \"bad-txns-vout-toolarge\");\n  -        nValueOut += txout.nValue;\n           if (!MoneyRange(nValueOut))\n               return state.Invalid(TxValidationResult::TX_CONSENSUS, \"bad-txns-txouttotal-toolarge\");\n       }\n  ```\n\n  This mutant could lead to an inflation bug, and the only other check that prevents that is in `GetValueOut`.\n\nACKs for top commit:\n  mercie-ux:\n    re-ACK [8e7e39d](https://github.com/bitcoin/bitcoin/commit/8e7e39d63ffb8c4bc5759648f46f94c7db840a21)\n  nebula-21:\n    tACK 8e7e39d63ffb8c4bc5759648f46f94c7db840a21\n  brunoerg:\n    ACK 8e7e39d63ffb8c4bc5759648f46f94c7db840a21\n  sedited:\n    ACK 8e7e39d63ffb8c4bc5759648f46f94c7db840a21\n\nTree-SHA512: 1ee114851c2a38742b02400b5243245d39314679f5bf21371c1abc86f9db19da282c4806325bb6b82a32400e76b050d632dfc8d8e776856469a8694db25c3ae1\n",
-          "verified_at": "2026-12-04T15:11:32Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/e7b916b3a09d8bb86dd93e6ec1173b3afc93f5ea",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/e7b916b3a09d8bb86dd93e6ec1173b3afc93f5ea",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/e7b916b3a09d8bb86dd93e6ec1173b3afc93f5ea/comments",
-      "author": {
-        "login": "sedited",
-        "id": 8421793,
-        "node_id": "MDQ6VXNlcjg0MjE3OTM=",
-        "avatar_url": "https://avatars.githubusercontent.com/u/8421793?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/sedited",
-        "html_url": "https://github.com/sedited",
-        "followers_url": "https://api.github.com/users/sedited/followers",
-        "following_url": "https://api.github.com/users/sedited/following{/other_user}",
-        "gists_url": "https://api.github.com/users/sedited/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/sedited/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/sedited/subscriptions",
-        "organizations_url": "https://api.github.com/users/sedited/orgs",
-        "repos_url": "https://api.github.com/users/sedited/repos",
-        "events_url": "https://api.github.com/users/sedited/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/sedited/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "sedited",
-        "id": 8421793,
-        "node_id": "MDQ6VXNlcjg0MjE3OTM=",
-        "avatar_url": "https://avatars.githubusercontent.com/u/8421793?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/sedited",
-        "html_url": "https://github.com/sedited",
-        "followers_url": "https://api.github.com/users/sedited/followers",
-        "following_url": "https://api.github.com/users/sedited/following{/other_user}",
-        "gists_url": "https://api.github.com/users/sedited/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/sedited/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/sedited/subscriptions",
-        "organizations_url": "https://api.github.com/users/sedited/orgs",
-        "repos_url": "https://api.github.com/users/sedited/repos",
-        "events_url": "https://api.github.com/users/sedited/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/sedited/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "847444a51750d6052b49155c441855c3c2451926",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/847444a51750d6052b49155c441855c3c2451926",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/847444a51750d6052b49155c441855c3c2451926"
-        },
-        {
-          "sha": "8e7e39d63ffb8c4bc5759648f46f94c7db840a21",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/8e7e39d63ffb8c4bc5759648f46f94c7db840a21",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/8e7e39d63ffb8c4bc5759648f46f94c7db840a21"
         }
       ]
     }
