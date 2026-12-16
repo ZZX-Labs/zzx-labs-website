@@ -1,8 +1,95 @@
 {
   "schema": "zzx-bitcoin-core-commit-mirror-v1",
-  "generated_at": "2026-12-16T07:13:08.492111Z",
+  "generated_at": "2026-12-16T18:19:59.874345Z",
   "repository": "bitcoin/bitcoin",
   "commits": [
+    {
+      "sha": "4832a03363ca1b796589556ec9ffce155dcddda3",
+      "node_id": "C_kwDOABII59oAKDQ4MzJhMDMzNjNjYTFiNzk2NTg5NTU2ZWM5ZmZjZTE1NWRjZGRkYTM",
+      "commit": {
+        "author": {
+          "name": "merge-script",
+          "email": "fanquake@gmail.com",
+          "date": "2026-12-16T08:24:28Z"
+        },
+        "committer": {
+          "name": "merge-script",
+          "email": "fanquake@gmail.com",
+          "date": "2026-12-16T08:24:28Z"
+        },
+        "message": "Merge bitcoin/bitcoin#37240: iwyu: Fix warnings in `src/policy/fees` and treat them as errors\n\n0774da6e2d5f0d2fe013f3475fe3e3401bb3d267 iwyu: Fix warnings in `src/policy/fees` and treat them as errors (Hennadii Stepanov)\n\nPull request description:\n\n  Due to the accepted naming convention, the file names in `src/test/fuzz` coincide with those elsewhere in `src`, which is part of the main code. That misleads IWYU into treating the main code headers as associated with the sources in `src/test/fuzz`. I don't think this is harmful. However, changes like https://github.com/bitcoin/bitcoin/pull/36808 involve other changes beyond their initial scope. For example, https://github.com/bitcoin/bitcoin/pull/36808 modifies `src/policy/fees/block_policy_estimator.h` because it touches `src/test/fuzz/block_policy_estimator.cpp`.\n\n  This PR fixes IWYU warnings in `src/policy/fees`, which will make the subsequent changes in https://github.com/bitcoin/bitcoin/pull/36808 more self-contained.\n\nACKs for top commit:\n  maflcko:\n    utACK 0774da6e2d5f0d2fe013f3475fe3e3401bb3d267 \ud83c\udf66\n  BrandonOdiwuor:\n    ACK 0774da6e2d5f0d2fe013f3475fe3e3401bb3d267\n\nTree-SHA512: 7fade1bea9900a684e3fbab3af731c17dd7d92c02ef5d1a26dad62f15b3e1d40d784b9c6fb984692d837fdb0deb243cb9f3375878063834b21f655c435f15a36",
+        "tree": {
+          "sha": "92f613154bce3ee3a54eaa24c60f42c25763a4e2",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/92f613154bce3ee3a54eaa24c60f42c25763a4e2"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/4832a03363ca1b796589556ec9ffce155dcddda3",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmsiSrwbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBIusQALnxTOzuQualHIzcucmu\nqN62mOj3Ur5rUxMN0Id3RfiVdJdNDPq06qAqDnSsOh29p61QvX2q8SfC0pizg4aM\n6DrVPQjx8ziO1GaNG/tJSHNqwFaB4qKuLfKFl7hAqDKJVkTfyMZOWZWi/0q6s/+6\n+tnvlUGQkqpuUiawhCpMj412y4KvqAF0ZHaRGpCZjqH/9f13N9NGqTvHlERBfM2z\nqpTx5JxOkMRjlZN6Z5nnMxR9/RKZomp72iOw+ygaYCgYz+mv7aT6iq7uM5TGttV7\n0fliLsmF4V4yUrzPFruNYvCpNvMS+/vBYCndHBUx5DHzO+ASZg/HdEGIWnI6amIQ\nJp1XnzcMWErkyM5Epb5vq+A5P6aUsdIdQgJbD4IXwDHRRdo4FHH/w0lmFBJlS6w6\nxoS7GwIgSdD93TTLkUHirqqiLgA/ImhOwSqnJOGhjb+UlnH72Ad68iCqfkLeLonf\nYZdUX/cFvb5BIpX3MsshADPrRuTm1+vYHKB04B/H7V3ZVVD2AljrPrvGZorEUY86\nuVvi91eqIhPfcZ8aTdG0Z58GT1FJ5fotAHGL1YyAbJ8AJDJdsStUk4+tG9U0Z7vB\n0c6qvlWTawjrIpSuqXgGsfEjX0qHJkm/VlRzWVX2brGev6S0AQuL0nHZ8Q4LcoTq\nWjsmV5h1hsiRN3KZ5kKRvqIT\n=Vw90\n-----END PGP SIGNATURE-----",
+          "payload": "tree 92f613154bce3ee3a54eaa24c60f42c25763a4e2\nparent 8e69dc824e5c0a3e4ef88056c21e753454676cb2\nparent 0774da6e2d5f0d2fe013f3475fe3e3401bb3d267\nauthor merge-script <fanquake@gmail.com> 1797409468 +0800\ncommitter merge-script <fanquake@gmail.com> 1797409468 +0800\n\nMerge bitcoin/bitcoin#37240: iwyu: Fix warnings in `src/policy/fees` and treat them as errors\n\n0774da6e2d5f0d2fe013f3475fe3e3401bb3d267 iwyu: Fix warnings in `src/policy/fees` and treat them as errors (Hennadii Stepanov)\n\nPull request description:\n\n  Due to the accepted naming convention, the file names in `src/test/fuzz` coincide with those elsewhere in `src`, which is part of the main code. That misleads IWYU into treating the main code headers as associated with the sources in `src/test/fuzz`. I don't think this is harmful. However, changes like https://github.com/bitcoin/bitcoin/pull/36808 involve other changes beyond their initial scope. For example, https://github.com/bitcoin/bitcoin/pull/36808 modifies `src/policy/fees/block_policy_estimator.h` because it touches `src/test/fuzz/block_policy_estimator.cpp`.\n\n  This PR fixes IWYU warnings in `src/policy/fees`, which will make the subsequent changes in https://github.com/bitcoin/bitcoin/pull/36808 more self-contained.\n\nACKs for top commit:\n  maflcko:\n    utACK 0774da6e2d5f0d2fe013f3475fe3e3401bb3d267 \ud83c\udf66\n  BrandonOdiwuor:\n    ACK 0774da6e2d5f0d2fe013f3475fe3e3401bb3d267\n\nTree-SHA512: 7fade1bea9900a684e3fbab3af731c17dd7d92c02ef5d1a26dad62f15b3e1d40d784b9c6fb984692d837fdb0deb243cb9f3375878063834b21f655c435f15a36\n",
+          "verified_at": "2026-12-16T08:24:36Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/4832a03363ca1b796589556ec9ffce155dcddda3",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/4832a03363ca1b796589556ec9ffce155dcddda3",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/4832a03363ca1b796589556ec9ffce155dcddda3/comments",
+      "author": {
+        "login": "fanquake",
+        "id": 863730,
+        "node_id": "MDQ6VXNlcjg2MzczMA==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/fanquake",
+        "html_url": "https://github.com/fanquake",
+        "followers_url": "https://api.github.com/users/fanquake/followers",
+        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
+        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
+        "organizations_url": "https://api.github.com/users/fanquake/orgs",
+        "repos_url": "https://api.github.com/users/fanquake/repos",
+        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/fanquake/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "fanquake",
+        "id": 863730,
+        "node_id": "MDQ6VXNlcjg2MzczMA==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/fanquake",
+        "html_url": "https://github.com/fanquake",
+        "followers_url": "https://api.github.com/users/fanquake/followers",
+        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
+        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
+        "organizations_url": "https://api.github.com/users/fanquake/orgs",
+        "repos_url": "https://api.github.com/users/fanquake/repos",
+        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/fanquake/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "8e69dc824e5c0a3e4ef88056c21e753454676cb2",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/8e69dc824e5c0a3e4ef88056c21e753454676cb2",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/8e69dc824e5c0a3e4ef88056c21e753454676cb2"
+        },
+        {
+          "sha": "0774da6e2d5f0d2fe013f3475fe3e3401bb3d267",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/0774da6e2d5f0d2fe013f3475fe3e3401bb3d267",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/0774da6e2d5f0d2fe013f3475fe3e3401bb3d267"
+        }
+      ]
+    },
     {
       "sha": "8e69dc824e5c0a3e4ef88056c21e753454676cb2",
       "node_id": "C_kwDOABII59oAKDhlNjlkYzgyNGU1YzBhM2U0ZWY4ODA1NmMyMWU3NTM0NTQ2NzZjYjI",
@@ -348,6 +435,88 @@
           "sha": "75ea12038f55964e73cdf913639e6c7544c1d3ed",
           "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/75ea12038f55964e73cdf913639e6c7544c1d3ed",
           "html_url": "https://github.com/bitcoin/bitcoin/commit/75ea12038f55964e73cdf913639e6c7544c1d3ed"
+        }
+      ]
+    },
+    {
+      "sha": "0774da6e2d5f0d2fe013f3475fe3e3401bb3d267",
+      "node_id": "C_kwDOABII59oAKDA3NzRkYTZlMmQ1ZjBkMmZlMDEzZjM0NzVmZTNlMzQwMWJiM2QyNjc",
+      "commit": {
+        "author": {
+          "name": "Hennadii Stepanov",
+          "email": "32963518+hebasto@users.noreply.github.com",
+          "date": "2026-12-15T12:24:07Z"
+        },
+        "committer": {
+          "name": "Hennadii Stepanov",
+          "email": "32963518+hebasto@users.noreply.github.com",
+          "date": "2026-12-15T12:24:07Z"
+        },
+        "message": "iwyu: Fix warnings in `src/policy/fees` and treat them as errors\n\nThe changes in `src/test/*` add includes of headers that were previously\nincluded transitively.",
+        "tree": {
+          "sha": "f6645b2811192ecc87e738c29e78dc553c11cdf4",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/f6645b2811192ecc87e738c29e78dc553c11cdf4"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/0774da6e2d5f0d2fe013f3475fe3e3401bb3d267",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQIzBAABCgAdFiEE0dvyxLlvLev0wWZUQQEIES5+qB8FAmshMWcACgkQQQEIES5+\nqB/sARAAgVz+ycj9HYkJ82cyBWx23icY+RJgPzqbYsT1jPW+QOmkkBr2kuiNdPYY\nAYeCosR63K7u+uPvh2ZJ963/MFoUa7XGCktFhAxuh3w/keuHBDP9b0qK4COAYRRj\ncYtOI6zZkPrp76hat3vdkCEDOyXBLh1r39E6CZYrCzRo+/anfhVWdkuVaN9sGs1D\n2MyBWvlmacehPI5M7gJHEUvSyQB5O0okoPkoki6AfJqr7WKUDVB08BIFELu70ulW\nNjZ7yTdW4iZ+gZhrMp6UNgREVfsndgTz9kz3zwbt/BwYLTkLIYlvQlPRgnySHEGK\nMzk6y+i4yUbW9z3y6wQCG32Uj8eBg8fKTXtEEKajbkOmdeYXhZEa5BKriJ5Jssxd\nkWtSdUTQoF7k36ioOYRie30hEmLVrqo7ZCtJ9aCkMIJGTUjsEiwztQv4VzwLLE3Q\nHpOloHrJx8RZXAZkHfL/OfK8jS/iElzUBYBqW/kk7wP+xWXopEcQL4oiWY/jhaji\nZjWNgXC1IHOoxRspRte7z3dIvwx29dwJ6sY5ijsPwrrDmwrkB6Kyd/N991WhyEul\nHOs8HXPeNN1+M4RLrj3DtYD/jgKTjz0Rqky6xEh2MyyIH2xdOdkqC+L45J9jh319\nAiVpjk26PVkmtx+nM3QfI6DY6cRyUDrc4EjM70uq3ECJJLvLjp0=\n=vviF\n-----END PGP SIGNATURE-----",
+          "payload": "tree f6645b2811192ecc87e738c29e78dc553c11cdf4\nparent 0956e86333dd4511b29854a9bfa5cb83a84a0700\nauthor Hennadii Stepanov <32963518+hebasto@users.noreply.github.com> 1797337447 +0000\ncommitter Hennadii Stepanov <32963518+hebasto@users.noreply.github.com> 1797337447 +0000\n\niwyu: Fix warnings in `src/policy/fees` and treat them as errors\n\nThe changes in `src/test/*` add includes of headers that were previously\nincluded transitively.\n",
+          "verified_at": "2026-12-15T12:24:16Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/0774da6e2d5f0d2fe013f3475fe3e3401bb3d267",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/0774da6e2d5f0d2fe013f3475fe3e3401bb3d267",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/0774da6e2d5f0d2fe013f3475fe3e3401bb3d267/comments",
+      "author": {
+        "login": "hebasto",
+        "id": 32963518,
+        "node_id": "MDQ6VXNlcjMyOTYzNTE4",
+        "avatar_url": "https://avatars.githubusercontent.com/u/32963518?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/hebasto",
+        "html_url": "https://github.com/hebasto",
+        "followers_url": "https://api.github.com/users/hebasto/followers",
+        "following_url": "https://api.github.com/users/hebasto/following{/other_user}",
+        "gists_url": "https://api.github.com/users/hebasto/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/hebasto/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/hebasto/subscriptions",
+        "organizations_url": "https://api.github.com/users/hebasto/orgs",
+        "repos_url": "https://api.github.com/users/hebasto/repos",
+        "events_url": "https://api.github.com/users/hebasto/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/hebasto/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "hebasto",
+        "id": 32963518,
+        "node_id": "MDQ6VXNlcjMyOTYzNTE4",
+        "avatar_url": "https://avatars.githubusercontent.com/u/32963518?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/hebasto",
+        "html_url": "https://github.com/hebasto",
+        "followers_url": "https://api.github.com/users/hebasto/followers",
+        "following_url": "https://api.github.com/users/hebasto/following{/other_user}",
+        "gists_url": "https://api.github.com/users/hebasto/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/hebasto/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/hebasto/subscriptions",
+        "organizations_url": "https://api.github.com/users/hebasto/orgs",
+        "repos_url": "https://api.github.com/users/hebasto/repos",
+        "events_url": "https://api.github.com/users/hebasto/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/hebasto/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "0956e86333dd4511b29854a9bfa5cb83a84a0700",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/0956e86333dd4511b29854a9bfa5cb83a84a0700",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/0956e86333dd4511b29854a9bfa5cb83a84a0700"
         }
       ]
     },
@@ -8031,175 +8200,6 @@
           "sha": "09016de2e884370bbe28d79017d5405df109f553",
           "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/09016de2e884370bbe28d79017d5405df109f553",
           "html_url": "https://github.com/bitcoin/bitcoin/commit/09016de2e884370bbe28d79017d5405df109f553"
-        }
-      ]
-    },
-    {
-      "sha": "09016de2e884370bbe28d79017d5405df109f553",
-      "node_id": "C_kwDOABII59oAKDA5MDE2ZGUyZTg4NDM3MGJiZTI4ZDc5MDE3ZDU0MDVkZjEwOWY1NTM",
-      "commit": {
-        "author": {
-          "name": "fanquake",
-          "email": "fanquake@gmail.com",
-          "date": "2026-08-06T09:29:30Z"
-        },
-        "committer": {
-          "name": "fanquake",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-05T18:03:33Z"
-        },
-        "message": "refactor: add missing [[noreturn]] attributes",
-        "tree": {
-          "sha": "f258c80d49c196686a159edaa3dd744406ed1811",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/f258c80d49c196686a159edaa3dd744406ed1811"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/09016de2e884370bbe28d79017d5405df109f553",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmsUUfUbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBihsQALvaapivOlv+lyHrHKWK\ngC83d+NwmbWdRlakIurXu+nbxW77XqwP3JkQCMabmEZFIRNixoE2OT2X4GLxIBMd\nx4vgEECS/MvwUW5FZ4CKHRxPc19ySijYJxryUJyyO0ahnXQN05kiIshWmrJObjRK\njZKcv+rkOTwgieV9HzqJcCeUG+6CgnEFRtGUmWl4EVQGDCgfFiYLeS8JUc6/E1zq\njRqVOppSz05zvKBdfe+iePQ6rWTh4t9DjZ0OLhhT2c3SuMmGAGhUf1pVcHsA8h23\nd+KXL27i64N1s71qiZrv/CFFwLGcLWTtE2hbcDow4pqob5x2D7/E0E8OGpMElnOJ\nfBOGbMj7emmKc7YEB5A0ieZz4m8SkuOJtAZfO5OfO19nrG1Lv8tpniIgep8Ga5vu\nGPCi+FiYIIah5JdxR1tG0YVBqfJTSzieZUjhN7V+tx/27QVq9A2WZkjaRpCBBafL\nsKqW1nTgJuPPJwA0FXs705wPkToVXz19qxkLkP+fcrPEHnluazwfaV7AtSkwVuKp\nLqova8681Ykeuk4tk3deosAifa54fDGMjfGIOQ9tC2BZ7IunImRygQzUsuATQJTj\nYbs+vBAFEktv3b00CUPH5/SH1s7QHgnUMjcUQvZNZhydLTmgsMaWKjzGrpThL6bP\nB6TTw3uqc8rp35AzY/wHYGEe\n=zjkY\n-----END PGP SIGNATURE-----",
-          "payload": "tree f258c80d49c196686a159edaa3dd744406ed1811\nparent e8a59362c9589f327f87a30b3ce03cd7d1bb3edc\nauthor fanquake <fanquake@gmail.com> 1786008570 +0100\ncommitter fanquake <fanquake@gmail.com> 1796493813 +0000\n\nrefactor: add missing [[noreturn]] attributes\n",
-          "verified_at": "2026-12-05T18:29:18Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/09016de2e884370bbe28d79017d5405df109f553",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/09016de2e884370bbe28d79017d5405df109f553",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/09016de2e884370bbe28d79017d5405df109f553/comments",
-      "author": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "e8a59362c9589f327f87a30b3ce03cd7d1bb3edc",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/e8a59362c9589f327f87a30b3ce03cd7d1bb3edc",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/e8a59362c9589f327f87a30b3ce03cd7d1bb3edc"
-        }
-      ]
-    },
-    {
-      "sha": "e8a59362c9589f327f87a30b3ce03cd7d1bb3edc",
-      "node_id": "C_kwDOABII59oAKGU4YTU5MzYyYzk1ODlmMzI3Zjg3YTMwYjNjZTAzY2Q3ZDFiYjNlZGM",
-      "commit": {
-        "author": {
-          "name": "merge-script",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-05T17:00:04Z"
-        },
-        "committer": {
-          "name": "merge-script",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-05T17:00:04Z"
-        },
-        "message": "Merge bitcoin/bitcoin#36820: refactor: remove more dead code\n\n1fdc122104714fb3c1a32ed47bc3ef6238239bea sign: remove unused merkle_root parameter from CreateMuSig2Nonce (fanquake)\na74575efaa395737a3ca3cffddf60ec6df0b4f62 qt: remove unused CONNECTIONS_NONE (fanquake)\nc54b1f851dfe9a3431ebb240de613f225e721829 qt: remove unused RPCConsole::MC_ERROR and MC_DEBUG (fanquake)\ne00725893c2540105af78e455699ab66dd2c4d70 qt: remove unused couldSignInputs psbtx parameter (fanquake)\ne207f89acdad0a4306cfe3a9fe4aaa6f21a97bae wallet: remove unused last_client parameter from LoadLegacyWalletRecords (fanquake)\n8c260313498b009e59f68b798bf0294c6ece992d qt: remove unused RPCConsole::cachedNodeids (fanquake)\n15384fcfe914057839a70b7bf4f231d09d9b545a net: remove unused const CConnman::ForEachNode overload (fanquake)\n6269fc9844fe9f502263508b8706d01ea1bc1825 torcontrol: remove commented-out cookie AUTHENTICATE command (fanquake)\n5eda364170c15f3db2e6651cea6dd0b6bf53dda4 rest: remove no-op InterruptREST (fanquake)\n19c49e85a62ac48fda61984ca74a379e6c70d923 ui: remove unused CClientUIInterface::SECURE flag (fanquake)\n92f37114a9b8f855b2b83ab4736473c219947673 test: remove unused CMutableTransaction in orphanage peer_dos_limits (fanquake)\n2656b53a228b19387cb81a47802b61783cd793cb test: remove unused block copies in TestBasicMining (fanquake)\n993aa07d5060f2f4d2110d4b226c7cfe6ab7e3d2 bench: remove unused accumulator in MuHashPrecompute (fanquake)\ndf3dac57830a8d2c60bdf328b7125a7b2a521981 bitcoind: remove unused std::any context in AppInit (fanquake)\n0c43d611ec88305b9fa5adaada437f7f3a77abbc bitcoin-chainstate: remove unused m_expected_valid_block (fanquake)\nbdf096650b3925f3797053905aa40e034d1c1e5e wallet: remove unused CoinsResult::TypesCount (fanquake)\nd70c3eda41cdab3de3316d2af0ca73423fe4e78a rpc: remove write-only input_txos from scantxoutset (fanquake)\n1acf631ba09268af9a4e538601c410bc6fff2221 policy: remove unused STANDARD_NOT_MANDATORY_VERIFY_FLAGS (fanquake)\nc48ee24cd03ed9e0013fba79181b0d935f7f748a serialize: remove unused unique_ptr<const T> serialization (fanquake)\n6a77e96fecef3c0a47e14ce6185bfa4016610b13 util: remove unused util::insert overloads (fanquake)\ne01e874c565e7ecf112ffd45b9bbe0e1949be228 util: remove unused TokenBucket clock and duration aliases (fanquake)\n20756d22706ccdbf25b75ffacb968e73e0b314dd ui: remove unused CClientUIInterface::ICON_MASK (fanquake)\nf207ced7fea92aa32bd54d38e4fcce465398f901 serialize: remove unused GetSizeOfVarInt (fanquake)\n1834eee08821710924ebc94b1b5992e85fb1d166 fees: remove unused FeeCalculation::best_height (fanquake)\n80738f9ab27a1352fd0c818c1749df4dfc18f443 descriptor: remove unused ctx parameter from InferXOnlyPubkey (fanquake)\n\nPull request description:\n\n  Similar to #36509. Also generally related to #36167.\n\nACKs for top commit:\n  stickies-v:\n    re-ACK 1fdc122104714fb3c1a32ed47bc3ef6238239bea\n\nTree-SHA512: bc4e98831fb6cb777ab45a5a89a10bd05fd7c3e40c3d6cdbcb065a5df8058a2e839d36b3aa312afea3db7fffe4cd9f927e51751bbb4e4580a2672ab6adea56bd",
-        "tree": {
-          "sha": "95ade5425bae5eca7d7dc32ff9dd03863dd50ee8",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/95ade5425bae5eca7d7dc32ff9dd03863dd50ee8"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/e8a59362c9589f327f87a30b3ce03cd7d1bb3edc",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmsUQxQbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBs80P/iQ2M6MNQwzanXUGe5ud\njkYvk6lrHWVVmWG9a2pF/7Jun/QQSEEqxwKJAv8CfIS3MtLZxaORBe9j01ySpTiM\nMfL7UDYSOp4b9twwzQept2Ss0YtVEovqHwUePY2pozOAxBee7TCXvy2QUHSL++EN\nncTjPUZRN87G5c432fgc7ksOXvO2zuP+ZrGrcwY9tnOeR8KlhTmO6fBEtr2bAB+b\nQH+OFB+3Q6YkCP4e2htwcXJU9vtFqF6mMQO5oZsChM+tij7AH/bL3qDPOV3m1zbb\nJMuoWxgHZXRstuINDujGVYPFtptgdXaxphj7SJI/DICuNcUPxPjaVXEXoJzLKoQu\nhNbkXuDTwCG6W3959Gnr0Yoba28TYQvXd5t8/uxmz2TB+9ZAZ4/Hg4nNnja9pMAL\nm4urN1SPStM1QII7CtMDLUQiYZF6wa+sH+z1q6aa4f8VW5tVPls8xzFzeLfC6aQy\nFepo3LCsRpWRfUizRDsAaTolJD9mU8a1X11ueVMtStjVLfUjpnTleNsAPI7bf+MB\n3EGZIE45yJNkZjCL0qAlHkIxx37nBUjJeDkALv3b2P4QKeizkqN65HBqX+HuB+oJ\nPkQDp4o84PMGhWRUo7GgqfG07OSulOsKbqMw67WR/jdrpzPcryv0TJbqjtV4N0NK\n6Otp92pxt3rdVS9F+zDMY2HC\n=rgea\n-----END PGP SIGNATURE-----",
-          "payload": "tree 95ade5425bae5eca7d7dc32ff9dd03863dd50ee8\nparent b19224528fe86de20fc59cd85094c618cfbdd315\nparent 1fdc122104714fb3c1a32ed47bc3ef6238239bea\nauthor merge-script <fanquake@gmail.com> 1796490004 +0000\ncommitter merge-script <fanquake@gmail.com> 1796490004 +0000\n\nMerge bitcoin/bitcoin#36820: refactor: remove more dead code\n\n1fdc122104714fb3c1a32ed47bc3ef6238239bea sign: remove unused merkle_root parameter from CreateMuSig2Nonce (fanquake)\na74575efaa395737a3ca3cffddf60ec6df0b4f62 qt: remove unused CONNECTIONS_NONE (fanquake)\nc54b1f851dfe9a3431ebb240de613f225e721829 qt: remove unused RPCConsole::MC_ERROR and MC_DEBUG (fanquake)\ne00725893c2540105af78e455699ab66dd2c4d70 qt: remove unused couldSignInputs psbtx parameter (fanquake)\ne207f89acdad0a4306cfe3a9fe4aaa6f21a97bae wallet: remove unused last_client parameter from LoadLegacyWalletRecords (fanquake)\n8c260313498b009e59f68b798bf0294c6ece992d qt: remove unused RPCConsole::cachedNodeids (fanquake)\n15384fcfe914057839a70b7bf4f231d09d9b545a net: remove unused const CConnman::ForEachNode overload (fanquake)\n6269fc9844fe9f502263508b8706d01ea1bc1825 torcontrol: remove commented-out cookie AUTHENTICATE command (fanquake)\n5eda364170c15f3db2e6651cea6dd0b6bf53dda4 rest: remove no-op InterruptREST (fanquake)\n19c49e85a62ac48fda61984ca74a379e6c70d923 ui: remove unused CClientUIInterface::SECURE flag (fanquake)\n92f37114a9b8f855b2b83ab4736473c219947673 test: remove unused CMutableTransaction in orphanage peer_dos_limits (fanquake)\n2656b53a228b19387cb81a47802b61783cd793cb test: remove unused block copies in TestBasicMining (fanquake)\n993aa07d5060f2f4d2110d4b226c7cfe6ab7e3d2 bench: remove unused accumulator in MuHashPrecompute (fanquake)\ndf3dac57830a8d2c60bdf328b7125a7b2a521981 bitcoind: remove unused std::any context in AppInit (fanquake)\n0c43d611ec88305b9fa5adaada437f7f3a77abbc bitcoin-chainstate: remove unused m_expected_valid_block (fanquake)\nbdf096650b3925f3797053905aa40e034d1c1e5e wallet: remove unused CoinsResult::TypesCount (fanquake)\nd70c3eda41cdab3de3316d2af0ca73423fe4e78a rpc: remove write-only input_txos from scantxoutset (fanquake)\n1acf631ba09268af9a4e538601c410bc6fff2221 policy: remove unused STANDARD_NOT_MANDATORY_VERIFY_FLAGS (fanquake)\nc48ee24cd03ed9e0013fba79181b0d935f7f748a serialize: remove unused unique_ptr<const T> serialization (fanquake)\n6a77e96fecef3c0a47e14ce6185bfa4016610b13 util: remove unused util::insert overloads (fanquake)\ne01e874c565e7ecf112ffd45b9bbe0e1949be228 util: remove unused TokenBucket clock and duration aliases (fanquake)\n20756d22706ccdbf25b75ffacb968e73e0b314dd ui: remove unused CClientUIInterface::ICON_MASK (fanquake)\nf207ced7fea92aa32bd54d38e4fcce465398f901 serialize: remove unused GetSizeOfVarInt (fanquake)\n1834eee08821710924ebc94b1b5992e85fb1d166 fees: remove unused FeeCalculation::best_height (fanquake)\n80738f9ab27a1352fd0c818c1749df4dfc18f443 descriptor: remove unused ctx parameter from InferXOnlyPubkey (fanquake)\n\nPull request description:\n\n  Similar to #36509. Also generally related to #36167.\n\nACKs for top commit:\n  stickies-v:\n    re-ACK 1fdc122104714fb3c1a32ed47bc3ef6238239bea\n\nTree-SHA512: bc4e98831fb6cb777ab45a5a89a10bd05fd7c3e40c3d6cdbcb065a5df8058a2e839d36b3aa312afea3db7fffe4cd9f927e51751bbb4e4580a2672ab6adea56bd\n",
-          "verified_at": "2026-12-05T17:00:10Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/e8a59362c9589f327f87a30b3ce03cd7d1bb3edc",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/e8a59362c9589f327f87a30b3ce03cd7d1bb3edc",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/e8a59362c9589f327f87a30b3ce03cd7d1bb3edc/comments",
-      "author": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "b19224528fe86de20fc59cd85094c618cfbdd315",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/b19224528fe86de20fc59cd85094c618cfbdd315",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/b19224528fe86de20fc59cd85094c618cfbdd315"
-        },
-        {
-          "sha": "1fdc122104714fb3c1a32ed47bc3ef6238239bea",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/1fdc122104714fb3c1a32ed47bc3ef6238239bea",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/1fdc122104714fb3c1a32ed47bc3ef6238239bea"
         }
       ]
     }
