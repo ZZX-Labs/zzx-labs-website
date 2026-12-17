@@ -1,8 +1,95 @@
 {
   "schema": "zzx-github-commits-mirror-v1",
-  "generated_at": "2026-12-17T03:35:13.870230Z",
+  "generated_at": "2026-12-17T21:05:23.767905Z",
   "repository": "bitcoin/bitcoin",
   "commits": [
+    {
+      "sha": "90895b370b047d7419a57ff192d76c65520173f3",
+      "node_id": "C_kwDOABII59oAKDkwODk1YjM3MGIwNDdkNzQxOWE1N2ZmMTkyZDc2YzY1NTIwMTczZjM",
+      "commit": {
+        "author": {
+          "name": "Ryan Ofsky",
+          "email": "ryan@ofsky.org",
+          "date": "2026-12-17T19:03:33Z"
+        },
+        "committer": {
+          "name": "Ryan Ofsky",
+          "email": "ryan@ofsky.org",
+          "date": "2026-12-17T19:14:10Z"
+        },
+        "message": "Merge bitcoin/bitcoin#36204: http: disconnect clients that never finish a request\n\nc2f6c84e1b0fab51a1bb2f6badd07df5481a6340 http: disconnect clients that never finish a request (janb84)\nbf3e83c53a8187d775d74367ae47cc97d7208f0d test: cover HTTP connection slot exhaustion by unfinished requests (janb84)\n\nPull request description:\n\n  The -rpcservertimeout timer only measures inactivity. Every read from a client resets it, so a client that keeps sending bytes without ever completing a request can hold the connection for ever.\n\n  Connection slots are capped by default 16 or by -rpcmaxconnections. Once those slots are taken, the server stops accepting new connections. Because no request ever completes the authentication functions are never hit.\n  The impact is low because RPC port binds to localhost by default, so this is a robustness fix rather than a remotely exploitable security issue.\n\n  <details> <summary> How to reproduce </summary>\n\n  To reproduce: start a node with -rpcmaxconnections=2, open two sockets, and write \"GET / HTTP/1.1\\r\\n\" one byte at a time with ten seconds between bytes. bitcoin-cli getblockcount then hangs until one of the (trickling) sockets is closed.\n\n  </details>\n\n  The fix adds a second deadline next to the idle timer. It is armed on the first byte of a request and expires after -rpcservertimeout (the same value as the idle timer). This timer also does not resets or is extended by later reads. Completing request parsing clears the deadline, so a long-running RPC keeps its connection as before. The deadline is deferred while a worker holds the request, for the same reason the idle timer is. It is restarted while response bytes\n  are written, because the client cannot start a new request during that window. -rpcservertimeout=0 disables both timers. No new option is added.\n\n  Disclaimer this bug is found by utilizing ASTRA. Verified using KIMI 3 and Claude.\n\nACKs for top commit:\n  winterrdog:\n    ACK c2f6c84e1b0fab51a1bb2f6badd07df5481a6340. code reviewed and tested\n  hodlinator:\n    re-ACK c2f6c84e1b0fab51a1bb2f6badd07df5481a6340\n  pinheadmz:\n    ACK c2f6c84e1b0fab51a1bb2f6badd07df5481a6340\n\nTree-SHA512: fdb2284176b81bf7915d752c2f37c432a44b15b4cf15923f5d51eadcb9d311d5a686914cd7d54c9a3c5aa56e3b958e391de1a5007d10929130e331e2f11b648e",
+        "tree": {
+          "sha": "decc3b7931909066560a738a683df886db0df913",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/decc3b7931909066560a738a683df886db0df913"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/90895b370b047d7419a57ff192d76c65520173f3",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQIzBAABCgAdFiEETRs9Xsuhp+BTce6+RoAOMPx0imYFAmskNIIACgkQRoAOMPx0\nimYpDQ/+IK8WNUFftOdDaKc0mWGEW80B7j/MJ+69+46pyAu8UMEYIWrrocVzZjhA\nQ0m94HA96HC8dPB4XDui9FSlf/ySYqIX/ahO5y3Xz2nauY3geQoOVAfUQuSU/ceV\nwC2ESDaCW3grAgu9SEJiyw9BaDf/ZRUHL6i9NHcbExEPSoLa8SB1QI6dX9ii9JhP\n4tY5FS0/pD2hY/OkFZVe+/ZRouE0+2ios/mH2Wr5XRxizFzIKR+EOhP0YAszv8YA\nPuPo30gnnNoyUEnhxHH3IInYQpqc2SCXYg78pBMljUeCIHhlqAHcOlpnzvk3pr7m\n2Ahc8fgxMshB+Lr4nzmqaGZlQXGCMrYkeylyff/7O7i9ATUqZ1a1cyO71m/LfyYz\nWT0eeFg4c/ioSmErYLil1GguF64s1gK/hq0jWb8qer/JCqDPHCRK9kujGfbvuSaX\ndxOrz1q5wTNWAM+5rUQci5Jx0ERStw3Ar1mbHzBWxX1cIm3Xodhcj+twHqmosVQ/\nnpN0CtaY2HugLsztgagJucdsnOdDGy6ebG99KZOlCef8g7XB2xR46WYKd3CZnaBe\n/Gouw3iiQ3EOXfOgKS3KTVI/DKCuA0+HfKrYln5ARTiJycakdXkzW7tMOZ0NO8PE\nmdMczcT3uIzNmBLTRJWNFg9mddhIeCsiz+Chr4/04NW9DGwOy/s=\n=it7C\n-----END PGP SIGNATURE-----",
+          "payload": "tree decc3b7931909066560a738a683df886db0df913\nparent e5c0f0b3eeaaf4e8f8beb54616b9ca0b23d09c75\nparent c2f6c84e1b0fab51a1bb2f6badd07df5481a6340\nauthor Ryan Ofsky <ryan@ofsky.org> 1797534213 -0500\ncommitter Ryan Ofsky <ryan@ofsky.org> 1797534850 -0500\n\nMerge bitcoin/bitcoin#36204: http: disconnect clients that never finish a request\n\nc2f6c84e1b0fab51a1bb2f6badd07df5481a6340 http: disconnect clients that never finish a request (janb84)\nbf3e83c53a8187d775d74367ae47cc97d7208f0d test: cover HTTP connection slot exhaustion by unfinished requests (janb84)\n\nPull request description:\n\n  The -rpcservertimeout timer only measures inactivity. Every read from a client resets it, so a client that keeps sending bytes without ever completing a request can hold the connection for ever.\n\n  Connection slots are capped by default 16 or by -rpcmaxconnections. Once those slots are taken, the server stops accepting new connections. Because no request ever completes the authentication functions are never hit.\n  The impact is low because RPC port binds to localhost by default, so this is a robustness fix rather than a remotely exploitable security issue.\n\n  <details> <summary> How to reproduce </summary>\n\n  To reproduce: start a node with -rpcmaxconnections=2, open two sockets, and write \"GET / HTTP/1.1\\r\\n\" one byte at a time with ten seconds between bytes. bitcoin-cli getblockcount then hangs until one of the (trickling) sockets is closed.\n\n  </details>\n\n  The fix adds a second deadline next to the idle timer. It is armed on the first byte of a request and expires after -rpcservertimeout (the same value as the idle timer). This timer also does not resets or is extended by later reads. Completing request parsing clears the deadline, so a long-running RPC keeps its connection as before. The deadline is deferred while a worker holds the request, for the same reason the idle timer is. It is restarted while response bytes\n  are written, because the client cannot start a new request during that window. -rpcservertimeout=0 disables both timers. No new option is added.\n\n  Disclaimer this bug is found by utilizing ASTRA. Verified using KIMI 3 and Claude.\n\nACKs for top commit:\n  winterrdog:\n    ACK c2f6c84e1b0fab51a1bb2f6badd07df5481a6340. code reviewed and tested\n  hodlinator:\n    re-ACK c2f6c84e1b0fab51a1bb2f6badd07df5481a6340\n  pinheadmz:\n    ACK c2f6c84e1b0fab51a1bb2f6badd07df5481a6340\n\nTree-SHA512: fdb2284176b81bf7915d752c2f37c432a44b15b4cf15923f5d51eadcb9d311d5a686914cd7d54c9a3c5aa56e3b958e391de1a5007d10929130e331e2f11b648e\n",
+          "verified_at": "2026-12-17T19:14:17Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/90895b370b047d7419a57ff192d76c65520173f3",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/90895b370b047d7419a57ff192d76c65520173f3",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/90895b370b047d7419a57ff192d76c65520173f3/comments",
+      "author": {
+        "login": "ryanofsky",
+        "id": 7133040,
+        "node_id": "MDQ6VXNlcjcxMzMwNDA=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/7133040?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/ryanofsky",
+        "html_url": "https://github.com/ryanofsky",
+        "followers_url": "https://api.github.com/users/ryanofsky/followers",
+        "following_url": "https://api.github.com/users/ryanofsky/following{/other_user}",
+        "gists_url": "https://api.github.com/users/ryanofsky/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/ryanofsky/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/ryanofsky/subscriptions",
+        "organizations_url": "https://api.github.com/users/ryanofsky/orgs",
+        "repos_url": "https://api.github.com/users/ryanofsky/repos",
+        "events_url": "https://api.github.com/users/ryanofsky/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/ryanofsky/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "ryanofsky",
+        "id": 7133040,
+        "node_id": "MDQ6VXNlcjcxMzMwNDA=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/7133040?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/ryanofsky",
+        "html_url": "https://github.com/ryanofsky",
+        "followers_url": "https://api.github.com/users/ryanofsky/followers",
+        "following_url": "https://api.github.com/users/ryanofsky/following{/other_user}",
+        "gists_url": "https://api.github.com/users/ryanofsky/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/ryanofsky/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/ryanofsky/subscriptions",
+        "organizations_url": "https://api.github.com/users/ryanofsky/orgs",
+        "repos_url": "https://api.github.com/users/ryanofsky/repos",
+        "events_url": "https://api.github.com/users/ryanofsky/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/ryanofsky/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "e5c0f0b3eeaaf4e8f8beb54616b9ca0b23d09c75",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/e5c0f0b3eeaaf4e8f8beb54616b9ca0b23d09c75",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/e5c0f0b3eeaaf4e8f8beb54616b9ca0b23d09c75"
+        },
+        {
+          "sha": "c2f6c84e1b0fab51a1bb2f6badd07df5481a6340",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/c2f6c84e1b0fab51a1bb2f6badd07df5481a6340",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/c2f6c84e1b0fab51a1bb2f6badd07df5481a6340"
+        }
+      ]
+    },
     {
       "sha": "e5c0f0b3eeaaf4e8f8beb54616b9ca0b23d09c75",
       "node_id": "C_kwDOABII59oAKGU1YzBmMGIzZWVhYWY0ZThmOGJlYjU0NjE2YjljYTBiMjNkMDljNzU",
@@ -1543,88 +1630,6 @@
           "sha": "f3136990412781b6d7e95ee34d405712fe6559a8",
           "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/f3136990412781b6d7e95ee34d405712fe6559a8",
           "html_url": "https://github.com/bitcoin/bitcoin/commit/f3136990412781b6d7e95ee34d405712fe6559a8"
-        }
-      ]
-    },
-    {
-      "sha": "54d8d3efd8c8e7850ecc7588e6d9c6d85d6cd888",
-      "node_id": "C_kwDOABII59oAKDU0ZDhkM2VmZDhjOGU3ODUwZWNjNzU4OGU2ZDljNmQ4NWQ2Y2Q4ODg",
-      "commit": {
-        "author": {
-          "name": "fanquake",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-13T06:08:33Z"
-        },
-        "committer": {
-          "name": "fanquake",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-13T06:11:05Z"
-        },
-        "message": "depends: capnp 1.6.1",
-        "tree": {
-          "sha": "43b45786a38f316c892107fec7da4dfce3f4a444",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/43b45786a38f316c892107fec7da4dfce3f4a444"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/54d8d3efd8c8e7850ecc7588e6d9c6d85d6cd888",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmseNvkbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBDZ0QALaUipY/KUq/Ua6YK22J\nct+2WANbAPmXgbjf8Q71SkrrHfID1MJfAbt+vwO+ezDW1Zat2gcy3W9+RErAkbaR\n/xvEMbmGoXuJrp+4ISnh2vdngdqhjgSFjFXB/RM0DnXJfteS5ce8Mnvd4ByK7vlV\ns2gL0Ayzwdlvhs3Veu5IB6Io4nNnAl2lLxuKHnNbk/wRI3p0R8ffTP4JKL+fJWrE\ndu8BUytnHR3YjwoYbHYzZ0KLPpwcaM+kREHdVun/wQVZMvwg5Yze1BdEP7ferNZV\nRB+ub2FR6SkOjZDzw6+joe3CgXs20xs63+MCK51KKR0ppvK9nGQa9zUrp8y/IwYm\n8wZPHZlLz/3QNPiQbZFFxa/nHvxfFXRC38fOjKRrr8EaEuJwe3fXWsOeDQ1Kwqi/\nBlQEVxIknyxodISxhgXO8Oen+JAPOjowE7BU2NbBZwfwICgXM5IObYSDnRh/LWdN\ngDtt3m3nPHqAkaN1Q2VD1g27H1Mdp2KX3PUCxK9K8Vnz84pd/Ay5Za/JzttetWfB\nxGdLPeDYqMPOQitmP+VOFvlmlGpUtee1nX+4S4rvX3p50FIE6ISVi58HSzmboyia\nCfbxZsjc1LiMR9b6yFUoyRktkqWZz3uM1kVUzo/6abeGIoesNbVqyt3NcK6vrmVR\nWJBrGYlrCPSZayIJaK4gM47y\n=K84w\n-----END PGP SIGNATURE-----",
-          "payload": "tree 43b45786a38f316c892107fec7da4dfce3f4a444\nparent 65800c81b1aa85d1e5f4b0a9d515891d38cc1d15\nauthor fanquake <fanquake@gmail.com> 1797142113 +0800\ncommitter fanquake <fanquake@gmail.com> 1797142265 +0800\n\ndepends: capnp 1.6.1\n",
-          "verified_at": "2026-12-13T08:41:06Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/54d8d3efd8c8e7850ecc7588e6d9c6d85d6cd888",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/54d8d3efd8c8e7850ecc7588e6d9c6d85d6cd888",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/54d8d3efd8c8e7850ecc7588e6d9c6d85d6cd888/comments",
-      "author": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "65800c81b1aa85d1e5f4b0a9d515891d38cc1d15",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/65800c81b1aa85d1e5f4b0a9d515891d38cc1d15",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/65800c81b1aa85d1e5f4b0a9d515891d38cc1d15"
         }
       ]
     }
