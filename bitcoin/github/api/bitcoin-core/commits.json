@@ -1,8 +1,95 @@
 {
   "schema": "zzx-bitcoin-core-commit-mirror-v1",
-  "generated_at": "2026-12-20T09:46:21.593894Z",
+  "generated_at": "2026-12-20T15:43:01.537618Z",
   "repository": "bitcoin/bitcoin",
   "commits": [
+    {
+      "sha": "9ab12903885e3b1309d643fd5c15e8790d31831f",
+      "node_id": "C_kwDOABII59oAKDlhYjEyOTAzODg1ZTNiMTMwOWQ2NDNmZDVjMTVlODc5MGQzMTgzMWY",
+      "commit": {
+        "author": {
+          "name": "merge-script",
+          "email": "fanquake@gmail.com",
+          "date": "2026-12-20T15:25:35Z"
+        },
+        "committer": {
+          "name": "merge-script",
+          "email": "fanquake@gmail.com",
+          "date": "2026-12-20T15:25:35Z"
+        },
+        "message": "Merge bitcoin/bitcoin#37248: iwyu: Fix warnings in `src/policy` and treat such warnings as errors\n\n29436f24df145c074e8998235edad8782b711ce9 iwyu: Fix warnings in `src/policy` and treat such warnings as errors (Hennadii Stepanov)\n\nPull request description:\n\n  Due to the accepted naming convention, the file names in `src/test/fuzz` coincide with those elsewhere in `src`, which is part of the main code. That misleads IWYU into treating the main code headers as associated with the sources in `src/test/fuzz`. I don't think this is harmful. However, changes like https://github.com/bitcoin/bitcoin/pull/36808 involve other changes beyond their initial scope. For example, https://github.com/bitcoin/bitcoin/pull/36808 modifies `src/policy/rbf.h` because it touches `src/test/fuzz/rbf.cpp`.\n\n  This PR fixes IWYU warnings in `src/policy`, which will make the subsequent changes in https://github.com/bitcoin/bitcoin/pull/36808 more self-contained.\n\n  Similar to bitcoin/bitcoin#37240.\n\nACKs for top commit:\n  BrandonOdiwuor:\n    ACK 29436f24df145c074e8998235edad8782b711ce9\n  maflcko:\n    utACK 29436f24df145c074e8998235edad8782b711ce9 \ud83d\udc55\n\nTree-SHA512: 1c4b74f87f3bcb4fc66789274290d9b804759d45547ab6cd5c74c2e1464ad3028afe0e93841facf0010c391cbbe790a638b74d7b2f5bc993930c515f05155f0c",
+        "tree": {
+          "sha": "89adf1a3867f042abb8a778ec16a362d9bc11e95",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/89adf1a3867f042abb8a778ec16a362d9bc11e95"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/9ab12903885e3b1309d643fd5c15e8790d31831f",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmsn83AbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBLFYP/R7KDNCRUG3Pd/Z97VFG\nkp33Y6WONXBBq1CDILQ4Xgh0xskoNOpPj6sSBERxiYQXO52xsFzUwNOUpoCU+97b\nE8QRrTLRlAUVKD7WM3xVsFEFzxjasiOTp4LWM94MyHbCgodrYBv8vbZN/Q/zkMuH\np4W7EBdjD69yOn2a88d5rbN7LYbrTnZcAvvPX0O6lqHx5iB9B+D4cOlQJYZ+M929\nJMkVVGGm1Uk4SfUMKysjU9M5rAQj3Jm7baTbFH8p045xK5AgVVqy7hffT1ddD9D7\n7RisR6Rn+Wn9TVfzla2Gb/qixhltxN9wFXBaOUZ/dkSQ0f1PuZtRsh9AYqn0vZIX\nAVnE9LSK+0B8U9TiZRyvaPZrs2CAHrgEk33P77VywaN//KUpElmTnIxS+KHNzRLV\nf9Fd2E8wG++HkUUZh0mjodsuCUNroYf+Cfnd037Dp9flTJ39pE02Ax6+ZHpAHqJ7\n/sD5RPh7pslrt+Ac0paD34JZyyH8vts1fZN/oPYOYjROc1YCTl/D70zoRRL8K6YT\nwolBJ4MxE8GZOmBYtuxNIn+tuBS/kw31UXe9BCL9W1a+UM/p2atwq98Ugom0JJzo\naQXFelD7pHpKsTytiZk7wDnRVaG9NLt6ss0bA+TG4hq4qlGr2sO9YdUAOzR0BMaa\nSldXWPBlaVy7xnVTi06pThAA\n=y3N3\n-----END PGP SIGNATURE-----",
+          "payload": "tree 89adf1a3867f042abb8a778ec16a362d9bc11e95\nparent fa1cd87f2223bfa5617cb7c583c826ddf34a3a87\nparent 29436f24df145c074e8998235edad8782b711ce9\nauthor merge-script <fanquake@gmail.com> 1797780335 +0800\ncommitter merge-script <fanquake@gmail.com> 1797780335 +0800\n\nMerge bitcoin/bitcoin#37248: iwyu: Fix warnings in `src/policy` and treat such warnings as errors\n\n29436f24df145c074e8998235edad8782b711ce9 iwyu: Fix warnings in `src/policy` and treat such warnings as errors (Hennadii Stepanov)\n\nPull request description:\n\n  Due to the accepted naming convention, the file names in `src/test/fuzz` coincide with those elsewhere in `src`, which is part of the main code. That misleads IWYU into treating the main code headers as associated with the sources in `src/test/fuzz`. I don't think this is harmful. However, changes like https://github.com/bitcoin/bitcoin/pull/36808 involve other changes beyond their initial scope. For example, https://github.com/bitcoin/bitcoin/pull/36808 modifies `src/policy/rbf.h` because it touches `src/test/fuzz/rbf.cpp`.\n\n  This PR fixes IWYU warnings in `src/policy`, which will make the subsequent changes in https://github.com/bitcoin/bitcoin/pull/36808 more self-contained.\n\n  Similar to bitcoin/bitcoin#37240.\n\nACKs for top commit:\n  BrandonOdiwuor:\n    ACK 29436f24df145c074e8998235edad8782b711ce9\n  maflcko:\n    utACK 29436f24df145c074e8998235edad8782b711ce9 \ud83d\udc55\n\nTree-SHA512: 1c4b74f87f3bcb4fc66789274290d9b804759d45547ab6cd5c74c2e1464ad3028afe0e93841facf0010c391cbbe790a638b74d7b2f5bc993930c515f05155f0c\n",
+          "verified_at": "2026-12-20T15:25:42Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/9ab12903885e3b1309d643fd5c15e8790d31831f",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/9ab12903885e3b1309d643fd5c15e8790d31831f",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/9ab12903885e3b1309d643fd5c15e8790d31831f/comments",
+      "author": {
+        "login": "fanquake",
+        "id": 863730,
+        "node_id": "MDQ6VXNlcjg2MzczMA==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/fanquake",
+        "html_url": "https://github.com/fanquake",
+        "followers_url": "https://api.github.com/users/fanquake/followers",
+        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
+        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
+        "organizations_url": "https://api.github.com/users/fanquake/orgs",
+        "repos_url": "https://api.github.com/users/fanquake/repos",
+        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/fanquake/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "fanquake",
+        "id": 863730,
+        "node_id": "MDQ6VXNlcjg2MzczMA==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/fanquake",
+        "html_url": "https://github.com/fanquake",
+        "followers_url": "https://api.github.com/users/fanquake/followers",
+        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
+        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
+        "organizations_url": "https://api.github.com/users/fanquake/orgs",
+        "repos_url": "https://api.github.com/users/fanquake/repos",
+        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/fanquake/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "fa1cd87f2223bfa5617cb7c583c826ddf34a3a87",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/fa1cd87f2223bfa5617cb7c583c826ddf34a3a87",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/fa1cd87f2223bfa5617cb7c583c826ddf34a3a87"
+        },
+        {
+          "sha": "29436f24df145c074e8998235edad8782b711ce9",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/29436f24df145c074e8998235edad8782b711ce9",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/29436f24df145c074e8998235edad8782b711ce9"
+        }
+      ]
+    },
     {
       "sha": "fa1cd87f2223bfa5617cb7c583c826ddf34a3a87",
       "node_id": "C_kwDOABII59oAKGZhMWNkODdmMjIyM2JmYTU2MTdjYjdjNTgzYzgyNmRkZjM0YTNhODc",
@@ -1836,6 +1923,88 @@
           "sha": "eae1f9b168cb67fbf7c023e42efa944813ece25a",
           "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/eae1f9b168cb67fbf7c023e42efa944813ece25a",
           "html_url": "https://github.com/bitcoin/bitcoin/commit/eae1f9b168cb67fbf7c023e42efa944813ece25a"
+        }
+      ]
+    },
+    {
+      "sha": "29436f24df145c074e8998235edad8782b711ce9",
+      "node_id": "C_kwDOABII59oAKDI5NDM2ZjI0ZGYxNDVjMDc0ZTg5OTgyMzVlZGFkODc4MmI3MTFjZTk",
+      "commit": {
+        "author": {
+          "name": "Hennadii Stepanov",
+          "email": "32963518+hebasto@users.noreply.github.com",
+          "date": "2026-12-16T12:38:28Z"
+        },
+        "committer": {
+          "name": "Hennadii Stepanov",
+          "email": "32963518+hebasto@users.noreply.github.com",
+          "date": "2026-12-16T12:38:28Z"
+        },
+        "message": "iwyu: Fix warnings in `src/policy` and treat such warnings as errors\n\nThe changes in files outside `src/policy` add direct includes for\nheaders that were previously included only transitively.",
+        "tree": {
+          "sha": "87a80022f8caa98dd50f2236eceb170afe089269",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/87a80022f8caa98dd50f2236eceb170afe089269"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/29436f24df145c074e8998235edad8782b711ce9",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQIzBAABCgAdFiEE0dvyxLlvLev0wWZUQQEIES5+qB8FAmsihkQACgkQQQEIES5+\nqB/Vqg/+I3DEwQ/wz6jzd7EsgC6qySOadIIXKWmmvzqRoV+Y86J5uoJouSHMbEki\no3NMGnQBr9UkGYr5h19qz1KGLLBmyWSg07GK5VrzBIlFaVS9eh3u0KfraheAk+U5\nj8DDcp2j/NhuqscA2REQRGZyJAPLyaCJQ/nGOsZWU/08AQIvohezRkxwmqZtxJVg\nyYdHjvns7ol4avoiVKWmhf5+e73WPWHbGWMqRHYcgeWA8857pKRbsHejZ6p2cvoJ\n0qFWYiWc3OoQANCHgoNd1mDYvhwh/gGE71DVR59RZQad3RxBZgS1mjd5mIoSE0xM\n0pt+cWxcCBnVdb2ehK9EVkGFbRl/jvguMmDj9Iwx9ikIhA6oVkxf1SuAsuP5DXkI\nZ5d70u96ZZXRKkz/4LIudoqYh7dceuOGyiM0udAjRwDqjYN+EH0maFPw+VWaH8jc\nHL/m0SueNwFg9ZcI798myHKzXh4lcRlZmbRt7jv5p3Mxb1ERFry25UEvRG4iWmMT\nOsQqiz0KN69IvDlw28YHzZVhjC0b6tZCj4xzPWUnNR4y+i/xGFz6/rOlEkrUR6yk\nuQjO4eOFA/tPO0MbNJJlcTwM/fi/rEo1x4KhgueY70t2vOp1nGREQPHZSD8judDJ\nc2FeSxBchp032/aKLVn1766uD4Eh382fS0um3IQxnkEdy2UdydU=\n=GRp3\n-----END PGP SIGNATURE-----",
+          "payload": "tree 87a80022f8caa98dd50f2236eceb170afe089269\nparent 4832a03363ca1b796589556ec9ffce155dcddda3\nauthor Hennadii Stepanov <32963518+hebasto@users.noreply.github.com> 1797424708 +0000\ncommitter Hennadii Stepanov <32963518+hebasto@users.noreply.github.com> 1797424708 +0000\n\niwyu: Fix warnings in `src/policy` and treat such warnings as errors\n\nThe changes in files outside `src/policy` add direct includes for\nheaders that were previously included only transitively.\n",
+          "verified_at": "2026-12-16T12:39:36Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/29436f24df145c074e8998235edad8782b711ce9",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/29436f24df145c074e8998235edad8782b711ce9",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/29436f24df145c074e8998235edad8782b711ce9/comments",
+      "author": {
+        "login": "hebasto",
+        "id": 32963518,
+        "node_id": "MDQ6VXNlcjMyOTYzNTE4",
+        "avatar_url": "https://avatars.githubusercontent.com/u/32963518?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/hebasto",
+        "html_url": "https://github.com/hebasto",
+        "followers_url": "https://api.github.com/users/hebasto/followers",
+        "following_url": "https://api.github.com/users/hebasto/following{/other_user}",
+        "gists_url": "https://api.github.com/users/hebasto/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/hebasto/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/hebasto/subscriptions",
+        "organizations_url": "https://api.github.com/users/hebasto/orgs",
+        "repos_url": "https://api.github.com/users/hebasto/repos",
+        "events_url": "https://api.github.com/users/hebasto/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/hebasto/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "hebasto",
+        "id": 32963518,
+        "node_id": "MDQ6VXNlcjMyOTYzNTE4",
+        "avatar_url": "https://avatars.githubusercontent.com/u/32963518?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/hebasto",
+        "html_url": "https://github.com/hebasto",
+        "followers_url": "https://api.github.com/users/hebasto/followers",
+        "following_url": "https://api.github.com/users/hebasto/following{/other_user}",
+        "gists_url": "https://api.github.com/users/hebasto/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/hebasto/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/hebasto/subscriptions",
+        "organizations_url": "https://api.github.com/users/hebasto/orgs",
+        "repos_url": "https://api.github.com/users/hebasto/repos",
+        "events_url": "https://api.github.com/users/hebasto/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/hebasto/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "4832a03363ca1b796589556ec9ffce155dcddda3",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/4832a03363ca1b796589556ec9ffce155dcddda3",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/4832a03363ca1b796589556ec9ffce155dcddda3"
         }
       ]
     },
@@ -7971,175 +8140,6 @@
           "sha": "bc02b54377d73fc51bd5d4da3861794ca9ee1b99",
           "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/bc02b54377d73fc51bd5d4da3861794ca9ee1b99",
           "html_url": "https://github.com/bitcoin/bitcoin/commit/bc02b54377d73fc51bd5d4da3861794ca9ee1b99"
-        }
-      ]
-    },
-    {
-      "sha": "a898aee700b4a5e69fa32b8eadf70c2e5777f3b3",
-      "node_id": "C_kwDOABII59oAKGE4OThhZWU3MDBiNGE1ZTY5ZmEzMmI4ZWFkZjcwYzJlNTc3N2YzYjM",
-      "commit": {
-        "author": {
-          "name": "merge-script",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-08T09:18:55Z"
-        },
-        "committer": {
-          "name": "merge-script",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-08T09:18:55Z"
-        },
-        "message": "Merge bitcoin/bitcoin#37123: doc: fix pre-push-hook reference in verify-commits\n\n79df06f2dfbc0f3abc91ca3ab1d9d63e59928fc3 doc: fix pre-push-hook reference in verify-commits (EkoEdyP)\n\nPull request description:\n\n  `pre-push-hook.sh` moved to the maintainer-tools repository in 888857c551 (#35235), but contrib/verify-commits/README.md still lists it as part of that folder. This updates the intro to point at maintainer-tools, matching how contrib/README.md refers to github-merge.py.\n\n  `git grep -nF pre-push-hook` shows this README is the only remaining reference.\n\nACKs for top commit:\n  fanquake:\n    ACK 79df06f2dfbc0f3abc91ca3ab1d9d63e59928fc3\n\nTree-SHA512: 4e19e7b371f3181cb5d4d97332d65b31f2195e2a2ef593540afab199c614bafb4a7d440bec713c7f541f3359da519ead67e8753db9fc5c1ddc0798c346c5da15",
-        "tree": {
-          "sha": "1d8df2a6c3f544c469ff22c82537bf1a3c3a5265",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/1d8df2a6c3f544c469ff22c82537bf1a3c3a5265"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/a898aee700b4a5e69fa32b8eadf70c2e5777f3b3",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmsXy38bFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBkrUP/3E8P5EikqS9TmBZbp52\nXJA1gGIne7TkvYm2LekATobtSUj0QnaPIdt9fUEXlscFNZxP/g/LG7WRaaKyVJEp\n2JuJ95nDvsxjq4+4B7bifteb8jLY9iAkHHAmgvmp0NictNCThdo1dTzaV/CyR/mJ\n4+KBNix5h44DqYw922Br5uZRFy7/MR34c3HlWHEmdFVv2CRT0XSb/vlq0/ILtPp+\nvAri+ivWbbANzwWNE5zDqbG/1hbys7TcLIt5d71zOIrGP+Y9a+pzFMpfI/5Qgexq\n36xZC0U91FOJb2W/89tonLYvAf56bS+pmVWbhlg9XXy1bqB9TiWxsjrTzB1Ka7Dp\nkV3CLoXLJgDTYS5OAL5cH59/ue+2rxhZASM8upxPVtN8iS8bTnEzl289oWyOe0cd\nPG+RYXfdal2yTDW2V8B/3iraGwa5QZHMXfscaG40qI9naC7SiKKw+NWvmLiBhokn\nRdXcZ32ungmEVnMkZlMNGah1M0+dOZkENiAW9TFgQsq9jtmD+/Rk0b/r5FUfjHqa\nBP3wGaGqCQg3R+LUquGZex5DpEy3hmZPSI0Ycs9OfoCwrTcPCTduPnPGLwX7ucYQ\n1S7BjvIRfh/3aLsQXARZKMkQ9Vn8t5taEW2sEoi5EAU485Eo/ZSRaUN+4ky3TqZ9\nQ419g22d0irIsrpnMHrUXbnv\n=n6qf\n-----END PGP SIGNATURE-----",
-          "payload": "tree 1d8df2a6c3f544c469ff22c82537bf1a3c3a5265\nparent eae1f9b168cb67fbf7c023e42efa944813ece25a\nparent 79df06f2dfbc0f3abc91ca3ab1d9d63e59928fc3\nauthor merge-script <fanquake@gmail.com> 1796721535 +0000\ncommitter merge-script <fanquake@gmail.com> 1796721535 +0000\n\nMerge bitcoin/bitcoin#37123: doc: fix pre-push-hook reference in verify-commits\n\n79df06f2dfbc0f3abc91ca3ab1d9d63e59928fc3 doc: fix pre-push-hook reference in verify-commits (EkoEdyP)\n\nPull request description:\n\n  `pre-push-hook.sh` moved to the maintainer-tools repository in 888857c551 (#35235), but contrib/verify-commits/README.md still lists it as part of that folder. This updates the intro to point at maintainer-tools, matching how contrib/README.md refers to github-merge.py.\n\n  `git grep -nF pre-push-hook` shows this README is the only remaining reference.\n\nACKs for top commit:\n  fanquake:\n    ACK 79df06f2dfbc0f3abc91ca3ab1d9d63e59928fc3\n\nTree-SHA512: 4e19e7b371f3181cb5d4d97332d65b31f2195e2a2ef593540afab199c614bafb4a7d440bec713c7f541f3359da519ead67e8753db9fc5c1ddc0798c346c5da15\n",
-          "verified_at": "2026-12-08T09:19:00Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/a898aee700b4a5e69fa32b8eadf70c2e5777f3b3",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/a898aee700b4a5e69fa32b8eadf70c2e5777f3b3",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/a898aee700b4a5e69fa32b8eadf70c2e5777f3b3/comments",
-      "author": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "eae1f9b168cb67fbf7c023e42efa944813ece25a",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/eae1f9b168cb67fbf7c023e42efa944813ece25a",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/eae1f9b168cb67fbf7c023e42efa944813ece25a"
-        },
-        {
-          "sha": "79df06f2dfbc0f3abc91ca3ab1d9d63e59928fc3",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/79df06f2dfbc0f3abc91ca3ab1d9d63e59928fc3",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/79df06f2dfbc0f3abc91ca3ab1d9d63e59928fc3"
-        }
-      ]
-    },
-    {
-      "sha": "bc02b54377d73fc51bd5d4da3861794ca9ee1b99",
-      "node_id": "C_kwDOABII59oAKGJjMDJiNTQzNzdkNzNmYzUxYmQ1ZDRkYTM4NjE3OTRjYTllZTFiOTk",
-      "commit": {
-        "author": {
-          "name": "will",
-          "email": "will@256k1.dev",
-          "date": "2026-12-04T11:13:09Z"
-        },
-        "committer": {
-          "name": "will",
-          "email": "will@256k1.dev",
-          "date": "2026-12-08T08:48:32Z"
-        },
-        "message": "ci: share frozen checkout step between cross jobs\n\nJobs that run natively on cross-built binaries must check out the commit\nrecorded by record-frozen-commit, so the tests match the build even if\nthe merge ref moves between jobs or a job is re-run. Each job spelled\nout this checkout step by hand, which makes it easy to copy the regular\nCHECKOUT anchor by mistake when adding a new cross-build job.\n\nDefine the step once as an anchor so later jobs can reuse it.",
-        "tree": {
-          "sha": "3b025f9840571fa921888ae98a6d3d1a7687d415",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/3b025f9840571fa921888ae98a6d3d1a7687d415"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/bc02b54377d73fc51bd5d4da3861794ca9ee1b99",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQIzBAABCgAdFiEEoAg2YPI1onAAzTyBzm7EmUXBfqYFAmsXxGAACgkQzm7EmUXB\nfqbQnQ//fOA3b2LHWjxQCBiwIIRFK4Q+XS9vQr6MGg/Wba1cmK8tQT5YaMVY7THD\nTvVH050U64AaO/wLHdAgc6wuHh7W79c16zWnXVBCcAHthjqH8wFpXsKTAtMXy5Uq\nNOhND/KPyQ2IJaEpKkHIMAKiTPmBssSyT8ob3CKxZ1RXJUGaNMDmh+/+rw268rwp\nox2mc6wLOrOIE04fXHZiuQjPDegIYnuzYpxHdmJujuHZRO4QkFloHXCyV8KanOZL\n2FTFHBgPLLrqh7ubEPhW33JYfepTrvChXTCV9cK6LQHBcHk4iBI6ydHKuG6lWSMN\nsy+OVIw+Jk8wYu55OCX93ztAUcB+Jk01vyyjUZwfx9OxPOA1aMGhhw4jvmw1Lktl\n42D7jUBW0r68TpaOnT61ogPh1jKZIvgQJ/+Uj3+SEfaGJ4Nnt5qEJEOaeQNJaKvp\nhUR0Z2qfjhaGShEZVwhzby9yQrDZNEd20C6yp4H7yc2ZxHhTp+LbO45Wjg/iR1vW\n7G50SsfUug36NpbNl0OW9fLGtVsGJafmEozyZN0Lp3+zEmJEL5joS5CAXN2kxBL9\nWMQ7towAwPVNhlT+yIaarXuOu5dRyzfZMAnaATl96fQlF72qnLNgi8hpGPaBRIQH\nEflT94WLgcSQByzMLS1O3mWDUsCFLwBRhKQ1diETMkp+h31G3A0=\n=oaCg\n-----END PGP SIGNATURE-----",
-          "payload": "tree 3b025f9840571fa921888ae98a6d3d1a7687d415\nparent 1c7278f7e1faea920d13107715022983b5d67b59\nauthor will <will@256k1.dev> 1796382789 +0000\ncommitter will <will@256k1.dev> 1796719712 +0000\n\nci: share frozen checkout step between cross jobs\n\nJobs that run natively on cross-built binaries must check out the commit\nrecorded by record-frozen-commit, so the tests match the build even if\nthe merge ref moves between jobs or a job is re-run. Each job spelled\nout this checkout step by hand, which makes it easy to copy the regular\nCHECKOUT anchor by mistake when adding a new cross-build job.\n\nDefine the step once as an anchor so later jobs can reuse it.\n",
-          "verified_at": "2026-12-08T09:34:44Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/bc02b54377d73fc51bd5d4da3861794ca9ee1b99",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/bc02b54377d73fc51bd5d4da3861794ca9ee1b99",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/bc02b54377d73fc51bd5d4da3861794ca9ee1b99/comments",
-      "author": {
-        "login": "willcl-ark",
-        "id": 6606587,
-        "node_id": "MDQ6VXNlcjY2MDY1ODc=",
-        "avatar_url": "https://avatars.githubusercontent.com/u/6606587?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/willcl-ark",
-        "html_url": "https://github.com/willcl-ark",
-        "followers_url": "https://api.github.com/users/willcl-ark/followers",
-        "following_url": "https://api.github.com/users/willcl-ark/following{/other_user}",
-        "gists_url": "https://api.github.com/users/willcl-ark/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/willcl-ark/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/willcl-ark/subscriptions",
-        "organizations_url": "https://api.github.com/users/willcl-ark/orgs",
-        "repos_url": "https://api.github.com/users/willcl-ark/repos",
-        "events_url": "https://api.github.com/users/willcl-ark/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/willcl-ark/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "willcl-ark",
-        "id": 6606587,
-        "node_id": "MDQ6VXNlcjY2MDY1ODc=",
-        "avatar_url": "https://avatars.githubusercontent.com/u/6606587?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/willcl-ark",
-        "html_url": "https://github.com/willcl-ark",
-        "followers_url": "https://api.github.com/users/willcl-ark/followers",
-        "following_url": "https://api.github.com/users/willcl-ark/following{/other_user}",
-        "gists_url": "https://api.github.com/users/willcl-ark/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/willcl-ark/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/willcl-ark/subscriptions",
-        "organizations_url": "https://api.github.com/users/willcl-ark/orgs",
-        "repos_url": "https://api.github.com/users/willcl-ark/repos",
-        "events_url": "https://api.github.com/users/willcl-ark/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/willcl-ark/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "1c7278f7e1faea920d13107715022983b5d67b59",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/1c7278f7e1faea920d13107715022983b5d67b59",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/1c7278f7e1faea920d13107715022983b5d67b59"
         }
       ]
     }
