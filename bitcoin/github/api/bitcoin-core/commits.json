@@ -1,8 +1,95 @@
 {
   "schema": "zzx-bitcoin-core-commit-mirror-v1",
-  "generated_at": "2026-12-23T01:09:58.871147Z",
+  "generated_at": "2026-12-23T07:11:12.179962Z",
   "repository": "bitcoin/bitcoin",
   "commits": [
+    {
+      "sha": "8ad94f37f2cf165440b048b8f535f116488e12dc",
+      "node_id": "C_kwDOABII59oAKDhhZDk0ZjM3ZjJjZjE2NTQ0MGIwNDhiOGY1MzVmMTE2NDg4ZTEyZGM",
+      "commit": {
+        "author": {
+          "name": "merge-script",
+          "email": "fanquake@gmail.com",
+          "date": "2026-12-23T02:00:02Z"
+        },
+        "committer": {
+          "name": "merge-script",
+          "email": "fanquake@gmail.com",
+          "date": "2026-12-23T02:00:02Z"
+        },
+        "message": "Merge bitcoin/bitcoin#37307: test: match the address and amount on the same sendall output\n\n9eb810815d4b52dccfdad02e3d48141a1162f8d3 test: match the address and amount on the same sendall output (L\u0151rinc)\n\nPull request description:\n\n  **Problem:** When sweeping a wallet with `sendall`, you can pay a fixed amount to one recipient and send the rest to another.\n  Since #24118, the `sendall` tests have accepted any payment of the expected amount, regardless of who received it (so even swapping the two payments would go unnoticed).\n\n  **Fix:** This test-only change checks that each recipient gets the expected amount.\n\n  <details>\n  <summary>Manual reproducer</summary>\n\n  ```diff\n  diff --git a/src/wallet/rpc/spend.cpp b/src/wallet/rpc/spend.cpp\n  --- a/src/wallet/rpc/spend.cpp\n  +++ b/src/wallet/rpc/spend.cpp\n  @@ -1629,0 +1630 @@\n  +            if (rawTx.vout.size() == 2) std::swap(rawTx.vout[0].nValue, rawTx.vout[1].nValue);\n  ```\n\n  Before the fix, `sendall_and_spend` misses the swapped amounts, but afterwards it fails with `AssertionError: Output to <address> not present or wrong amount`.\n  </details>\n\nACKs for top commit:\n  maflcko:\n    lgtm ACK 9eb810815d4b52dccfdad02e3d48141a1162f8d3\n  rkrux:\n    lgtm ACK 9eb810815d4b52dccfdad02e3d48141a1162f8d3\n\nTree-SHA512: 4c83311793fc5f5cfafefa297d93c311e8124014199a687fa542a91f68c1d81201598116e85ee65a3d5356f5e7446d3f15cf3b213b0ed25444521a906f436efa",
+        "tree": {
+          "sha": "c6bec672b3c039925cc982b3a184cb66af1ac3fd",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/c6bec672b3c039925cc982b3a184cb66af1ac3fd"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/8ad94f37f2cf165440b048b8f535f116488e12dc",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmsrKyIbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBjoMP/jbNINQqGkt21nQ57xod\nWWbtmTl6DyRDW2ZL+qxoxuqV+bxvAqOO3DV/s6USh5TGuvocVqfF6ecUSvRDcu33\nXUmiCZ1cW2XIUeCLKoMqlrg+Ca/6FuAmMnQsbnKaHsU8nN4cNjy4Z3wjTgJ0o3px\naPXkZd2MRn8RLsKIQWP7M+EmE52AttRZygDJXFA2QGZoix6UpumbKXt5CIfmzobG\nrr4bzuMn6qkiOPN7aleCFGtyIqgsbOmpQ+F4mXWCfXbf4bAb0TBib7g+3tUxFINq\nWR/tRdeeBokkQ7p2cq1BV95q/IkA9bw31X33IUvIH2k9lNzcgSFhOt7fN7+QwuAs\nMfxVpjbPiGdAUFGbEk1QNGsUkjgjsbrdcZH6D0Lr5V32X7MnI+JJf6HdOPqZchqn\nTf/b0jYh7cr/TMR3f4DZfMZK24ggZl8ycU8JCFMYknHRkwmfMPV0fKF/oA4oqvzv\n8xHVY+SOsUWJWc5PaSmDwDIgvLXcc6jIE4KGISJihJeAJXXpbVoGhoFCL0/NNxLJ\nwIfnLWwTz6F2x2Zz2gecplx7vRceSPmgQfUtNk+seinaUpohKyDZKR5zEmAFsiD9\nphprc0Ej3R2IKBizFgbVcRmHz4zdTEC82l7bbOrLEGZNC9pbVkaLYfczVbKwR39h\npzpUKQnHxuUsyb5m3qhhRfU8\n=amMT\n-----END PGP SIGNATURE-----",
+          "payload": "tree c6bec672b3c039925cc982b3a184cb66af1ac3fd\nparent 8261ea557ccd135beec6848c048f302988c37a60\nparent 9eb810815d4b52dccfdad02e3d48141a1162f8d3\nauthor merge-script <fanquake@gmail.com> 1797991202 +0800\ncommitter merge-script <fanquake@gmail.com> 1797991202 +0800\n\nMerge bitcoin/bitcoin#37307: test: match the address and amount on the same sendall output\n\n9eb810815d4b52dccfdad02e3d48141a1162f8d3 test: match the address and amount on the same sendall output (L\u0151rinc)\n\nPull request description:\n\n  **Problem:** When sweeping a wallet with `sendall`, you can pay a fixed amount to one recipient and send the rest to another.\n  Since #24118, the `sendall` tests have accepted any payment of the expected amount, regardless of who received it (so even swapping the two payments would go unnoticed).\n\n  **Fix:** This test-only change checks that each recipient gets the expected amount.\n\n  <details>\n  <summary>Manual reproducer</summary>\n\n  ```diff\n  diff --git a/src/wallet/rpc/spend.cpp b/src/wallet/rpc/spend.cpp\n  --- a/src/wallet/rpc/spend.cpp\n  +++ b/src/wallet/rpc/spend.cpp\n  @@ -1629,0 +1630 @@\n  +            if (rawTx.vout.size() == 2) std::swap(rawTx.vout[0].nValue, rawTx.vout[1].nValue);\n  ```\n\n  Before the fix, `sendall_and_spend` misses the swapped amounts, but afterwards it fails with `AssertionError: Output to <address> not present or wrong amount`.\n  </details>\n\nACKs for top commit:\n  maflcko:\n    lgtm ACK 9eb810815d4b52dccfdad02e3d48141a1162f8d3\n  rkrux:\n    lgtm ACK 9eb810815d4b52dccfdad02e3d48141a1162f8d3\n\nTree-SHA512: 4c83311793fc5f5cfafefa297d93c311e8124014199a687fa542a91f68c1d81201598116e85ee65a3d5356f5e7446d3f15cf3b213b0ed25444521a906f436efa\n",
+          "verified_at": "2026-12-23T02:00:09Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/8ad94f37f2cf165440b048b8f535f116488e12dc",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/8ad94f37f2cf165440b048b8f535f116488e12dc",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/8ad94f37f2cf165440b048b8f535f116488e12dc/comments",
+      "author": {
+        "login": "fanquake",
+        "id": 863730,
+        "node_id": "MDQ6VXNlcjg2MzczMA==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/fanquake",
+        "html_url": "https://github.com/fanquake",
+        "followers_url": "https://api.github.com/users/fanquake/followers",
+        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
+        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
+        "organizations_url": "https://api.github.com/users/fanquake/orgs",
+        "repos_url": "https://api.github.com/users/fanquake/repos",
+        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/fanquake/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "fanquake",
+        "id": 863730,
+        "node_id": "MDQ6VXNlcjg2MzczMA==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/fanquake",
+        "html_url": "https://github.com/fanquake",
+        "followers_url": "https://api.github.com/users/fanquake/followers",
+        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
+        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
+        "organizations_url": "https://api.github.com/users/fanquake/orgs",
+        "repos_url": "https://api.github.com/users/fanquake/repos",
+        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/fanquake/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "8261ea557ccd135beec6848c048f302988c37a60",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/8261ea557ccd135beec6848c048f302988c37a60",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/8261ea557ccd135beec6848c048f302988c37a60"
+        },
+        {
+          "sha": "9eb810815d4b52dccfdad02e3d48141a1162f8d3",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/9eb810815d4b52dccfdad02e3d48141a1162f8d3",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/9eb810815d4b52dccfdad02e3d48141a1162f8d3"
+        }
+      ]
+    },
     {
       "sha": "8261ea557ccd135beec6848c048f302988c37a60",
       "node_id": "C_kwDOABII59oAKDgyNjFlYTU1N2NjZDEzNWJlZWM2ODQ4YzA0OGYzMDI5ODhjMzdhNjA",
@@ -338,6 +425,88 @@
           "sha": "049757d6b5e9ea74b3ed0efd2bd47362306cb0d2",
           "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/049757d6b5e9ea74b3ed0efd2bd47362306cb0d2",
           "html_url": "https://github.com/bitcoin/bitcoin/commit/049757d6b5e9ea74b3ed0efd2bd47362306cb0d2"
+        }
+      ]
+    },
+    {
+      "sha": "9eb810815d4b52dccfdad02e3d48141a1162f8d3",
+      "node_id": "C_kwDOABII59oAKDllYjgxMDgxNWQ0YjUyZGNjZmRhZDAyZTNkNDgxNDFhMTE2MmY4ZDM",
+      "commit": {
+        "author": {
+          "name": "L\u0151rinc",
+          "email": "pap.lorinc@gmail.com",
+          "date": "2026-12-20T15:01:16Z"
+        },
+        "committer": {
+          "name": "L\u0151rinc",
+          "email": "pap.lorinc@gmail.com",
+          "date": "2026-12-21T11:12:40Z"
+        },
+        "message": "test: match the address and amount on the same sendall output\n\nSince `and` binds more tightly than `or`, a matching amount alone\nsatisfies the assertion. Even swapping the expected recipients in\n`sendall_and_spend` goes unnoticed.\n\nGroup the optional amount check so the address must always match.",
+        "tree": {
+          "sha": "64930e26fda61140a55a14cc5da5a16594077df7",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/64930e26fda61140a55a14cc5da5a16594077df7"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/9eb810815d4b52dccfdad02e3d48141a1162f8d3",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niJEEABYKADkWIQQiU97U54YbP0PlTVgnCd/LLYEwhwUCaykJqBsUgAAAAAAEAA5t\nYW51MiwyLjUrMS4xMiwwLDMACgkQJwnfyy2BMIdC7QD/TjFBm9nwVY1btS+X6yCb\nbfYlbeqPbwFvXuACqq6s1JUBAIJXRvZMQLdsjDf03NvwqWLgXct3EFuV5i0ZKhWm\nBJoK\n=QsrM\n-----END PGP SIGNATURE-----",
+          "payload": "tree 64930e26fda61140a55a14cc5da5a16594077df7\nparent 33ef812fcaa650c3baa28ac8717ed7a5ec3923d1\nauthor L\u0151rinc <pap.lorinc@gmail.com> 1797778876 +0100\ncommitter L\u0151rinc <pap.lorinc@gmail.com> 1797851560 +0100\n\ntest: match the address and amount on the same sendall output\n\nSince `and` binds more tightly than `or`, a matching amount alone\nsatisfies the assertion. Even swapping the expected recipients in\n`sendall_and_spend` goes unnoticed.\n\nGroup the optional amount check so the address must always match.\n",
+          "verified_at": "2026-12-21T12:33:04Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/9eb810815d4b52dccfdad02e3d48141a1162f8d3",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/9eb810815d4b52dccfdad02e3d48141a1162f8d3",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/9eb810815d4b52dccfdad02e3d48141a1162f8d3/comments",
+      "author": {
+        "login": "l0rinc",
+        "id": 1841944,
+        "node_id": "MDQ6VXNlcjE4NDE5NDQ=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/1841944?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/l0rinc",
+        "html_url": "https://github.com/l0rinc",
+        "followers_url": "https://api.github.com/users/l0rinc/followers",
+        "following_url": "https://api.github.com/users/l0rinc/following{/other_user}",
+        "gists_url": "https://api.github.com/users/l0rinc/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/l0rinc/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/l0rinc/subscriptions",
+        "organizations_url": "https://api.github.com/users/l0rinc/orgs",
+        "repos_url": "https://api.github.com/users/l0rinc/repos",
+        "events_url": "https://api.github.com/users/l0rinc/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/l0rinc/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "l0rinc",
+        "id": 1841944,
+        "node_id": "MDQ6VXNlcjE4NDE5NDQ=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/1841944?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/l0rinc",
+        "html_url": "https://github.com/l0rinc",
+        "followers_url": "https://api.github.com/users/l0rinc/followers",
+        "following_url": "https://api.github.com/users/l0rinc/following{/other_user}",
+        "gists_url": "https://api.github.com/users/l0rinc/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/l0rinc/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/l0rinc/subscriptions",
+        "organizations_url": "https://api.github.com/users/l0rinc/orgs",
+        "repos_url": "https://api.github.com/users/l0rinc/repos",
+        "events_url": "https://api.github.com/users/l0rinc/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/l0rinc/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "33ef812fcaa650c3baa28ac8717ed7a5ec3923d1",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/33ef812fcaa650c3baa28ac8717ed7a5ec3923d1",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/33ef812fcaa650c3baa28ac8717ed7a5ec3923d1"
         }
       ]
     },
@@ -7891,170 +8060,6 @@
           "sha": "5fdb4a7fe5d3fcf39f8118b508decd39d7d42317",
           "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/5fdb4a7fe5d3fcf39f8118b508decd39d7d42317",
           "html_url": "https://github.com/bitcoin/bitcoin/commit/5fdb4a7fe5d3fcf39f8118b508decd39d7d42317"
-        }
-      ]
-    },
-    {
-      "sha": "5fdb4a7fe5d3fcf39f8118b508decd39d7d42317",
-      "node_id": "C_kwDOABII59oAKDVmZGI0YTdmZTVkM2ZjZjM5ZjgxMThiNTA4ZGVjZDM5ZDdkNDIzMTc",
-      "commit": {
-        "author": {
-          "name": "yuvicc",
-          "email": "yuvichh01@gmail.com",
-          "date": "2026-12-04T04:27:49Z"
-        },
-        "committer": {
-          "name": "yuvicc",
-          "email": "yuvichh01@gmail.com",
-          "date": "2026-12-09T06:47:58Z"
-        },
-        "message": "bench: construct coin_selection transactions declaratively\n\nBuild the transactions in addCoin and add_coin with the CTransaction\nconstructor taking inputs and outputs, instead of resizing the vout of\na CMutableTransaction and assigning nValue afterwards.\n\nIn add_coin this makes explicit that the outputs before nInput are null\nand only serve to give the coin's outpoint the index nInput, which\nvout.resize(nInput + 1) left implicit.\n\nChange nextLockTime from int to uint32_t to match the constructor's\nlocktime parameter and avoid a narrowing conversion in the braced\ninitialization.\n\nThe transactions are unchanged.\n\nPart of #36692.",
-        "tree": {
-          "sha": "a9d6229a2feb991ea5550fd3fd53dc0f7ea57939",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/a9d6229a2feb991ea5550fd3fd53dc0f7ea57939"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/5fdb4a7fe5d3fcf39f8118b508decd39d7d42317",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niJEEABYKADkWIQRxIqfV4fHauqeDZkLHO83HCSJ4EQUCaxj5nhsUgAAAAAAEAA5t\nYW51MiwyLjUrMS4xMiwwLDMACgkQxzvNxwkieBFgFwEAwtQ8Myz0s+2zLzrVdVtk\nddaE9vgc6vaSSsPMdcx7MFkA/0VqnYdXSmwX08gWBsjVZ+XTuCVH+9sk6rFx6mba\ncPoO\n=P4MD\n-----END PGP SIGNATURE-----",
-          "payload": "tree a9d6229a2feb991ea5550fd3fd53dc0f7ea57939\nparent 0a65938b9a5ccb21b93e4c3e86fefad3a10de01e\nauthor yuvicc <yuvichh01@gmail.com> 1796358469 +0530\ncommitter yuvicc <yuvichh01@gmail.com> 1796798878 +0530\n\nbench: construct coin_selection transactions declaratively\n\nBuild the transactions in addCoin and add_coin with the CTransaction\nconstructor taking inputs and outputs, instead of resizing the vout of\na CMutableTransaction and assigning nValue afterwards.\n\nIn add_coin this makes explicit that the outputs before nInput are null\nand only serve to give the coin's outpoint the index nInput, which\nvout.resize(nInput + 1) left implicit.\n\nChange nextLockTime from int to uint32_t to match the constructor's\nlocktime parameter and avoid a narrowing conversion in the braced\ninitialization.\n\nThe transactions are unchanged.\n\nPart of #36692.\n",
-          "verified_at": "2026-12-09T06:49:25Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/5fdb4a7fe5d3fcf39f8118b508decd39d7d42317",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/5fdb4a7fe5d3fcf39f8118b508decd39d7d42317",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/5fdb4a7fe5d3fcf39f8118b508decd39d7d42317/comments",
-      "author": {
-        "login": "yuvicc",
-        "id": 92994932,
-        "node_id": "U_kgDOBYr9dA",
-        "avatar_url": "https://avatars.githubusercontent.com/u/92994932?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/yuvicc",
-        "html_url": "https://github.com/yuvicc",
-        "followers_url": "https://api.github.com/users/yuvicc/followers",
-        "following_url": "https://api.github.com/users/yuvicc/following{/other_user}",
-        "gists_url": "https://api.github.com/users/yuvicc/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/yuvicc/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/yuvicc/subscriptions",
-        "organizations_url": "https://api.github.com/users/yuvicc/orgs",
-        "repos_url": "https://api.github.com/users/yuvicc/repos",
-        "events_url": "https://api.github.com/users/yuvicc/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/yuvicc/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "yuvicc",
-        "id": 92994932,
-        "node_id": "U_kgDOBYr9dA",
-        "avatar_url": "https://avatars.githubusercontent.com/u/92994932?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/yuvicc",
-        "html_url": "https://github.com/yuvicc",
-        "followers_url": "https://api.github.com/users/yuvicc/followers",
-        "following_url": "https://api.github.com/users/yuvicc/following{/other_user}",
-        "gists_url": "https://api.github.com/users/yuvicc/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/yuvicc/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/yuvicc/subscriptions",
-        "organizations_url": "https://api.github.com/users/yuvicc/orgs",
-        "repos_url": "https://api.github.com/users/yuvicc/repos",
-        "events_url": "https://api.github.com/users/yuvicc/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/yuvicc/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "0a65938b9a5ccb21b93e4c3e86fefad3a10de01e",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/0a65938b9a5ccb21b93e4c3e86fefad3a10de01e",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/0a65938b9a5ccb21b93e4c3e86fefad3a10de01e"
-        }
-      ]
-    },
-    {
-      "sha": "2fe5617275bcb234f407a1ee9ce1f0cbab58d2d2",
-      "node_id": "C_kwDOABII59oAKDJmZTU2MTcyNzViY2IyMzRmNDA3YTFlZTljZTFmMGNiYWI1OGQyZDI",
-      "commit": {
-        "author": {
-          "name": "Ava Chow",
-          "email": "github@achow101.com",
-          "date": "2026-10-08T20:01:00Z"
-        },
-        "committer": {
-          "name": "Ava Chow",
-          "email": "github@achow101.com",
-          "date": "2026-12-09T01:10:27Z"
-        },
-        "message": "gui: Add rebroadcast tx menu action",
-        "tree": {
-          "sha": "ec495d2a93e5121b9026b2adf71a03adde824aa1",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/ec495d2a93e5121b9026b2adf71a03adde824aa1"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/2fe5617275bcb234f407a1ee9ce1f0cbab58d2d2",
-        "comment_count": 0,
-        "verification": {
-          "verified": false,
-          "reason": "unsigned",
-          "signature": null,
-          "payload": null,
-          "verified_at": null
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/2fe5617275bcb234f407a1ee9ce1f0cbab58d2d2",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/2fe5617275bcb234f407a1ee9ce1f0cbab58d2d2",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/2fe5617275bcb234f407a1ee9ce1f0cbab58d2d2/comments",
-      "author": {
-        "login": "achow101",
-        "id": 3782274,
-        "node_id": "MDQ6VXNlcjM3ODIyNzQ=",
-        "avatar_url": "https://avatars.githubusercontent.com/u/3782274?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/achow101",
-        "html_url": "https://github.com/achow101",
-        "followers_url": "https://api.github.com/users/achow101/followers",
-        "following_url": "https://api.github.com/users/achow101/following{/other_user}",
-        "gists_url": "https://api.github.com/users/achow101/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/achow101/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/achow101/subscriptions",
-        "organizations_url": "https://api.github.com/users/achow101/orgs",
-        "repos_url": "https://api.github.com/users/achow101/repos",
-        "events_url": "https://api.github.com/users/achow101/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/achow101/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "achow101",
-        "id": 3782274,
-        "node_id": "MDQ6VXNlcjM3ODIyNzQ=",
-        "avatar_url": "https://avatars.githubusercontent.com/u/3782274?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/achow101",
-        "html_url": "https://github.com/achow101",
-        "followers_url": "https://api.github.com/users/achow101/followers",
-        "following_url": "https://api.github.com/users/achow101/following{/other_user}",
-        "gists_url": "https://api.github.com/users/achow101/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/achow101/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/achow101/subscriptions",
-        "organizations_url": "https://api.github.com/users/achow101/orgs",
-        "repos_url": "https://api.github.com/users/achow101/repos",
-        "events_url": "https://api.github.com/users/achow101/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/achow101/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "85d291a82685bf062c290019f55899ebea36bee4",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/85d291a82685bf062c290019f55899ebea36bee4",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/85d291a82685bf062c290019f55899ebea36bee4"
         }
       ]
     }
