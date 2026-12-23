@@ -1,8 +1,177 @@
 {
   "schema": "zzx-bitcoin-core-commit-mirror-v1",
-  "generated_at": "2026-12-23T07:11:12.179962Z",
+  "generated_at": "2026-12-23T20:33:36.490540Z",
   "repository": "bitcoin/bitcoin",
   "commits": [
+    {
+      "sha": "89056f9d52215d1e68b6724aa7062de73b8f7102",
+      "node_id": "C_kwDOABII59oAKDg5MDU2ZjlkNTIyMTVkMWU2OGI2NzI0YWE3MDYyZGU3M2I4ZjcxMDI",
+      "commit": {
+        "author": {
+          "name": "Hennadii Stepanov",
+          "email": "32963518+hebasto@users.noreply.github.com",
+          "date": "2026-12-23T15:34:46Z"
+        },
+        "committer": {
+          "name": "Hennadii Stepanov",
+          "email": "32963518+hebasto@users.noreply.github.com",
+          "date": "2026-12-23T15:34:46Z"
+        },
+        "message": "Merge bitcoin/bitcoin#37332: test: avoid PATH lookup in rpc_signer.py\n\ne604b55a6a70a91dabd2d57bbc4b32d50b689452 test: avoid PATH lookup in rpc_signer.py (C-Elias)\n\nPull request description:\n\n  With unchanged code, `rpc_signer.py` failed on my machine (Ubuntu 24.04 in WSL).\n\n  Passing `fake.py` without a slash makes `execvp` scan the full `PATH`, returning `Permission denied` if any entry is unreadable or `Not a directory` if the last entry is a file. Including `./` skips `PATH` lookup and checks only the current directory.\n\n  To reproduce on Linux, not as root:\n\n  ```\n  mkdir -m 000 /tmp/locked\n  PATH=\"$PATH:/tmp/locked\" build/test/functional/rpc_signer.py\n  ```\n\n  Before this change:\n\n  ```\n  error message: 'execve failed: Permission denied (13)'.\n  ```\n\n  With the change, the test passes with a normal `PATH`, my WSL `PATH`, an unreadable folder in `PATH`, and a file as the last entry.\n\n  Related to bitcoin/bitcoin#31506, which hit `Not a directory (20)` in the same test and is probably the same cause.\n\n  The failure looks like a real bug even though Bitcoin Core works fine, so it can waste time for people running tests.\n\nACKs for top commit:\n  maflcko:\n    utACK e604b55a6a70a91dabd2d57bbc4b32d50b689452\n  hebasto:\n    ACK e604b55a6a70a91dabd2d57bbc4b32d50b689452.\n\nTree-SHA512: dc3d6cfc7aba247948344d3273d6480014cf80fb3a7ac7ac654217f0ae50d6c264286189356c16a3bc28046e17e0195e02ace6d37d185dc415d1dcdbc10a8770",
+        "tree": {
+          "sha": "955893363e3d71dc8be4781105eef67c4e6ec562",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/955893363e3d71dc8be4781105eef67c4e6ec562"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/89056f9d52215d1e68b6724aa7062de73b8f7102",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQIzBAABCgAdFiEE0dvyxLlvLev0wWZUQQEIES5+qB8FAmsr6hYACgkQQQEIES5+\nqB+03hAArmGjJboasKKrWGwe0BRmOa74DYBSgzNTguf+f3rhZkLM0audAiEMCwU8\nP2uygYiSV3esZ9zdDh8KJzh7NCaPayqII4jsP5jH2kqOk2iaGlPIzQd8donys/B1\nLgy+JMFIQuzMCIRp4kNMmuE9CncwJgyLOj5K6p6ucR46yNRFKFHnAUYeyB6N8aGn\nfwrhld2Jr6M9GQNE5cavK4h/4YCkVPnoZCXcepQbAn5K+BhFSeq/etCRM/Xx4ZtS\n9h3ICYdlZXjDB/DrQQfRD/1/4s31mTjS3HnCvi1INY+HeiNd/2h+fudOaLiAHptE\ngqJBFaqulqcYQoAgpTgBzGtjhuMjvr7U0Md2E6SJb6JDmaKqbC6mLenmAUvHfosa\nHRtN8anwODnFpA1mggDR0GrJKbMmu6niV4mOwPuVkbQVkPil9lxUDpSPWlTej1OP\nogztzcGVw5BLZx3l65QNWSM4Lkc54XnWOuDDql9HVFkS0ZW7mDqbgdPo8Wq3NntY\nCgTcmz7BG7iupVe+AArrGBCtdRl+WbyKZ4cjgc7ygkrlxvmPk4+wI9EtlSetiMaR\nzOuHRFrZ53NARgZvR5Qf2SthAzz2PFfOOZqJNExckWc3j8eAzN2tquM2cjQWYITc\nbLOQyyUaOHDMEKE0C7sCgmEGAEyylwp/3j3ZL+H9uIbc1fcKVPA=\n=QEkl\n-----END PGP SIGNATURE-----",
+          "payload": "tree 955893363e3d71dc8be4781105eef67c4e6ec562\nparent 8ad94f37f2cf165440b048b8f535f116488e12dc\nparent e604b55a6a70a91dabd2d57bbc4b32d50b689452\nauthor Hennadii Stepanov <32963518+hebasto@users.noreply.github.com> 1798040086 +0000\ncommitter Hennadii Stepanov <32963518+hebasto@users.noreply.github.com> 1798040086 +0000\n\nMerge bitcoin/bitcoin#37332: test: avoid PATH lookup in rpc_signer.py\n\ne604b55a6a70a91dabd2d57bbc4b32d50b689452 test: avoid PATH lookup in rpc_signer.py (C-Elias)\n\nPull request description:\n\n  With unchanged code, `rpc_signer.py` failed on my machine (Ubuntu 24.04 in WSL).\n\n  Passing `fake.py` without a slash makes `execvp` scan the full `PATH`, returning `Permission denied` if any entry is unreadable or `Not a directory` if the last entry is a file. Including `./` skips `PATH` lookup and checks only the current directory.\n\n  To reproduce on Linux, not as root:\n\n  ```\n  mkdir -m 000 /tmp/locked\n  PATH=\"$PATH:/tmp/locked\" build/test/functional/rpc_signer.py\n  ```\n\n  Before this change:\n\n  ```\n  error message: 'execve failed: Permission denied (13)'.\n  ```\n\n  With the change, the test passes with a normal `PATH`, my WSL `PATH`, an unreadable folder in `PATH`, and a file as the last entry.\n\n  Related to bitcoin/bitcoin#31506, which hit `Not a directory (20)` in the same test and is probably the same cause.\n\n  The failure looks like a real bug even though Bitcoin Core works fine, so it can waste time for people running tests.\n\nACKs for top commit:\n  maflcko:\n    utACK e604b55a6a70a91dabd2d57bbc4b32d50b689452\n  hebasto:\n    ACK e604b55a6a70a91dabd2d57bbc4b32d50b689452.\n\nTree-SHA512: dc3d6cfc7aba247948344d3273d6480014cf80fb3a7ac7ac654217f0ae50d6c264286189356c16a3bc28046e17e0195e02ace6d37d185dc415d1dcdbc10a8770\n",
+          "verified_at": "2026-12-23T15:35:12Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/89056f9d52215d1e68b6724aa7062de73b8f7102",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/89056f9d52215d1e68b6724aa7062de73b8f7102",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/89056f9d52215d1e68b6724aa7062de73b8f7102/comments",
+      "author": {
+        "login": "hebasto",
+        "id": 32963518,
+        "node_id": "MDQ6VXNlcjMyOTYzNTE4",
+        "avatar_url": "https://avatars.githubusercontent.com/u/32963518?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/hebasto",
+        "html_url": "https://github.com/hebasto",
+        "followers_url": "https://api.github.com/users/hebasto/followers",
+        "following_url": "https://api.github.com/users/hebasto/following{/other_user}",
+        "gists_url": "https://api.github.com/users/hebasto/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/hebasto/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/hebasto/subscriptions",
+        "organizations_url": "https://api.github.com/users/hebasto/orgs",
+        "repos_url": "https://api.github.com/users/hebasto/repos",
+        "events_url": "https://api.github.com/users/hebasto/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/hebasto/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "hebasto",
+        "id": 32963518,
+        "node_id": "MDQ6VXNlcjMyOTYzNTE4",
+        "avatar_url": "https://avatars.githubusercontent.com/u/32963518?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/hebasto",
+        "html_url": "https://github.com/hebasto",
+        "followers_url": "https://api.github.com/users/hebasto/followers",
+        "following_url": "https://api.github.com/users/hebasto/following{/other_user}",
+        "gists_url": "https://api.github.com/users/hebasto/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/hebasto/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/hebasto/subscriptions",
+        "organizations_url": "https://api.github.com/users/hebasto/orgs",
+        "repos_url": "https://api.github.com/users/hebasto/repos",
+        "events_url": "https://api.github.com/users/hebasto/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/hebasto/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "8ad94f37f2cf165440b048b8f535f116488e12dc",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/8ad94f37f2cf165440b048b8f535f116488e12dc",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/8ad94f37f2cf165440b048b8f535f116488e12dc"
+        },
+        {
+          "sha": "e604b55a6a70a91dabd2d57bbc4b32d50b689452",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/e604b55a6a70a91dabd2d57bbc4b32d50b689452",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/e604b55a6a70a91dabd2d57bbc4b32d50b689452"
+        }
+      ]
+    },
+    {
+      "sha": "e604b55a6a70a91dabd2d57bbc4b32d50b689452",
+      "node_id": "C_kwDOABII59oAKGU2MDRiNTVhNmE3MGE5MWRhYmQyZDU3YmJjNGIzMmQ1MGI2ODk0NTI",
+      "commit": {
+        "author": {
+          "name": "C-Elias",
+          "email": "76397063+C-Elias@users.noreply.github.com",
+          "date": "2026-12-23T12:35:48Z"
+        },
+        "committer": {
+          "name": "C-Elias",
+          "email": "76397063+C-Elias@users.noreply.github.com",
+          "date": "2026-12-23T12:35:48Z"
+        },
+        "message": "test: avoid PATH lookup in rpc_signer.py\n\nrpc_signer.py fails on Linux environments (such as WSL with Windows\npaths in PATH, unreadable PATH entries, or a non-directory entry at the\nend of PATH) when the missing-signer check returns Permission denied or\nNot a directory instead of No such file or directory.\n\nPassing fake.py without a slash makes execvp scan the full PATH,\nreturning Permission denied if any entry is unreadable or Not a\ndirectory if the last entry is a file rather than a folder. Including\n./ puts a slash in the name, so execvp skips PATH searching and checks\nonly the current directory.",
+        "tree": {
+          "sha": "955893363e3d71dc8be4781105eef67c4e6ec562",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/955893363e3d71dc8be4781105eef67c4e6ec562"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/e604b55a6a70a91dabd2d57bbc4b32d50b689452",
+        "comment_count": 0,
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/e604b55a6a70a91dabd2d57bbc4b32d50b689452",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/e604b55a6a70a91dabd2d57bbc4b32d50b689452",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/e604b55a6a70a91dabd2d57bbc4b32d50b689452/comments",
+      "author": {
+        "login": "C-Elias",
+        "id": 76397063,
+        "node_id": "MDQ6VXNlcjc2Mzk3MDYz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/76397063?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/C-Elias",
+        "html_url": "https://github.com/C-Elias",
+        "followers_url": "https://api.github.com/users/C-Elias/followers",
+        "following_url": "https://api.github.com/users/C-Elias/following{/other_user}",
+        "gists_url": "https://api.github.com/users/C-Elias/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/C-Elias/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/C-Elias/subscriptions",
+        "organizations_url": "https://api.github.com/users/C-Elias/orgs",
+        "repos_url": "https://api.github.com/users/C-Elias/repos",
+        "events_url": "https://api.github.com/users/C-Elias/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/C-Elias/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "C-Elias",
+        "id": 76397063,
+        "node_id": "MDQ6VXNlcjc2Mzk3MDYz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/76397063?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/C-Elias",
+        "html_url": "https://github.com/C-Elias",
+        "followers_url": "https://api.github.com/users/C-Elias/followers",
+        "following_url": "https://api.github.com/users/C-Elias/following{/other_user}",
+        "gists_url": "https://api.github.com/users/C-Elias/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/C-Elias/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/C-Elias/subscriptions",
+        "organizations_url": "https://api.github.com/users/C-Elias/orgs",
+        "repos_url": "https://api.github.com/users/C-Elias/repos",
+        "events_url": "https://api.github.com/users/C-Elias/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/C-Elias/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "8ad94f37f2cf165440b048b8f535f116488e12dc",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/8ad94f37f2cf165440b048b8f535f116488e12dc",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/8ad94f37f2cf165440b048b8f535f116488e12dc"
+        }
+      ]
+    },
     {
       "sha": "8ad94f37f2cf165440b048b8f535f116488e12dc",
       "node_id": "C_kwDOABII59oAKDhhZDk0ZjM3ZjJjZjE2NTQ0MGIwNDhiOGY1MzVmMTE2NDg4ZTEyZGM",
@@ -7896,170 +8065,6 @@
           "sha": "8c2f9d6ed4398cacb03dfee032b55881721290a3",
           "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/8c2f9d6ed4398cacb03dfee032b55881721290a3",
           "html_url": "https://github.com/bitcoin/bitcoin/commit/8c2f9d6ed4398cacb03dfee032b55881721290a3"
-        }
-      ]
-    },
-    {
-      "sha": "8c2f9d6ed4398cacb03dfee032b55881721290a3",
-      "node_id": "C_kwDOABII59oAKDhjMmY5ZDZlZDQzOThjYWNiMDNkZmVlMDMyYjU1ODgxNzIxMjkwYTM",
-      "commit": {
-        "author": {
-          "name": "yuvicc",
-          "email": "yuvichh01@gmail.com",
-          "date": "2026-12-07T05:16:19Z"
-        },
-        "committer": {
-          "name": "yuvicc",
-          "email": "yuvichh01@gmail.com",
-          "date": "2026-12-09T06:47:59Z"
-        },
-        "message": "bench: construct mempool_eviction transactions declaratively\n\nBuild the seven transactions with the CTransaction constructor taking\ninputs and outputs, instead of resizing the vin/vout of a\nCMutableTransaction and assigning their fields one by one. The\ntransactions are now created directly as CTransactionRef, and children\nreference their parents' hashes through them.\n\nThe transactions are unchanged.\n\nPart of #36692.",
-        "tree": {
-          "sha": "cf4229ce49e0ca1bc5c2a9f9a70ba3ce42ab49a0",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/cf4229ce49e0ca1bc5c2a9f9a70ba3ce42ab49a0"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/8c2f9d6ed4398cacb03dfee032b55881721290a3",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niJEEABYKADkWIQRxIqfV4fHauqeDZkLHO83HCSJ4EQUCaxj5nxsUgAAAAAAEAA5t\nYW51MiwyLjUrMS4xMiwwLDMACgkQxzvNxwkieBFibgD7BKbG7nkdBZfxwDIB55Tc\nlzJzNFLUNZXNsvheriQPWTMBAJ9u5GkSdfOErJpcKTxzhkhs3yRKnC1WvAMyX22a\nr8cJ\n=Xi34\n-----END PGP SIGNATURE-----",
-          "payload": "tree cf4229ce49e0ca1bc5c2a9f9a70ba3ce42ab49a0\nparent 739cb0175c11ef0015269d08fff7627fb63639d8\nauthor yuvicc <yuvichh01@gmail.com> 1796620579 +0530\ncommitter yuvicc <yuvichh01@gmail.com> 1796798879 +0530\n\nbench: construct mempool_eviction transactions declaratively\n\nBuild the seven transactions with the CTransaction constructor taking\ninputs and outputs, instead of resizing the vin/vout of a\nCMutableTransaction and assigning their fields one by one. The\ntransactions are now created directly as CTransactionRef, and children\nreference their parents' hashes through them.\n\nThe transactions are unchanged.\n\nPart of #36692.\n",
-          "verified_at": "2026-12-09T06:49:25Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/8c2f9d6ed4398cacb03dfee032b55881721290a3",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/8c2f9d6ed4398cacb03dfee032b55881721290a3",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/8c2f9d6ed4398cacb03dfee032b55881721290a3/comments",
-      "author": {
-        "login": "yuvicc",
-        "id": 92994932,
-        "node_id": "U_kgDOBYr9dA",
-        "avatar_url": "https://avatars.githubusercontent.com/u/92994932?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/yuvicc",
-        "html_url": "https://github.com/yuvicc",
-        "followers_url": "https://api.github.com/users/yuvicc/followers",
-        "following_url": "https://api.github.com/users/yuvicc/following{/other_user}",
-        "gists_url": "https://api.github.com/users/yuvicc/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/yuvicc/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/yuvicc/subscriptions",
-        "organizations_url": "https://api.github.com/users/yuvicc/orgs",
-        "repos_url": "https://api.github.com/users/yuvicc/repos",
-        "events_url": "https://api.github.com/users/yuvicc/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/yuvicc/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "yuvicc",
-        "id": 92994932,
-        "node_id": "U_kgDOBYr9dA",
-        "avatar_url": "https://avatars.githubusercontent.com/u/92994932?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/yuvicc",
-        "html_url": "https://github.com/yuvicc",
-        "followers_url": "https://api.github.com/users/yuvicc/followers",
-        "following_url": "https://api.github.com/users/yuvicc/following{/other_user}",
-        "gists_url": "https://api.github.com/users/yuvicc/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/yuvicc/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/yuvicc/subscriptions",
-        "organizations_url": "https://api.github.com/users/yuvicc/orgs",
-        "repos_url": "https://api.github.com/users/yuvicc/repos",
-        "events_url": "https://api.github.com/users/yuvicc/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/yuvicc/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "739cb0175c11ef0015269d08fff7627fb63639d8",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/739cb0175c11ef0015269d08fff7627fb63639d8",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/739cb0175c11ef0015269d08fff7627fb63639d8"
-        }
-      ]
-    },
-    {
-      "sha": "739cb0175c11ef0015269d08fff7627fb63639d8",
-      "node_id": "C_kwDOABII59oAKDczOWNiMDE3NWMxMWVmMDAxNTI2OWQwOGZmZjc2MjdmYjYzNjM5ZDg",
-      "commit": {
-        "author": {
-          "name": "yuvicc",
-          "email": "yuvichh01@gmail.com",
-          "date": "2026-12-07T05:07:58Z"
-        },
-        "committer": {
-          "name": "yuvicc",
-          "email": "yuvichh01@gmail.com",
-          "date": "2026-12-09T06:47:59Z"
-        },
-        "message": "bench: construct ccoins_caching transaction declaratively\n\nBuild tx_1 with the CTransaction constructor taking inputs and outputs,\ninstead of assigning the vin and vout of a CMutableTransaction and\nconverting it afterwards.\n\nThe transaction is unchanged.\n\nPart of #36692.",
-        "tree": {
-          "sha": "9bb59d67ab848bfa40a8b6745318c041da093c21",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/9bb59d67ab848bfa40a8b6745318c041da093c21"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/739cb0175c11ef0015269d08fff7627fb63639d8",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niJEEABYKADkWIQRxIqfV4fHauqeDZkLHO83HCSJ4EQUCaxj5nxsUgAAAAAAEAA5t\nYW51MiwyLjUrMS4xMiwwLDMACgkQxzvNxwkieBFFnwD7BeJimG+5xp3RR9I9DHiZ\n0AlKjwlTmtkmHXp1ThkIgqIA/0QTz1RaXBlNoy9VOWSjC5uyDCpTooRvAtgsSMGM\nLPAA\n=VAOH\n-----END PGP SIGNATURE-----",
-          "payload": "tree 9bb59d67ab848bfa40a8b6745318c041da093c21\nparent 5fdb4a7fe5d3fcf39f8118b508decd39d7d42317\nauthor yuvicc <yuvichh01@gmail.com> 1796620078 +0530\ncommitter yuvicc <yuvichh01@gmail.com> 1796798879 +0530\n\nbench: construct ccoins_caching transaction declaratively\n\nBuild tx_1 with the CTransaction constructor taking inputs and outputs,\ninstead of assigning the vin and vout of a CMutableTransaction and\nconverting it afterwards.\n\nThe transaction is unchanged.\n\nPart of #36692.\n",
-          "verified_at": "2026-12-09T06:49:25Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/739cb0175c11ef0015269d08fff7627fb63639d8",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/739cb0175c11ef0015269d08fff7627fb63639d8",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/739cb0175c11ef0015269d08fff7627fb63639d8/comments",
-      "author": {
-        "login": "yuvicc",
-        "id": 92994932,
-        "node_id": "U_kgDOBYr9dA",
-        "avatar_url": "https://avatars.githubusercontent.com/u/92994932?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/yuvicc",
-        "html_url": "https://github.com/yuvicc",
-        "followers_url": "https://api.github.com/users/yuvicc/followers",
-        "following_url": "https://api.github.com/users/yuvicc/following{/other_user}",
-        "gists_url": "https://api.github.com/users/yuvicc/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/yuvicc/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/yuvicc/subscriptions",
-        "organizations_url": "https://api.github.com/users/yuvicc/orgs",
-        "repos_url": "https://api.github.com/users/yuvicc/repos",
-        "events_url": "https://api.github.com/users/yuvicc/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/yuvicc/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "yuvicc",
-        "id": 92994932,
-        "node_id": "U_kgDOBYr9dA",
-        "avatar_url": "https://avatars.githubusercontent.com/u/92994932?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/yuvicc",
-        "html_url": "https://github.com/yuvicc",
-        "followers_url": "https://api.github.com/users/yuvicc/followers",
-        "following_url": "https://api.github.com/users/yuvicc/following{/other_user}",
-        "gists_url": "https://api.github.com/users/yuvicc/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/yuvicc/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/yuvicc/subscriptions",
-        "organizations_url": "https://api.github.com/users/yuvicc/orgs",
-        "repos_url": "https://api.github.com/users/yuvicc/repos",
-        "events_url": "https://api.github.com/users/yuvicc/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/yuvicc/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "5fdb4a7fe5d3fcf39f8118b508decd39d7d42317",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/5fdb4a7fe5d3fcf39f8118b508decd39d7d42317",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/5fdb4a7fe5d3fcf39f8118b508decd39d7d42317"
         }
       ]
     }
