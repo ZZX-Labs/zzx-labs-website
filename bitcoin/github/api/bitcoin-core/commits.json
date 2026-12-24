@@ -1,8 +1,95 @@
 {
   "schema": "zzx-bitcoin-core-commit-mirror-v1",
-  "generated_at": "2026-12-23T20:33:36.490540Z",
+  "generated_at": "2026-12-24T00:45:43.360900Z",
   "repository": "bitcoin/bitcoin",
   "commits": [
+    {
+      "sha": "f53ba7ee780a5d49b8bdaf0339c8a8c40fd2f55b",
+      "node_id": "C_kwDOABII59oAKGY1M2JhN2VlNzgwYTVkNDliOGJkYWYwMzM5YzhhOGM0MGZkMmY1NWI",
+      "commit": {
+        "author": {
+          "name": "merge-script",
+          "email": "fanquake@gmail.com",
+          "date": "2026-12-23T23:12:19Z"
+        },
+        "committer": {
+          "name": "merge-script",
+          "email": "fanquake@gmail.com",
+          "date": "2026-12-23T23:12:19Z"
+        },
+        "message": "Merge bitcoin/bitcoin#36987: test: use mocktime in p2p_tx_privacy.py\n\n5f77bc260e3463fe07ce41c5e20008b0f1482def test: use mocktime in p2p_tx_privacy.py (Waridi318)\n\nPull request description:\n\n  `p2p_tx_privacy.py` waits 60 seconds for tx2's announcement but the node holds announcements behind a random delay that has no upper bound. An unlucky draw fails the test even though the node behaved as expected and a larger timeout lowers that chance without reaching zero.\n\n  This freezes the node's clock before the peers connect and advances it once tx2 is queued thus releasing the queued announcement. One file from #19732.\n\n  ### Verification\n\n  Against master at 3e4c803da8, with the reproduction patch from the issue that fixes the `NextInvToInbounds` draw at 12 minutes:\n\n  - master, patched: fails at 60 s in `wait_for_inv_match`\n  - this branch, patched: passes in 1 s\n  - this branch, unpatched: passes, 40 consecutive runs\n  - this branch with the guard at `net_processing.cpp:2464` removed: fails and the spy receives an inv for tx1's wtxid, so the coverage added in #26569 is intact\n\nACKs for top commit:\n  jrchatruc:\n    tACK 5f77bc260e\n  maflcko:\n    lgtm ACK 5f77bc260e3463fe07ce41c5e20008b0f1482def\n  mercie-ux:\n    Tested ACK [5f77bc2](https://github.com/bitcoin/bitcoin/commit/5f77bc260e3463fe07ce41c5e20008b0f1482def)\n\nTree-SHA512: 75806aaf3f2f99c322948e993ecea8bf7d2b21729ef940254a7f4814b1e53f8c7bd30390e0c4068656cac7557e78403e63200fc20bfeceead754f00b2975db97",
+        "tree": {
+          "sha": "d58c47a3e834f4a814a4c317847a7a75131bb00d",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/d58c47a3e834f4a814a4c317847a7a75131bb00d"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/f53ba7ee780a5d49b8bdaf0339c8a8c40fd2f55b",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmssVVMbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBpAUP/1R656ax7nIulmndIJSZ\nvzf+S1Kx+k+skM+WfYSkQbi5pL0FAOcpNNiBmI65PUaJS4axhI6EbwYi3ScI7Ivk\nnHT/r7Wx84L/uO8hSyr648u4w2GrerB+GEmZgdrNeu0+KI8SYelsUUJQlR1rQi6k\nXJd0OTAQWGoCVUFIKGNQm2Fi5ZYxLb4per5V825ARcvdVHUnLw4yGNzMnviqlPcV\nPGQZQ33d9paU1KkTxvH+yrCJIqewTG8ad2BGxz9dWLhnJR1qtjpy90pKwzmT+9+Y\np5NxCv5l2hUWC33Cv/YTKPj2nJ0Ku1kOYIpccK/6U6DtN0S0vh6IJnNeiSf+7hhJ\nM1X9xF0o2R2OJxdGcHkcSRghXsW7MoyYbphf3dKMfIKFQz30dvcA1rdzwxm32v64\nxz07IXBk6UpE9Rdq7XHP6Bc4WtxV5ynxdGFvfn/kn71/YDzgf5NCPlutXFKrxvxe\nuadqm3PJcRrOQBy1JuZAmhmxm805qSC/ZMe5RQ7N3fSPZZe0I9znrStkMie2sSlN\n0xh33vBnBX6o8gULm/Nl6yYW5PDsQ4ekDHIeFot29NkX36UDdz5/5G/cmNbsGXr7\nuv83C3KQr4xBlTzLwQY6QRPnMJh7R73hTM56LRCowQ+rUh3H0mZUZVHh1x/QpvoG\n18EyEuA2okxubySsGvL8gHOz\n=JQut\n-----END PGP SIGNATURE-----",
+          "payload": "tree d58c47a3e834f4a814a4c317847a7a75131bb00d\nparent 89056f9d52215d1e68b6724aa7062de73b8f7102\nparent 5f77bc260e3463fe07ce41c5e20008b0f1482def\nauthor merge-script <fanquake@gmail.com> 1798067539 +0800\ncommitter merge-script <fanquake@gmail.com> 1798067539 +0800\n\nMerge bitcoin/bitcoin#36987: test: use mocktime in p2p_tx_privacy.py\n\n5f77bc260e3463fe07ce41c5e20008b0f1482def test: use mocktime in p2p_tx_privacy.py (Waridi318)\n\nPull request description:\n\n  `p2p_tx_privacy.py` waits 60 seconds for tx2's announcement but the node holds announcements behind a random delay that has no upper bound. An unlucky draw fails the test even though the node behaved as expected and a larger timeout lowers that chance without reaching zero.\n\n  This freezes the node's clock before the peers connect and advances it once tx2 is queued thus releasing the queued announcement. One file from #19732.\n\n  ### Verification\n\n  Against master at 3e4c803da8, with the reproduction patch from the issue that fixes the `NextInvToInbounds` draw at 12 minutes:\n\n  - master, patched: fails at 60 s in `wait_for_inv_match`\n  - this branch, patched: passes in 1 s\n  - this branch, unpatched: passes, 40 consecutive runs\n  - this branch with the guard at `net_processing.cpp:2464` removed: fails and the spy receives an inv for tx1's wtxid, so the coverage added in #26569 is intact\n\nACKs for top commit:\n  jrchatruc:\n    tACK 5f77bc260e\n  maflcko:\n    lgtm ACK 5f77bc260e3463fe07ce41c5e20008b0f1482def\n  mercie-ux:\n    Tested ACK [5f77bc2](https://github.com/bitcoin/bitcoin/commit/5f77bc260e3463fe07ce41c5e20008b0f1482def)\n\nTree-SHA512: 75806aaf3f2f99c322948e993ecea8bf7d2b21729ef940254a7f4814b1e53f8c7bd30390e0c4068656cac7557e78403e63200fc20bfeceead754f00b2975db97\n",
+          "verified_at": "2026-12-23T23:12:26Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/f53ba7ee780a5d49b8bdaf0339c8a8c40fd2f55b",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/f53ba7ee780a5d49b8bdaf0339c8a8c40fd2f55b",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/f53ba7ee780a5d49b8bdaf0339c8a8c40fd2f55b/comments",
+      "author": {
+        "login": "fanquake",
+        "id": 863730,
+        "node_id": "MDQ6VXNlcjg2MzczMA==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/fanquake",
+        "html_url": "https://github.com/fanquake",
+        "followers_url": "https://api.github.com/users/fanquake/followers",
+        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
+        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
+        "organizations_url": "https://api.github.com/users/fanquake/orgs",
+        "repos_url": "https://api.github.com/users/fanquake/repos",
+        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/fanquake/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "fanquake",
+        "id": 863730,
+        "node_id": "MDQ6VXNlcjg2MzczMA==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/fanquake",
+        "html_url": "https://github.com/fanquake",
+        "followers_url": "https://api.github.com/users/fanquake/followers",
+        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
+        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
+        "organizations_url": "https://api.github.com/users/fanquake/orgs",
+        "repos_url": "https://api.github.com/users/fanquake/repos",
+        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/fanquake/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "89056f9d52215d1e68b6724aa7062de73b8f7102",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/89056f9d52215d1e68b6724aa7062de73b8f7102",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/89056f9d52215d1e68b6724aa7062de73b8f7102"
+        },
+        {
+          "sha": "5f77bc260e3463fe07ce41c5e20008b0f1482def",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/5f77bc260e3463fe07ce41c5e20008b0f1482def",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/5f77bc260e3463fe07ce41c5e20008b0f1482def"
+        }
+      ]
+    },
     {
       "sha": "89056f9d52215d1e68b6724aa7062de73b8f7102",
       "node_id": "C_kwDOABII59oAKDg5MDU2ZjlkNTIyMTVkMWU2OGI2NzI0YWE3MDYyZGU3M2I4ZjcxMDI",
@@ -7983,88 +8070,6 @@
           "sha": "2778d9787b3babc85accd048c925cf46bf7b8a31",
           "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/2778d9787b3babc85accd048c925cf46bf7b8a31",
           "html_url": "https://github.com/bitcoin/bitcoin/commit/2778d9787b3babc85accd048c925cf46bf7b8a31"
-        }
-      ]
-    },
-    {
-      "sha": "64835b1774fdea12df12d8c5cc9374315caee7a3",
-      "node_id": "C_kwDOABII59oAKDY0ODM1YjE3NzRmZGVhMTJkZjEyZDhjNWNjOTM3NDMxNWNhZWU3YTM",
-      "commit": {
-        "author": {
-          "name": "yuvicc",
-          "email": "yuvichh01@gmail.com",
-          "date": "2026-12-07T05:30:50Z"
-        },
-        "committer": {
-          "name": "yuvicc",
-          "email": "yuvichh01@gmail.com",
-          "date": "2026-12-09T06:47:59Z"
-        },
-        "message": "bench: construct rpc_mempool transactions declaratively\n\nBuild the transactions added to the mempool with the CTransaction\nconstructor taking inputs and outputs, instead of resizing the vin/vout\nof a CMutableTransaction and assigning their fields one by one.\n\nThe transactions are unchanged.\n\nPart of #36692.",
-        "tree": {
-          "sha": "d60f5b594c149755a10beae70d33d83a9d90d54a",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/d60f5b594c149755a10beae70d33d83a9d90d54a"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/64835b1774fdea12df12d8c5cc9374315caee7a3",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niJEEABYKADkWIQRxIqfV4fHauqeDZkLHO83HCSJ4EQUCaxj5nxsUgAAAAAAEAA5t\nYW51MiwyLjUrMS4xMiwwLDMACgkQxzvNxwkieBFnlgEAiQzV7zzdb5SoDc1WHeZ+\nY94bfMx72t8oBb3qVwvuxLIA/2qhErs0nBaeH3PZj/ZEVT8UC7XFg9KNXgeJy0Yc\nw3QL\n=3Hzg\n-----END PGP SIGNATURE-----",
-          "payload": "tree d60f5b594c149755a10beae70d33d83a9d90d54a\nparent 8c2f9d6ed4398cacb03dfee032b55881721290a3\nauthor yuvicc <yuvichh01@gmail.com> 1796621450 +0530\ncommitter yuvicc <yuvichh01@gmail.com> 1796798879 +0530\n\nbench: construct rpc_mempool transactions declaratively\n\nBuild the transactions added to the mempool with the CTransaction\nconstructor taking inputs and outputs, instead of resizing the vin/vout\nof a CMutableTransaction and assigning their fields one by one.\n\nThe transactions are unchanged.\n\nPart of #36692.\n",
-          "verified_at": "2026-12-09T06:49:25Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/64835b1774fdea12df12d8c5cc9374315caee7a3",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/64835b1774fdea12df12d8c5cc9374315caee7a3",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/64835b1774fdea12df12d8c5cc9374315caee7a3/comments",
-      "author": {
-        "login": "yuvicc",
-        "id": 92994932,
-        "node_id": "U_kgDOBYr9dA",
-        "avatar_url": "https://avatars.githubusercontent.com/u/92994932?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/yuvicc",
-        "html_url": "https://github.com/yuvicc",
-        "followers_url": "https://api.github.com/users/yuvicc/followers",
-        "following_url": "https://api.github.com/users/yuvicc/following{/other_user}",
-        "gists_url": "https://api.github.com/users/yuvicc/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/yuvicc/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/yuvicc/subscriptions",
-        "organizations_url": "https://api.github.com/users/yuvicc/orgs",
-        "repos_url": "https://api.github.com/users/yuvicc/repos",
-        "events_url": "https://api.github.com/users/yuvicc/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/yuvicc/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "yuvicc",
-        "id": 92994932,
-        "node_id": "U_kgDOBYr9dA",
-        "avatar_url": "https://avatars.githubusercontent.com/u/92994932?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/yuvicc",
-        "html_url": "https://github.com/yuvicc",
-        "followers_url": "https://api.github.com/users/yuvicc/followers",
-        "following_url": "https://api.github.com/users/yuvicc/following{/other_user}",
-        "gists_url": "https://api.github.com/users/yuvicc/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/yuvicc/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/yuvicc/subscriptions",
-        "organizations_url": "https://api.github.com/users/yuvicc/orgs",
-        "repos_url": "https://api.github.com/users/yuvicc/repos",
-        "events_url": "https://api.github.com/users/yuvicc/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/yuvicc/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "8c2f9d6ed4398cacb03dfee032b55881721290a3",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/8c2f9d6ed4398cacb03dfee032b55881721290a3",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/8c2f9d6ed4398cacb03dfee032b55881721290a3"
         }
       ]
     }
