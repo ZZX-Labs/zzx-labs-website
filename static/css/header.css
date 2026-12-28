@@ -24,8 +24,8 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-start;
   position: relative;
   z-index: var(--zzx-header-z-index, 1000);
   inline-size: 100%;
@@ -46,8 +46,8 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-start;
   gap: var(--header-gap);
   inline-size: min(90%, var(--header-width));
   min-inline-size: 0;
@@ -56,7 +56,7 @@
   padding: var(--header-pad);
   padding-block: 0;
   overflow: visible;
-  text-align: center;
+  text-align: left;
 }
 
 /* Both original logos are retained. Keep their natural aspect ratios and
@@ -70,22 +70,24 @@
   max-inline-size: 100%;
   max-block-size: var(--header-logo-limit);
   object-fit: contain;
-  margin-inline: auto;
+  margin-inline: 0;
   flex: 0 1 auto;
 }
 .header .logo-container {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   flex-wrap: wrap;
   min-inline-size: 0;
   max-inline-size: 100%;
-  margin-inline: auto;
+  margin-inline: 0;
 }
 .header .logo-container > a {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+  flex: 0 0 auto;
+  inline-size: fit-content;
   min-inline-size: 44px;
   min-block-size: 44px;
   max-inline-size: 100%;
@@ -99,6 +101,8 @@
   max-inline-size: 100%;
   max-block-size: var(--header-icon-limit);
   object-fit: contain;
+  object-position: left center;
+  margin-inline: 0;
 }
 .header .logo-container > a:focus-visible {
   outline: 2px solid var(--header-accent);
