@@ -155,31 +155,82 @@
 }
 
 @media (min-width: 769px) {
-  .navbar { --nav-arrow-width: 36px; --nav-row-height: 38px; }
-  .navbar, .header .container .navbar { align-items: center; }
+  /* Desktop shares the existing Adult Swim display face. Mobile declarations
+   * above remain unchanged; the navigation controller still owns open state. */
+  .navbar {
+    --nav-font: var(--zzx-theme-font-display, var(--zzx-font-display, "AdultSwimFont", "Adult Swim Font", sans-serif));
+    --nav-link-size: var(--zzx-navbar-font-size, 1rem);
+    --nav-sub-size: var(--zzx-navbar-submenu-font-size, .95rem);
+    --nav-arrow-width: 32px;
+    --nav-row-height: 44px;
+  }
+  .navbar, .header .container .navbar { align-items: stretch; }
   .navbar .menu-button { display: none !important; }
+
+  /* The header already supplies the content rail. Keep navigation aligned
+   * with its logos and wrap complete items instead of centering loose rows. */
   .navbar .nav-links {
-    display: flex; flex-flow: row wrap; align-items: center; justify-content: center;
-    gap: .2rem .3rem; width: 100%;
-    max-width: min(var(--header-rail, 1100px), 100%);
-    overflow: visible !important; max-height: none; border: 0;
+    display: flex; flex-flow: row wrap; align-items: center;
+    justify-content: flex-start; align-content: flex-start;
+    gap: .25rem .35rem; width: 100%; max-width: 100%;
+    padding: .55rem 0; margin: .35rem 0 0;
+    overflow: visible !important; max-height: none;
+    border: 0; border-block: 1px solid var(--nav-line); border-radius: 0;
     background: transparent; box-shadow: none;
   }
   .navbar .nav-links > li { max-width: 100%; flex: 0 0 auto; }
-  .navbar[data-zzx-nav-ready] .nav-links > li > .zzx-nav-row > .submenu-toggle { height: 38px; min-height: 38px; }
-  .navbar .nav-links > li > a, .navbar .nav-links > li > .zzx-nav-row > a { padding: .42rem .55rem; }
+  .navbar[data-zzx-nav-ready] .nav-links > li > .zzx-nav-row {
+    display: flex !important; align-items: center;
+    width: auto; min-width: 0; max-width: 100%; gap: 0;
+    border-radius: var(--nav-radius);
+  }
+  .navbar .nav-links > li > a,
+  .navbar .nav-links > li > .zzx-nav-row > :is(a, .zzx-nav-label) {
+    flex: 0 1 auto; min-height: var(--nav-row-height);
+    padding: .5rem .65rem; font-family: var(--nav-font);
+    font-size: var(--nav-link-size); font-weight: 400; line-height: 1.3;
+    font-synthesis: none; letter-spacing: .01em;
+    white-space: nowrap; overflow-wrap: normal; word-break: normal;
+    text-align: left;
+  }
+  .navbar[data-zzx-nav-ready] .nav-links > li > .zzx-nav-row > .submenu-toggle {
+    flex: 0 0 var(--nav-arrow-width);
+    width: var(--nav-arrow-width) !important;
+    min-width: var(--nav-arrow-width); max-width: var(--nav-arrow-width);
+    height: var(--nav-row-height); min-height: var(--nav-row-height);
+  }
+  .navbar .nav-links > li:is(:hover, :focus-within) > .zzx-nav-row {
+    background: var(--nav-panel);
+  }
+  .navbar .nav-links > li > a:is(.active, [aria-current="page"], [data-zzx-current-section]),
+  .navbar .nav-links > li > .zzx-nav-row > a:is(.active, [aria-current="page"], [data-zzx-current-section]) {
+    color: var(--nav-accent); background: var(--nav-panel);
+    box-shadow: inset 0 -2px var(--nav-accent);
+  }
+
+  /* Keep the existing measured popovers and scrolling behavior. */
   .navbar[data-zzx-nav-ready] .nav-links > li > .submenu.open:not([hidden]) {
     position: fixed !important;
     inset: var(--zzx-drop-top, 0px) auto auto var(--zzx-drop-left, 8px) !important;
     width: max-content; min-width: min(15rem, calc(100vw - 16px));
-    max-width: min(28rem, calc(100vw - 16px));
+    max-width: min(26rem, calc(100vw - 16px));
     max-height: var(--zzx-drop-height, 60vh); margin: 0 !important;
     overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
     scrollbar-width: thin; scrollbar-color: var(--nav-line) transparent;
-    padding: .35rem; z-index: var(--nav-layer); box-shadow: 0 12px 28px #0009;
-    transform: none; scroll-padding-block: .35rem;
+    padding: .4rem; border: 1px solid var(--nav-line);
+    border-radius: var(--nav-radius); background: var(--nav-bg);
+    z-index: var(--nav-layer); box-shadow: 0 12px 28px #0009;
+    transform: none; scroll-padding-block: .4rem;
   }
-  .navbar .submenu .submenu.open { position: static; inset: auto; margin: .2rem 0 .2rem .5rem; max-height: none; overflow: visible; }
+  .navbar .submenu a {
+    padding: .55rem .7rem; min-height: 42px;
+    font-family: var(--nav-font); font-weight: 400;
+    font-size: var(--nav-sub-size); line-height: 1.4; font-synthesis: none;
+  }
+  .navbar .submenu .submenu.open {
+    position: static; inset: auto; margin: .2rem 0 .2rem .5rem;
+    max-height: none; overflow: visible;
+  }
   .navbar:not([data-zzx-nav-ready]) .nav-links { align-items: flex-start; }
 }
 .navbar .nav-links::backdrop, .navbar .submenu::backdrop { background: transparent; pointer-events: none; }
