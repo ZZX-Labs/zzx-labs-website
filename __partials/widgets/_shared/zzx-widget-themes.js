@@ -25,6 +25,10 @@
   // Bridge the legacy widget tokens to the current shared stylesheet vocabulary.
   // These aliases are applied ONLY on the explicitly requested theme target.
   const bridges = Object.freeze({
+    '--zzx-theme-green':'accent','--zzx-theme-ochre':'accent-alt',
+    '--zzx-theme-bg0':'bg-deep','--zzx-theme-bg1':'bg','--zzx-theme-text':'text',
+    '--zzx-theme-line':'border-strong','--zzx-theme-line-soft':'border-soft',
+    '--zzx-theme-danger':'error','--zzx-theme-success':'up','--zzx-theme-text-weak':'dim',
     '--zzx-theme-font-body':'font-mono','--zzx-theme-font-title':'font-display',
     '--zzx-theme-font-mono':'font-mono','--zzx-theme-font-display':'font-display',
     '--zzx-theme-radius':'radius','--zzx-theme-padding':'padding','--zzx-theme-gap':'gap',
@@ -203,7 +207,10 @@
     const revision = (revisions.get(target)||0)+1;
     revisions.set(target,revision);
     let theme;
-    try { theme = id === 'inherit' ? null : await load(id); }
+    // A dashboard's default follows the site. Individual widgets retain a
+    // separate explicit ZZX-default option as well as Follow dashboard.
+    const followSite = id === 'default' && target.matches?.('[data-hud-root]');
+    try { theme = id === 'inherit' || followSite ? null : await load(id); }
     catch (e) { if (revisions.get(target) !== revision || !target.isConnected) return false; throw e; }
     if (revisions.get(target) !== revision || !target.isConnected) return false;
     if (theme) write(target,id,theme);
@@ -223,7 +230,7 @@
     const fragment = D.createDocumentFragment();
     const option = (value,name) => {const o = D.createElement('option');o.value=value;o.textContent=name;fragment.append(o);};
     if (inherit) option('inherit','Follow dashboard');
-    option('default','ZZX default');
+    option('default',inherit ? 'ZZX default' : 'Follow site theme');
     for (const row of rows) option(row.id,row.name);
     target.replaceChildren(fragment);
     target.value = id;
