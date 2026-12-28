@@ -1,8 +1,177 @@
 {
   "schema": "zzx-github-commits-mirror-v1",
-  "generated_at": "2026-12-25T15:05:53.098954Z",
+  "generated_at": "2026-12-28T00:41:20.589380Z",
   "repository": "bitcoin/bitcoin",
   "commits": [
+    {
+      "sha": "9d9b97ec4d1c546455f184a86639e933fc8b63d0",
+      "node_id": "C_kwDOABII59oAKDlkOWI5N2VjNGQxYzU0NjQ1NWYxODRhODY2MzllOTMzZmM4YjYzZDA",
+      "commit": {
+        "author": {
+          "name": "merge-script",
+          "email": "fanquake@gmail.com",
+          "date": "2026-12-26T23:35:29Z"
+        },
+        "committer": {
+          "name": "merge-script",
+          "email": "fanquake@gmail.com",
+          "date": "2026-12-26T23:35:29Z"
+        },
+        "message": "Merge bitcoin/bitcoin#37350: test: catch rejected transactions in feature_fee_estimation\n\n5f51512387978ec6ca7dab747124b70a2cd58bac test: catch batch errors in feature_fee_estimation (Lőrinc)\n\nPull request description:\n\n  **Problem:** To build up a history of transactions at different fee rates, `feature_fee_estimation.py` submits them in batches to all three nodes (#26656 and #35976).\n  Their mempools still match even when all three nodes reject the same transaction, and the test can pass because it ignores individual RPC errors.\n\n  **Fix:** This test-only change checks each `sendrawtransaction` reply and reports the RPC error as soon as a batch contains a rejection.\n\n  <details>\n  <summary>How matching mempools can hide a rejected transaction</summary>\n\n  ```diff\n  diff --git a/src/httprpc.cpp b/src/httprpc.cpp\n  --- a/src/httprpc.cpp\n  +++ b/src/httprpc.cpp\n  @@ -220,2 +220,3 @@\n               req.parse(batch[i]);\n  +            if (batch.size() == 24 && i == 0) throw JSONRPCError(RPC_MISC_ERROR, \"Rejected first transaction\");\n           } catch (UniValue& e) {\n  ```\n\n  When all three nodes accept only part of a batch (here, 23 of 24 transactions), `feature_fee_estimation.py` passes before the fix and fails afterwards with `Rejected first transaction`.\n  </details>\n\nACKs for top commit:\n  maflcko:\n    lgtm ACK 5f51512387978ec6ca7dab747124b70a2cd58bac\n  rkrux:\n    lgtm ACK 5f51512387978ec6ca7dab747124b70a2cd58bac\n  Conradgabe:\n    tACK 5f51512387978ec6ca7dab747124b70a2cd58bac\n\nTree-SHA512: c7b8753d5c1ce1504ccda8195d3e443769b8661278b5f095427cca7e3a8d230ca1e2744365fd21327a568b2285318cb6bd318fa4f5f732b25d1a7cd59ac2a740",
+        "tree": {
+          "sha": "fe4e1eddf8a29272b7df75110c8c1bcb63745504",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/fe4e1eddf8a29272b7df75110c8c1bcb63745504"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/9d9b97ec4d1c546455f184a86639e933fc8b63d0",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmswT0EbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBy4QP/RjrxTgDDs8WFsZ7JSOz\n7R51gO9AvJZl4OHHFq8ow258/2JYlMgiEismjzMCKJIs5EmjwZYUmcRmWmbsac6Z\nhB6fIQ2EQm+zDAngSBzryQn5hHb0B5/zYRxpAijnkudm95AqWJHQkJ+rfHqpGO6y\n8tip12PuZ5Ihb/qWKgZR7QBeI3figJZODaBlW6mJJl7qxcWaa7r4isQA7Qq/R7i2\npwkmADR1DcTaz3MPCMgHlc2hSUFeVsmuO/xH2o4ykPm7zsplXgje/e0SAwxquuN/\ndjVqyHmPfXemE/yd8hkEF7o2D43m6/9vazp+KYDEkEsq8T6miNn4FIfAyr/WN6D7\ns+ULZQ62/OukO7DXg/Whj0HnLN5rykQlCv6kZMM9Uu/SU+jl8gHkIyKW0G9UdUe0\nM5pq4nVPkgqa6/zOOZBQdamA1S3MH3MvSWrLcyi5s7TvhrGPw2053khoAGyASqxy\nreKiNP8V+ujESDaPeKRWXru0v5YXe4gxcnUW2eneK6BHG5/ALNVYfP4HzoUnOhER\nfOlJaZA+yiI3I7bJ1/1YzozGbC6RUFJ7JTcUuyOgSUoHuSJSv9WEE9doSQdpjRXM\nAlYe6LswtuU1h2bmOCeJWDTZGO1nKytzyhUHeHx8mpbProaNoS9lamHZG4byO9Bk\nW2cAfFea/3PdyIgPRw/FidyG\n=zhS1\n-----END PGP SIGNATURE-----",
+          "payload": "tree fe4e1eddf8a29272b7df75110c8c1bcb63745504\nparent f53ba7ee780a5d49b8bdaf0339c8a8c40fd2f55b\nparent 5f51512387978ec6ca7dab747124b70a2cd58bac\nauthor merge-script <fanquake@gmail.com> 1798328129 +0800\ncommitter merge-script <fanquake@gmail.com> 1798328129 +0800\n\nMerge bitcoin/bitcoin#37350: test: catch rejected transactions in feature_fee_estimation\n\n5f51512387978ec6ca7dab747124b70a2cd58bac test: catch batch errors in feature_fee_estimation (Lőrinc)\n\nPull request description:\n\n  **Problem:** To build up a history of transactions at different fee rates, `feature_fee_estimation.py` submits them in batches to all three nodes (#26656 and #35976).\n  Their mempools still match even when all three nodes reject the same transaction, and the test can pass because it ignores individual RPC errors.\n\n  **Fix:** This test-only change checks each `sendrawtransaction` reply and reports the RPC error as soon as a batch contains a rejection.\n\n  <details>\n  <summary>How matching mempools can hide a rejected transaction</summary>\n\n  ```diff\n  diff --git a/src/httprpc.cpp b/src/httprpc.cpp\n  --- a/src/httprpc.cpp\n  +++ b/src/httprpc.cpp\n  @@ -220,2 +220,3 @@\n               req.parse(batch[i]);\n  +            if (batch.size() == 24 && i == 0) throw JSONRPCError(RPC_MISC_ERROR, \"Rejected first transaction\");\n           } catch (UniValue& e) {\n  ```\n\n  When all three nodes accept only part of a batch (here, 23 of 24 transactions), `feature_fee_estimation.py` passes before the fix and fails afterwards with `Rejected first transaction`.\n  </details>\n\nACKs for top commit:\n  maflcko:\n    lgtm ACK 5f51512387978ec6ca7dab747124b70a2cd58bac\n  rkrux:\n    lgtm ACK 5f51512387978ec6ca7dab747124b70a2cd58bac\n  Conradgabe:\n    tACK 5f51512387978ec6ca7dab747124b70a2cd58bac\n\nTree-SHA512: c7b8753d5c1ce1504ccda8195d3e443769b8661278b5f095427cca7e3a8d230ca1e2744365fd21327a568b2285318cb6bd318fa4f5f732b25d1a7cd59ac2a740\n",
+          "verified_at": "2026-12-26T23:35:36Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/9d9b97ec4d1c546455f184a86639e933fc8b63d0",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/9d9b97ec4d1c546455f184a86639e933fc8b63d0",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/9d9b97ec4d1c546455f184a86639e933fc8b63d0/comments",
+      "author": {
+        "login": "fanquake",
+        "id": 863730,
+        "node_id": "MDQ6VXNlcjg2MzczMA==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/fanquake",
+        "html_url": "https://github.com/fanquake",
+        "followers_url": "https://api.github.com/users/fanquake/followers",
+        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
+        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
+        "organizations_url": "https://api.github.com/users/fanquake/orgs",
+        "repos_url": "https://api.github.com/users/fanquake/repos",
+        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/fanquake/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "fanquake",
+        "id": 863730,
+        "node_id": "MDQ6VXNlcjg2MzczMA==",
+        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/fanquake",
+        "html_url": "https://github.com/fanquake",
+        "followers_url": "https://api.github.com/users/fanquake/followers",
+        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
+        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
+        "organizations_url": "https://api.github.com/users/fanquake/orgs",
+        "repos_url": "https://api.github.com/users/fanquake/repos",
+        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/fanquake/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "f53ba7ee780a5d49b8bdaf0339c8a8c40fd2f55b",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/f53ba7ee780a5d49b8bdaf0339c8a8c40fd2f55b",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/f53ba7ee780a5d49b8bdaf0339c8a8c40fd2f55b"
+        },
+        {
+          "sha": "5f51512387978ec6ca7dab747124b70a2cd58bac",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/5f51512387978ec6ca7dab747124b70a2cd58bac",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/5f51512387978ec6ca7dab747124b70a2cd58bac"
+        }
+      ]
+    },
+    {
+      "sha": "5f51512387978ec6ca7dab747124b70a2cd58bac",
+      "node_id": "C_kwDOABII59oAKDVmNTE1MTIzODc5NzhlYzZjYTdkYWI3NDcxMjRiNzBhMmNkNThiYWM",
+      "commit": {
+        "author": {
+          "name": "Lőrinc",
+          "email": "pap.lorinc@gmail.com",
+          "date": "2026-12-26T09:56:07Z"
+        },
+        "committer": {
+          "name": "Lőrinc",
+          "email": "pap.lorinc@gmail.com",
+          "date": "2026-12-26T09:56:07Z"
+        },
+        "message": "test: catch batch errors in feature_fee_estimation\n\nThe `sendrawtransaction` batches introduced in #26656 and #35976 can return individual RPC errors even when the batch request succeeds.\nIf all nodes reject the same transaction, their mempools still agree and the test can pass with fewer transactions than intended.\n\nCheck each reply so the test reports the RPC error at the point of failure.",
+        "tree": {
+          "sha": "fe4e1eddf8a29272b7df75110c8c1bcb63745504",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/fe4e1eddf8a29272b7df75110c8c1bcb63745504"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/5f51512387978ec6ca7dab747124b70a2cd58bac",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niJEEABYKADkWIQQiU97U54YbP0PlTVgnCd/LLYEwhwUCay+PNxsUgAAAAAAEAA5t\nYW51MiwyLjUrMS4xMiwwLDMACgkQJwnfyy2BMIeL5gD/bX6DZ6nlW74PVF2wDRqV\nzJuaFzi9WNo64/3eh5BD/NsBAO7lMdYiCbIOs8hDCHvf9GTZv1vznoFWkjF1+Qau\nwkYC\n=lCRs\n-----END PGP SIGNATURE-----",
+          "payload": "tree fe4e1eddf8a29272b7df75110c8c1bcb63745504\nparent f53ba7ee780a5d49b8bdaf0339c8a8c40fd2f55b\nauthor Lőrinc <pap.lorinc@gmail.com> 1798278967 +0200\ncommitter Lőrinc <pap.lorinc@gmail.com> 1798278967 +0200\n\ntest: catch batch errors in feature_fee_estimation\n\nThe `sendrawtransaction` batches introduced in #26656 and #35976 can return individual RPC errors even when the batch request succeeds.\nIf all nodes reject the same transaction, their mempools still agree and the test can pass with fewer transactions than intended.\n\nCheck each reply so the test reports the RPC error at the point of failure.\n",
+          "verified_at": "2026-12-26T10:33:35Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/5f51512387978ec6ca7dab747124b70a2cd58bac",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/5f51512387978ec6ca7dab747124b70a2cd58bac",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/5f51512387978ec6ca7dab747124b70a2cd58bac/comments",
+      "author": {
+        "login": "l0rinc",
+        "id": 1841944,
+        "node_id": "MDQ6VXNlcjE4NDE5NDQ=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/1841944?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/l0rinc",
+        "html_url": "https://github.com/l0rinc",
+        "followers_url": "https://api.github.com/users/l0rinc/followers",
+        "following_url": "https://api.github.com/users/l0rinc/following{/other_user}",
+        "gists_url": "https://api.github.com/users/l0rinc/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/l0rinc/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/l0rinc/subscriptions",
+        "organizations_url": "https://api.github.com/users/l0rinc/orgs",
+        "repos_url": "https://api.github.com/users/l0rinc/repos",
+        "events_url": "https://api.github.com/users/l0rinc/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/l0rinc/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "l0rinc",
+        "id": 1841944,
+        "node_id": "MDQ6VXNlcjE4NDE5NDQ=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/1841944?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/l0rinc",
+        "html_url": "https://github.com/l0rinc",
+        "followers_url": "https://api.github.com/users/l0rinc/followers",
+        "following_url": "https://api.github.com/users/l0rinc/following{/other_user}",
+        "gists_url": "https://api.github.com/users/l0rinc/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/l0rinc/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/l0rinc/subscriptions",
+        "organizations_url": "https://api.github.com/users/l0rinc/orgs",
+        "repos_url": "https://api.github.com/users/l0rinc/repos",
+        "events_url": "https://api.github.com/users/l0rinc/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/l0rinc/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "f53ba7ee780a5d49b8bdaf0339c8a8c40fd2f55b",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/f53ba7ee780a5d49b8bdaf0339c8a8c40fd2f55b",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/f53ba7ee780a5d49b8bdaf0339c8a8c40fd2f55b"
+        }
+      ]
+    },
     {
       "sha": "f53ba7ee780a5d49b8bdaf0339c8a8c40fd2f55b",
       "node_id": "C_kwDOABII59oAKGY1M2JhN2VlNzgwYTVkNDliOGJkYWYwMzM5YzhhOGM0MGZkMmY1NWI",
@@ -1481,135 +1650,6 @@
           "sha": "ddddfcea39c7dc663772cf3eb113da8632b8c958",
           "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/ddddfcea39c7dc663772cf3eb113da8632b8c958",
           "html_url": "https://github.com/bitcoin/bitcoin/commit/ddddfcea39c7dc663772cf3eb113da8632b8c958"
-        }
-      ]
-    },
-    {
-      "sha": "ddddfcea39c7dc663772cf3eb113da8632b8c958",
-      "node_id": "C_kwDOABII59oAKGRkZGRmY2VhMzljN2RjNjYzNzcyY2YzZWIxMTNkYTg2MzJiOGM5NTg",
-      "commit": {
-        "author": {
-          "name": "MarcoFalke",
-          "email": "*~=`'#}+{/-|&$^_@721217.xyz",
-          "date": "2026-12-02T16:47:42Z"
-        },
-        "committer": {
-          "name": "MarcoFalke",
-          "email": "*~=`'#}+{/-|&$^_@721217.xyz",
-          "date": "2026-12-20T13:32:29Z"
-        },
-        "message": "doc: Remove ancient and outdated test docs around coredump files\n\nMost modern Linux does not write to core files anymore. Instead of\nmaintaining Linux and GDB manpages here, anyone can easily find them\nthemselves.\n\nSo remove this.",
-        "tree": {
-          "sha": "7f178ed8a2e5894cca08b7a60077020badbd7abd",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/7f178ed8a2e5894cca08b7a60077020badbd7abd"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/ddddfcea39c7dc663772cf3eb113da8632b8c958",
-        "comment_count": 0,
-        "verification": {
-          "verified": false,
-          "reason": "no_user",
-          "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgqxY/aMPiuXoCFn6iAEyAhvUqFX\njanTudd31Jtt35ct0AAAADZ2l0AAAAAAAAAAZzaGE1MTIAAABTAAAAC3NzaC1lZDI1NTE5\nAAAAQICLKc0eX3fHAu2HzLtDyZpankCRMc4LQj66Sbf+Xpw21a2dXh9ksTYVkcxwTN0A4b\njeNvEe7oHoM5FIfQspVgU=\n-----END SSH SIGNATURE-----",
-          "payload": "tree 7f178ed8a2e5894cca08b7a60077020badbd7abd\nparent cc27c50e87f348c154512a15f53cd552d4cd8844\nauthor MarcoFalke <*~=`'#}+{/-|&$^_@721217.xyz> 1796230062 +0100\ncommitter MarcoFalke <*~=`'#}+{/-|&$^_@721217.xyz> 1797773549 +0100\n\ndoc: Remove ancient and outdated test docs around coredump files\n\nMost modern Linux does not write to core files anymore. Instead of\nmaintaining Linux and GDB manpages here, anyone can easily find them\nthemselves.\n\nSo remove this.\n",
-          "verified_at": null
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/ddddfcea39c7dc663772cf3eb113da8632b8c958",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/ddddfcea39c7dc663772cf3eb113da8632b8c958",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/ddddfcea39c7dc663772cf3eb113da8632b8c958/comments",
-      "author": null,
-      "committer": null,
-      "parents": [
-        {
-          "sha": "cc27c50e87f348c154512a15f53cd552d4cd8844",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/cc27c50e87f348c154512a15f53cd552d4cd8844",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/cc27c50e87f348c154512a15f53cd552d4cd8844"
-        }
-      ]
-    },
-    {
-      "sha": "fa1cd87f2223bfa5617cb7c583c826ddf34a3a87",
-      "node_id": "C_kwDOABII59oAKGZhMWNkODdmMjIyM2JmYTU2MTdjYjdjNTgzYzgyNmRkZjM0YTNhODc",
-      "commit": {
-        "author": {
-          "name": "merge-script",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-20T04:02:31Z"
-        },
-        "committer": {
-          "name": "merge-script",
-          "email": "fanquake@gmail.com",
-          "date": "2026-12-20T04:02:31Z"
-        },
-        "message": "Merge bitcoin/bitcoin#37256: build: Drop LSArchitecturePriority from Apple plist\n\nfa647c06d1958c414b655f4bffaea91c8ec79878 doc: refactor: Compress depends build instructions into table (MarcoFalke)\nfa9cf28cfdcefe051c3dc6625a826ac2177f0924 build: Drop LSArchitecturePriority (MarcoFalke)\nfa24c78f14c0e0ef5a75a6b78d2e74e69d766f7f build: refactor: Use plist 1.0 boilerplate (MarcoFalke)\n\nPull request description:\n\n  Misc build changes to cleanup the Apple plist and depends doc (Happy to drop the depends one, if it is too unrelated). Refer to the commits.\n\n  Note that the CI does not test the changes here, so someone on macos would have to click `system settings > about` to see if this fixes https://github.com/bitcoin/bitcoin/issues/37253\n\nACKs for top commit:\n  fanquake:\n    ACK fa647c06d1958c414b655f4bffaea91c8ec79878\n\nTree-SHA512: df72a8b40b48c6097d11dc3e14a8129388c53556627ace1a9bf650649c9002f9e14e8cab6142f62691e78170d3f4b0d7ed646f91fe666c7da932d72b925c97b4",
-        "tree": {
-          "sha": "ddd82deba5c21f8110f2d4dea5a3bd88ccb9e314",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/ddd82deba5c21f8110f2d4dea5a3bd88ccb9e314"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/fa1cd87f2223bfa5617cb7c583c826ddf34a3a87",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQJPBAABCAA5FiEEz7FuIclQ9n+pXlWPLuufXMCVJsEFAmsnU1cbFIAAAAAABAAO\nbWFudTIsMi41KzEuMTIsMCwzAAoJEC7rn1zAlSbBpRgP/iMGwisXXL/tlThgJsMz\n297IBd/HIILwXskXAyMlCfsSEXzzM7s0V5UsqBDxf0hG29EiS4QlDNyDv52fiqtI\nNg4EfCT0MPsZlBPh3zMfPhjA+5JBUGdubnJTlcs3KwuuhY4g3bBOaSHoBhibDesA\n+Xk/IMULwFPhnCxb6naEmSfdfOL/wC4t3Ik+5JasWtqTEBP1dwDDdQlOBO52U02s\nJNMFNCr3nPt3U8KbRCCIvzB7iOlQpA8X43znJWjnLBvAbxmu0uANnmjCW0dz+lVH\nunziydBTr3FPrwymTjksnTCAWZDPBrp12m3EFz2tuRIzofN5aN7jlkHqbU61NAix\nsjq4YwE3HM9BK/KM5+81zHcn8cNouNarYiOaAoeC4CbU1pp80NiXPK2DiaUjzs2o\n2mhKQBUeN9xhV1LcMaiUWlV5Zqcv86R02dQNcoWAhsbIzpntTzUr55dvpF6oPQzH\nX6k4OKULu8CV5uRXUIqIG1gPI/p0DMPCXcI1j4sEOzq8nseDd5MtXgfyxz1m1CBY\nwyHqb7uC26GA5guQtSRGtE6yweINom3d3YBGGUDFZYbcNYOmtiatfUJMExMrhXaz\nF3UtdTCE/k2Enqasfqa+CDk/aKiKwqOcN9Di4GouWoY8whJWyLR0SO8ueRRXQJ7X\nZXOXG/nre3EgdVzMkZIHgvUn\n=xpZh\n-----END PGP SIGNATURE-----",
-          "payload": "tree ddd82deba5c21f8110f2d4dea5a3bd88ccb9e314\nparent 97d3e0c9f7b8ed07bfdcd0280d091edc077fec8c\nparent fa647c06d1958c414b655f4bffaea91c8ec79878\nauthor merge-script <fanquake@gmail.com> 1797739351 +0800\ncommitter merge-script <fanquake@gmail.com> 1797739351 +0800\n\nMerge bitcoin/bitcoin#37256: build: Drop LSArchitecturePriority from Apple plist\n\nfa647c06d1958c414b655f4bffaea91c8ec79878 doc: refactor: Compress depends build instructions into table (MarcoFalke)\nfa9cf28cfdcefe051c3dc6625a826ac2177f0924 build: Drop LSArchitecturePriority (MarcoFalke)\nfa24c78f14c0e0ef5a75a6b78d2e74e69d766f7f build: refactor: Use plist 1.0 boilerplate (MarcoFalke)\n\nPull request description:\n\n  Misc build changes to cleanup the Apple plist and depends doc (Happy to drop the depends one, if it is too unrelated). Refer to the commits.\n\n  Note that the CI does not test the changes here, so someone on macos would have to click `system settings > about` to see if this fixes https://github.com/bitcoin/bitcoin/issues/37253\n\nACKs for top commit:\n  fanquake:\n    ACK fa647c06d1958c414b655f4bffaea91c8ec79878\n\nTree-SHA512: df72a8b40b48c6097d11dc3e14a8129388c53556627ace1a9bf650649c9002f9e14e8cab6142f62691e78170d3f4b0d7ed646f91fe666c7da932d72b925c97b4\n",
-          "verified_at": "2026-12-20T04:02:38Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/fa1cd87f2223bfa5617cb7c583c826ddf34a3a87",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/fa1cd87f2223bfa5617cb7c583c826ddf34a3a87",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/fa1cd87f2223bfa5617cb7c583c826ddf34a3a87/comments",
-      "author": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "fanquake",
-        "id": 863730,
-        "node_id": "MDQ6VXNlcjg2MzczMA==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/863730?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/fanquake",
-        "html_url": "https://github.com/fanquake",
-        "followers_url": "https://api.github.com/users/fanquake/followers",
-        "following_url": "https://api.github.com/users/fanquake/following{/other_user}",
-        "gists_url": "https://api.github.com/users/fanquake/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/fanquake/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/fanquake/subscriptions",
-        "organizations_url": "https://api.github.com/users/fanquake/orgs",
-        "repos_url": "https://api.github.com/users/fanquake/repos",
-        "events_url": "https://api.github.com/users/fanquake/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/fanquake/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "97d3e0c9f7b8ed07bfdcd0280d091edc077fec8c",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/97d3e0c9f7b8ed07bfdcd0280d091edc077fec8c",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/97d3e0c9f7b8ed07bfdcd0280d091edc077fec8c"
-        },
-        {
-          "sha": "fa647c06d1958c414b655f4bffaea91c8ec79878",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/fa647c06d1958c414b655f4bffaea91c8ec79878",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/fa647c06d1958c414b655f4bffaea91c8ec79878"
         }
       ]
     }
