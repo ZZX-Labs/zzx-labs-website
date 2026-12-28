@@ -27,8 +27,13 @@
   const record = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const colorNames = Object.freeze({background:'bg0',bg:'bg0',surface:'panel',border:'line',accent:'ochre',amber:'ochre',gold:'ochre',primary:'green',secondary:'ochre',foreground:'text',fg:'text','text-muted':'muted','brand-green':'green','brand-amber':'ochre','brand-ochre':'ochre','accent-alt':'ochre'});
   const aliases = {
-    bg0:['--bg0'], bg1:['--bg1'], panel:['--panel'], line:['--line'],
-    green:['--brand-green','--accent'], ochre:['--brand-amber','--accent-alt'], muted:['--muted'], text:['--text'],
+    bg0:['--bg0','--zzx-bg-deep','--zzx-surf-2'], bg1:['--bg1','--zzx-bg','--zzx-surf-1'],
+    panel:['--panel','--zzx-bg-soft','--zzx-surf'], line:['--line','--zzx-line','--zzx-border','--zzx-border-strong'],
+    green:['--brand-green','--zzx-accent','--zzx-c-price'], ochre:['--brand-amber','--accent-alt','--zzx-accent-alt','--zzx-c-title','--zzx-c-flow'],
+    muted:['--muted','--zzx-muted','--zzx-c-muted'], text:['--text','--zzx-text'],
+    'text-weak':['--text-weak','--zzx-dim','--zzx-c-label'], 'line-soft':['--line-soft','--zzx-line-2','--zzx-border-soft'],
+    danger:['--danger','--zzx-error'], up:['--zzx-up','--zzx-c-up'], down:['--zzx-down','--zzx-c-down'],
+    radius:['--zzx-radius','--zzx-r','--zzx-r-sm'], padding:['--zzx-padding','--zzx-pad'], gap:['--zzx-gap'],
     'font-mono':['--zzx-font-mono'], 'font-display':['--zzx-font-display'],
     'font-body':['--zzx-font-sans'], 'font-math':['--zzx-font-math'], 'header-rail':['--header-rail']
   };
