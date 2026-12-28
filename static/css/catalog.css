@@ -1,0 +1,39 @@
+/* Catalog presentation follows the existing dark ZZX rails and card design. */
+.zzx-catalog-page main { min-inline-size: 0; }
+.catalog-controls, .catalog-grid, .catalog-pagination, .catalog-detail, .catalog-root-summary {
+  box-sizing: border-box; inline-size: min(100%, 1100px); margin-inline: auto;
+}
+.catalog-controls { display: grid; grid-template-columns: minmax(0,1fr) repeat(3,minmax(8rem,auto)); gap: .75rem; padding: 1rem; }
+.catalog-controls label { display: grid; gap: .35rem; font: inherit; color: var(--text-weak, #b5b5b5); }
+.catalog-controls :is(input,select) { box-sizing: border-box; min-inline-size: 0; inline-size: 100%; min-block-size: 44px; padding: .6rem; font: inherit; background: var(--surface-2,#333); border: 1px solid var(--line,#555); border-radius: var(--zzx-theme-radius,8px); color: var(--text,#d1d1d1); }
+.catalog-count { grid-column: 1/-1; margin: 0; color: var(--text-weak,#b5b5b5); }
+.catalog-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,290px),1fr)); gap: 1rem; padding: .5rem 1rem 1rem; }
+.catalog-grid .project-card { position: relative; display: flex; flex-direction: column; min-inline-size: 0; margin: 0; padding: 1rem; border: 1px solid var(--line,#414141); border-radius: var(--zzx-theme-radius,10px); background: var(--surface,#222); color: var(--text,#d1d1d1); overflow-wrap: anywhere; }
+.catalog-grid .card-media { display: grid; place-items: center; padding-block: 1rem; background: transparent; border: 0; }
+.catalog-grid .card-logo { inline-size: 120px; block-size: 120px; max-inline-size: 100%; object-fit: contain; background: transparent; border-radius: 0; }
+.catalog-grid .card-body { display: flex; flex-direction: column; flex: 1; gap: .6rem; min-inline-size: 0; padding: 0; }
+.catalog-grid :is(.card-title,.card-blurb) { margin: 0; color: var(--text,#d1d1d1); }
+.catalog-grid .card-title a { color: var(--brand-green,#c0d674); }
+.catalog-grid .card-count { color: var(--text-weak,#b5b5b5); font: .85rem var(--zzx-font-mono,monospace); }
+.catalog-status { margin: 0; font-size: .85rem; color: var(--brand-amber,#e6a42b); }
+.catalog-tags, .catalog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.catalog-tag { padding: .25rem .4rem; font-size: .8rem; text-decoration: none; color: var(--text-weak,#b5b5b5); border: 1px solid var(--line,#414141); border-radius: 4px; }
+.catalog-actions { margin-block-start: auto; padding-block-start: .75rem; }
+.catalog-actions .btn, .catalog-pagination button { min-block-size: 44px; box-sizing: border-box; display: inline-flex; align-items: center; white-space: normal; }
+.catalog-pagination { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .75rem; padding: 1rem; }
+.catalog-pagination button:disabled { opacity: .45; cursor: default; }
+.catalog-root-summary { padding: 1rem; }
+.catalog-detail { padding: 2rem 1rem; overflow-wrap: anywhere; }
+.catalog-detail-heading { display: flex; align-items: flex-start; gap: 1.5rem; margin-block: 1.5rem; }
+.catalog-detail-heading img { object-fit: contain; flex: 0 0 120px; }
+.catalog-detail h1 { font-size: clamp(1.5rem,4vw,2.5rem); margin-block: 0 .75rem; color: var(--brand-green,#c0d674); }
+.catalog-metadata { display: grid; grid-template-columns: minmax(6rem,auto) minmax(0,1fr); gap: .75rem 1.5rem; border-block: 1px solid var(--line,#414141); padding-block: 1.5rem; margin-block: 1.5rem; }
+.catalog-metadata dt { color: var(--brand-amber,#e6a42b); }
+.catalog-metadata dd { margin: 0; }
+.catalog-empty { grid-column: 1/-1; padding: 1rem; }
+.catalog-controls :is(input,select):focus-visible, .catalog-tag:focus-visible { outline: 2px solid var(--brand-amber,#e6a42b); outline-offset: 3px; }
+.zzx-catalog-page [hidden] { display: none !important; }
+@media(max-width:650px) { .catalog-controls { grid-template-columns: minmax(0,1fr); } .catalog-detail-heading { flex-direction: column; } }
+
+.catalog-aliases,.catalog-platforms { margin: 0; font-size: .8rem; color: var(--text-weak,#b5b5b5); }
+@media(min-width:651px) and (max-width:950px) { .catalog-controls { grid-template-columns: repeat(2,minmax(0,1fr)); } }
