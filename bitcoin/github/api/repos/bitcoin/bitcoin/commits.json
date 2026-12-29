@@ -1,8 +1,95 @@
 {
   "schema": "zzx-github-commits-mirror-v1",
-  "generated_at": "2026-12-28T18:39:05.334266Z",
+  "generated_at": "2026-12-29T02:14:23.269223Z",
   "repository": "bitcoin/bitcoin",
   "commits": [
+    {
+      "sha": "b28d07c5e936a104ece57ded48e316bfc40ac623",
+      "node_id": "C_kwDOABII59oAKGIyOGQwN2M1ZTkzNmExMDRlY2U1N2RlZDQ4ZTMxNmJmYzQwYWM2MjM",
+      "commit": {
+        "author": {
+          "name": "Ryan Ofsky",
+          "email": "ryan@ofsky.org",
+          "date": "2026-12-28T19:05:50Z"
+        },
+        "committer": {
+          "name": "Ryan Ofsky",
+          "email": "ryan@ofsky.org",
+          "date": "2026-12-28T19:15:55Z"
+        },
+        "message": "Merge bitcoin/bitcoin#37109: test: avoid DNS lookup in test_empty_addnode\n\na4f7ce45c5218c4e05beedaf6b9d71f015dbed91 test: avoid DNS lookup in test_empty_addnode (LordMikkel)\n\nPull request description:\n\n  While i was running the functional tests locally, `feature_config_args.py` kept failing for me because the node never finished shutting down, and the test gave up after 60 seconds. I traced it to `test_empty_addnode`, which starts the node with `-addnode=some.node` but, unlike the other cases in the file, without `UNREACHABLE_PROXY_ARG`. So the node looks up `some.node` in real DNS. Usually the \"no such domain\" answer comes back fast and nobody notices. With my DNS setup it doesn't come back within 60 seconds, so the node keeps waiting.\n\n  This  test shouldn't send DNS queries out of the machine anyway (see #31349). This PR adds `UNREACHABLE_PROXY_ARG` to that case, like the rest of the test does. The test still checks the same thing.\n\n  To check it:\n\n  ```\n  strace -f -s 300 -e trace=connect,sendto -o /tmp/trace.txt build/test/functional/feature_config_args.py\n  grep -E 'io.systemd.Resolve|htons\\(53\\)' /tmp/trace.txt\n  ```\n\n  Before the change the trace shows a lookup for `some.node`. After it, that lookup is gone (only local `localhost` lookups remain) and the test passes.\n\n  Similar to #31646 and #35193.\n\nACKs for top commit:\n  vasild:\n    ACK a4f7ce45c5218c4e05beedaf6b9d71f015dbed91\n  ryanofsky:\n    Code review ACK a4f7ce45c5218c4e05beedaf6b9d71f015dbed91. This keeps `test_empty_addnode` from looking up `some.node` in real DNS. That lookup can make the test hang with a slow resolver, and it's the only outbound traffic the check in #31349 finds in the functional tests. With `-proxy` set, the node passes the name to the proxy instead of resolving it, and the test still checks the same things: the empty `-addnode` values are ignored and `some.node` is listed in `getaddednodeinfo`.\n\nTree-SHA512: 4ca126be715fac0a8a9da3cce437d0f98237a31343532cb7c89c0eb03fa4ee1c3b0bc391c78a6f354aae9fc3ba9953eee665e2f49e6b8256a4d856021c872ba7",
+        "tree": {
+          "sha": "f7406de0c248f4749f877426dc5fd0e3a359ee83",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/f7406de0c248f4749f877426dc5fd0e3a359ee83"
+        },
+        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/b28d07c5e936a104ece57ded48e316bfc40ac623",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\niQIzBAABCgAdFiEETRs9Xsuhp+BTce6+RoAOMPx0imYFAmsytWsACgkQRoAOMPx0\nimb/OBAAgrmkIXEbraGXrazK5Q0C5NDpv7blxaxMIa4II2yfh3xhYuLGyxDg5CxT\nlrC56NLuZ7o2uVWGVBASriabmS+j3sY8nUWFGjshkd8RmcIBSWvHYcuOw+5ueKmk\nthGxfzNONKzaQ5GY1cqJUgEPGNz7BrfB449M2cRjZYVZd/YY4pEb9xwN9OqFrQlf\naeDCqmhRRbTIcpysN3uiCSpvND5UShyhQZeUfiaI+X+B4IsRk44dnlPxKUOUwyKi\nQdrnajLZ8DXRHce5LZ+dz3fO7HCz7JiJwR0JTrOq/KMQF9hcVV278QWnce9OzRif\nxU25AXIXXn3iTOtOC1zEm1xqF1Sj2WlCpy93LkOZpbuPMMK3R0u/HEN8CPnC2lJX\nZBbh5BE09VenIT72EGS/2bk+1zm3gS5QVUqi7GXP7AbnDk5pHZg1Bdi5IBU6Qr1i\ndVdJyrjUi1K0g1OGyTn0Kp26VD6xtDyhEiXxdI0XRFGVLo+NtwGTX4qQ4zorwOWV\ngmZvKsbT97r4VKq75ICqZorHZy7lgr+9gDjaGc7FkGKkclEEdNEfgRsO9Z3FmFBz\nzdiYgBntwGuxbEJjOKxsCS8ZD0QeKzH2xaGqK2+NPFZTkYd8xUwXE8mV7M19BB+j\nHhVoyB+Aeg7nmj6crHjptZi5aRTON2SAYgQZfpAMxsbkf6wOlwM=\n=Sb9Q\n-----END PGP SIGNATURE-----",
+          "payload": "tree f7406de0c248f4749f877426dc5fd0e3a359ee83\nparent eb4c6c6200f3f2224c293aeb1029812d05504be1\nparent a4f7ce45c5218c4e05beedaf6b9d71f015dbed91\nauthor Ryan Ofsky <ryan@ofsky.org> 1798484750 -0500\ncommitter Ryan Ofsky <ryan@ofsky.org> 1798485355 -0500\n\nMerge bitcoin/bitcoin#37109: test: avoid DNS lookup in test_empty_addnode\n\na4f7ce45c5218c4e05beedaf6b9d71f015dbed91 test: avoid DNS lookup in test_empty_addnode (LordMikkel)\n\nPull request description:\n\n  While i was running the functional tests locally, `feature_config_args.py` kept failing for me because the node never finished shutting down, and the test gave up after 60 seconds. I traced it to `test_empty_addnode`, which starts the node with `-addnode=some.node` but, unlike the other cases in the file, without `UNREACHABLE_PROXY_ARG`. So the node looks up `some.node` in real DNS. Usually the \"no such domain\" answer comes back fast and nobody notices. With my DNS setup it doesn't come back within 60 seconds, so the node keeps waiting.\n\n  This  test shouldn't send DNS queries out of the machine anyway (see #31349). This PR adds `UNREACHABLE_PROXY_ARG` to that case, like the rest of the test does. The test still checks the same thing.\n\n  To check it:\n\n  ```\n  strace -f -s 300 -e trace=connect,sendto -o /tmp/trace.txt build/test/functional/feature_config_args.py\n  grep -E 'io.systemd.Resolve|htons\\(53\\)' /tmp/trace.txt\n  ```\n\n  Before the change the trace shows a lookup for `some.node`. After it, that lookup is gone (only local `localhost` lookups remain) and the test passes.\n\n  Similar to #31646 and #35193.\n\nACKs for top commit:\n  vasild:\n    ACK a4f7ce45c5218c4e05beedaf6b9d71f015dbed91\n  ryanofsky:\n    Code review ACK a4f7ce45c5218c4e05beedaf6b9d71f015dbed91. This keeps `test_empty_addnode` from looking up `some.node` in real DNS. That lookup can make the test hang with a slow resolver, and it's the only outbound traffic the check in #31349 finds in the functional tests. With `-proxy` set, the node passes the name to the proxy instead of resolving it, and the test still checks the same things: the empty `-addnode` values are ignored and `some.node` is listed in `getaddednodeinfo`.\n\nTree-SHA512: 4ca126be715fac0a8a9da3cce437d0f98237a31343532cb7c89c0eb03fa4ee1c3b0bc391c78a6f354aae9fc3ba9953eee665e2f49e6b8256a4d856021c872ba7\n",
+          "verified_at": "2026-12-28T19:16:01Z"
+        }
+      },
+      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/b28d07c5e936a104ece57ded48e316bfc40ac623",
+      "html_url": "https://github.com/bitcoin/bitcoin/commit/b28d07c5e936a104ece57ded48e316bfc40ac623",
+      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/b28d07c5e936a104ece57ded48e316bfc40ac623/comments",
+      "author": {
+        "login": "ryanofsky",
+        "id": 7133040,
+        "node_id": "MDQ6VXNlcjcxMzMwNDA=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/7133040?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/ryanofsky",
+        "html_url": "https://github.com/ryanofsky",
+        "followers_url": "https://api.github.com/users/ryanofsky/followers",
+        "following_url": "https://api.github.com/users/ryanofsky/following{/other_user}",
+        "gists_url": "https://api.github.com/users/ryanofsky/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/ryanofsky/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/ryanofsky/subscriptions",
+        "organizations_url": "https://api.github.com/users/ryanofsky/orgs",
+        "repos_url": "https://api.github.com/users/ryanofsky/repos",
+        "events_url": "https://api.github.com/users/ryanofsky/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/ryanofsky/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "ryanofsky",
+        "id": 7133040,
+        "node_id": "MDQ6VXNlcjcxMzMwNDA=",
+        "avatar_url": "https://avatars.githubusercontent.com/u/7133040?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/ryanofsky",
+        "html_url": "https://github.com/ryanofsky",
+        "followers_url": "https://api.github.com/users/ryanofsky/followers",
+        "following_url": "https://api.github.com/users/ryanofsky/following{/other_user}",
+        "gists_url": "https://api.github.com/users/ryanofsky/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/ryanofsky/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/ryanofsky/subscriptions",
+        "organizations_url": "https://api.github.com/users/ryanofsky/orgs",
+        "repos_url": "https://api.github.com/users/ryanofsky/repos",
+        "events_url": "https://api.github.com/users/ryanofsky/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/ryanofsky/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "eb4c6c6200f3f2224c293aeb1029812d05504be1",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/eb4c6c6200f3f2224c293aeb1029812d05504be1",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/eb4c6c6200f3f2224c293aeb1029812d05504be1"
+        },
+        {
+          "sha": "a4f7ce45c5218c4e05beedaf6b9d71f015dbed91",
+          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/a4f7ce45c5218c4e05beedaf6b9d71f015dbed91",
+          "html_url": "https://github.com/bitcoin/bitcoin/commit/a4f7ce45c5218c4e05beedaf6b9d71f015dbed91"
+        }
+      ]
+    },
     {
       "sha": "eb4c6c6200f3f2224c293aeb1029812d05504be1",
       "node_id": "C_kwDOABII59oAKGViNGM2YzYyMDBmM2YyMjI0YzI5M2FlYjEwMjk4MTJkMDU1MDRiZTE",
@@ -1598,88 +1685,6 @@
           "sha": "049757d6b5e9ea74b3ed0efd2bd47362306cb0d2",
           "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/049757d6b5e9ea74b3ed0efd2bd47362306cb0d2",
           "html_url": "https://github.com/bitcoin/bitcoin/commit/049757d6b5e9ea74b3ed0efd2bd47362306cb0d2"
-        }
-      ]
-    },
-    {
-      "sha": "9eb810815d4b52dccfdad02e3d48141a1162f8d3",
-      "node_id": "C_kwDOABII59oAKDllYjgxMDgxNWQ0YjUyZGNjZmRhZDAyZTNkNDgxNDFhMTE2MmY4ZDM",
-      "commit": {
-        "author": {
-          "name": "Lőrinc",
-          "email": "pap.lorinc@gmail.com",
-          "date": "2026-12-20T15:01:16Z"
-        },
-        "committer": {
-          "name": "Lőrinc",
-          "email": "pap.lorinc@gmail.com",
-          "date": "2026-12-21T11:12:40Z"
-        },
-        "message": "test: match the address and amount on the same sendall output\n\nSince `and` binds more tightly than `or`, a matching amount alone\nsatisfies the assertion. Even swapping the expected recipients in\n`sendall_and_spend` goes unnoticed.\n\nGroup the optional amount check so the address must always match.",
-        "tree": {
-          "sha": "64930e26fda61140a55a14cc5da5a16594077df7",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/git/trees/64930e26fda61140a55a14cc5da5a16594077df7"
-        },
-        "url": "https://api.github.com/repos/bitcoin/bitcoin/git/commits/9eb810815d4b52dccfdad02e3d48141a1162f8d3",
-        "comment_count": 0,
-        "verification": {
-          "verified": true,
-          "reason": "valid",
-          "signature": "-----BEGIN PGP SIGNATURE-----\n\niJEEABYKADkWIQQiU97U54YbP0PlTVgnCd/LLYEwhwUCaykJqBsUgAAAAAAEAA5t\nYW51MiwyLjUrMS4xMiwwLDMACgkQJwnfyy2BMIdC7QD/TjFBm9nwVY1btS+X6yCb\nbfYlbeqPbwFvXuACqq6s1JUBAIJXRvZMQLdsjDf03NvwqWLgXct3EFuV5i0ZKhWm\nBJoK\n=QsrM\n-----END PGP SIGNATURE-----",
-          "payload": "tree 64930e26fda61140a55a14cc5da5a16594077df7\nparent 33ef812fcaa650c3baa28ac8717ed7a5ec3923d1\nauthor Lőrinc <pap.lorinc@gmail.com> 1797778876 +0100\ncommitter Lőrinc <pap.lorinc@gmail.com> 1797851560 +0100\n\ntest: match the address and amount on the same sendall output\n\nSince `and` binds more tightly than `or`, a matching amount alone\nsatisfies the assertion. Even swapping the expected recipients in\n`sendall_and_spend` goes unnoticed.\n\nGroup the optional amount check so the address must always match.\n",
-          "verified_at": "2026-12-21T12:33:04Z"
-        }
-      },
-      "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/9eb810815d4b52dccfdad02e3d48141a1162f8d3",
-      "html_url": "https://github.com/bitcoin/bitcoin/commit/9eb810815d4b52dccfdad02e3d48141a1162f8d3",
-      "comments_url": "https://api.github.com/repos/bitcoin/bitcoin/commits/9eb810815d4b52dccfdad02e3d48141a1162f8d3/comments",
-      "author": {
-        "login": "l0rinc",
-        "id": 1841944,
-        "node_id": "MDQ6VXNlcjE4NDE5NDQ=",
-        "avatar_url": "https://avatars.githubusercontent.com/u/1841944?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/l0rinc",
-        "html_url": "https://github.com/l0rinc",
-        "followers_url": "https://api.github.com/users/l0rinc/followers",
-        "following_url": "https://api.github.com/users/l0rinc/following{/other_user}",
-        "gists_url": "https://api.github.com/users/l0rinc/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/l0rinc/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/l0rinc/subscriptions",
-        "organizations_url": "https://api.github.com/users/l0rinc/orgs",
-        "repos_url": "https://api.github.com/users/l0rinc/repos",
-        "events_url": "https://api.github.com/users/l0rinc/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/l0rinc/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "committer": {
-        "login": "l0rinc",
-        "id": 1841944,
-        "node_id": "MDQ6VXNlcjE4NDE5NDQ=",
-        "avatar_url": "https://avatars.githubusercontent.com/u/1841944?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/l0rinc",
-        "html_url": "https://github.com/l0rinc",
-        "followers_url": "https://api.github.com/users/l0rinc/followers",
-        "following_url": "https://api.github.com/users/l0rinc/following{/other_user}",
-        "gists_url": "https://api.github.com/users/l0rinc/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/l0rinc/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/l0rinc/subscriptions",
-        "organizations_url": "https://api.github.com/users/l0rinc/orgs",
-        "repos_url": "https://api.github.com/users/l0rinc/repos",
-        "events_url": "https://api.github.com/users/l0rinc/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/l0rinc/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      },
-      "parents": [
-        {
-          "sha": "33ef812fcaa650c3baa28ac8717ed7a5ec3923d1",
-          "url": "https://api.github.com/repos/bitcoin/bitcoin/commits/33ef812fcaa650c3baa28ac8717ed7a5ec3923d1",
-          "html_url": "https://github.com/bitcoin/bitcoin/commit/33ef812fcaa650c3baa28ac8717ed7a5ec3923d1"
         }
       ]
     }
