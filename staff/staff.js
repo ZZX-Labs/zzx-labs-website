@@ -81,7 +81,9 @@
     }
 
     async function readJson(url) {
-        const res = await fetch(url, { cache: "no-store" });
+        const res = await fetch(url, {
+            cache: "no-store"
+        });
 
         if (!res.ok) {
             throw new Error(`Failed to load ${url}: HTTP ${res.status}`);
@@ -163,7 +165,10 @@
                 loadDepartment(el.getAttribute("data-staff-department"));
                 const target = $("staff-profiles");
                 if (target) {
-                    target.scrollIntoView({ behavior: "smooth", block: "start" });
+                    target.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start"
+                    });
                 }
             });
         });
@@ -335,7 +340,9 @@
             state.index = await readJson(DATA_INDEX);
         } catch (err) {
             console.warn("Could not load staff/data/index.json; using fallback department list.", err);
-            state.index = { departments: null };
+            state.index = {
+                departments: null
+            };
         }
 
         state.departments = normalizeIndex(state.index);
