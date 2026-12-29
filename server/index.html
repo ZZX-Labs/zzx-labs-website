@@ -1,229 +1,403 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
-    <meta name="description" content="ZZX-Labs R&D host server deployment portal.">
-
-    <title>Host Server Portal | ZZX-Labs R&D</title>
-
-    <link rel="icon" href="../static/icons/favicon.ico">
-
-    <link rel="stylesheet" href="../static/styles.css">
-    <link rel="stylesheet" href="./server.css">
-
-    <script src="../static/script.js" defer></script>
-    <script src="./server.js" defer></script>
-</head>
-<body data-server-root-page="home">
-<header>
-    <div id="zzx-header"></div>
-</header>
-
-<main class="host-main">
-    <div id="ticker-container"></div>
-
-    <section class="host-hero">
-        <div class="host-overlay"></div>
-
-        <div class="host-content">
-            <p class="host-kicker">ZZX-Labs R&D</p>
-            <h1>Host Server Portal</h1>
-
-            <p class="host-subtitle">
-                Deployment and host-operations portal for Linux services,
-                systemd units, crawler daemons, Flask APIs, nginx routing,
-                startup tasks, timers, environment files, and production mirror planning.
-            </p>
-
-            <div class="host-warning">
-                <strong>Host Notice:</strong>
-                This directory is for deployment references and public-safe service files.
-                Do not commit production secrets, private environment files, SSH keys,
-                hostnames, internal IP addresses, credentials, private logs, or recovery material.
+    <head>
+        <meta charset="utf-8">
+        <meta content="width=device-width, initial-scale=1.0" name="viewport">
+        <meta content="noindex, nofollow, noarchive, nosnippet" name="robots">
+        <meta content="no-referrer" name="referrer">
+        <meta content="ZZX-Labs R&amp;D authenticated server resource portal." name="description">
+        <meta content="script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" http-equiv="Content-Security-Policy">
+        <title>Server Portal | ZZX-Labs R&amp;D</title>
+        <link href="https://zzx-labs.io/server/" rel="canonical">
+        <link href="../static/icons/favicon.ico" rel="icon" type="image/x-icon">
+        <link href="../static/icons/favicon-32.png" rel="icon" sizes="32x32" type="image/png">
+        <link href="../static/icons/favicon-16.png" rel="icon" sizes="16x16" type="image/png">
+        <link href="../static/icons/apple-touch-icon.png" rel="apple-touch-icon">
+        <link href="../static/styles.css" rel="stylesheet">
+        <link href="../static/css/server-portal.css" rel="stylesheet">
+        <script defer="" src="../static/js/theme.js">
+        </script>
+        <script defer="" src="../static/script.js">
+        </script>
+        <script defer="" src="../static/js/server-portal.js">
+        </script>
+    </head>
+    <body data-server-page="home">
+        <a class="server-skip" href="#main-content">Skip to server portal</a>
+        <header>
+            <div id="zzx-header">
             </div>
-
-            <div class="host-status-grid">
-                <div class="host-status-card">
-                    <span>Portal</span>
-                    <strong>Host Server</strong>
+        </header>
+        <main class="server-main" id="main-content">
+            <div id="ticker-container">
+            </div>
+            <section aria-labelledby="server-title" class="server-hero">
+                <div aria-hidden="true" class="server-overlay">
                 </div>
-
-                <div class="host-status-card">
-                    <span>Init</span>
-                    <strong>systemd</strong>
+                <div class="server-content">
+                    <p class="server-kicker">ZZX-Labs R&amp;D</p>
+                    <h1 id="server-title">Server Portal</h1>
+                    <p class="server-subtitle">
+                        Authenticated access to desktop-host reports, assigned services, deployment references and infrastructure operations.
+                    </p>
+                    <p aria-live="polite" class="server-warning" id="server-message" role="status">
+                        Configure the private host and sign in to view server information.
+                    </p>
+                    <div aria-label="Portal connection" class="server-status-grid">
+                        <div class="server-status-card">
+                            <span>
+                                Connection
+                            </span>
+                            <strong id="server-state">
+                                Locked
+                            </strong>
+                        </div>
+                        <div class="server-status-card">
+                            <span>
+                                Mode
+                            </span>
+                            <strong id="server-mode">
+                                Authentication required
+                            </strong>
+                        </div>
+                        <div class="server-status-card">
+                            <span>
+                                Scope
+                            </span>
+                            <strong id="server-scope">
+                                Not verified
+                            </strong>
+                        </div>
+                        <div class="server-status-card">
+                            <span>
+                                Host snapshot
+                            </span>
+                            <strong id="server-updated">
+                                Not received
+                            </strong>
+                        </div>
+                    </div>
                 </div>
-
-                <div class="host-status-card">
-                    <span>Mode</span>
-                    <strong>Deployment Docs</strong>
+            </section>
+            <section aria-labelledby="server-auth-title" class="server-section" id="server-auth">
+                <div class="server-section-heading">
+                    <h2 id="server-auth-title">
+                        Sign in
+                    </h2>
+                    <p>
+                        Administrator access or an explicit
+                        <code>
+                            server.read
+                        </code>
+                        delegation is required.
+                    </p>
                 </div>
+                <form action="#" class="server-form" id="server-login" method="post">
+                    <label>
+                        Account
+                        <input autocomplete="username" id="server-username" maxlength="48" name="username" required="">
+                    </label>
+                    <label>
+                        Account passphrase
+                        <input autocomplete="current-password" id="server-passphrase" name="passphrase" required="" type="password">
+                    </label>
+                    <button disabled="" id="server-login-button" type="submit">
+                        Continue to GPG proof
+                    </button>
+                </form>
+                <p>
+                    GPG signing keys and PINs stay in your local GPG client.
+                </p>
+            </section>
+            <section aria-labelledby="server-proof-title" class="server-section" hidden="" id="server-proof">
+                <h2 id="server-proof-title">
+                    Verify your approved GPG key
+                </h2>
+                <p id="server-fingerprint">
+                </p>
+                <label>
+                    Exact challenge
+                    <textarea id="server-challenge" readonly="" spellcheck="false"></textarea>
+                </label>
+                <button id="server-download-challenge" type="button">
+                    Download exact challenge
+                </button>
+                <label>
+                    Local signing command
+                    <input id="server-sign-command" readonly="" spellcheck="false">
+                </label>
+                <form class="server-form" id="server-signature-form">
+                    <label>
+                        Armored detached signature
+                        <textarea id="server-signature" required="" spellcheck="false"></textarea>
+                    </label>
+                    <label>
+                        Load signature file
+                        <input accept=".asc,.sig" id="server-signature-file" type="file">
+                    </label>
+                    <button id="server-verify-button" type="submit">
+                        Verify signature
+                    </button>
+                </form>
+            </section>
+            <div hidden="" id="server-private">
+                <section aria-label="Session controls" class="server-section server-toolbar">
+                    <p id="server-account">
+                    </p>
+                    <div class="server-actions">
+                        <button id="server-refresh" type="button">
+                            Refresh host report
+                        </button>
+                        <button id="server-logout" type="button">
+                            Sign out
+                        </button>
+                    </div>
+                </section>
+                <section aria-labelledby="server-services-title" class="server-section">
+                    <div class="server-section-heading">
+                        <h2 id="server-services-title">
+                            Assigned service portals
+                        </h2>
+                        <p>
+                            Service grants and file/feed sharing are checked independently by the private host.
+                        </p>
+                    </div>
+                    <div class="server-grid" id="server-services">
+                    </div>
+                    <p hidden="" id="server-services-empty">
+                        No service areas are assigned to this account.
+                    </p>
+                </section>
+                <section aria-labelledby="server-operations-title" class="server-section">
+                    <div class="server-section-heading">
+                        <h2 id="server-operations-title">
+                            Operations
+                        </h2>
+                        <p>
+                            Only areas assigned to this account appear here.
+                        </p>
+                    </div>
+                    <nav aria-label="Assigned operations areas" class="server-grid" id="server-operations">
+                    </nav>
+                </section>
+                <section aria-labelledby="server-hosts-title" class="server-section">
+                    <div class="server-section-heading">
+                        <h2 id="server-hosts-title">
+                            Host reports
+                        </h2>
+                        <p id="server-monitor-note">
+                            Waiting for a host snapshot.
+                        </p>
+                    </div>
+                    <div class="server-policy-grid" id="server-hosts">
+                    </div>
+                    <p hidden="" id="server-hosts-empty">
+                        No host reports are registered. Start the monitor on the private desktop host.
+                    </p>
+                </section>
+                <section aria-labelledby="server-files-title" class="server-section">
+                    <div class="server-section-heading">
+                        <h2 id="server-files-title">
+                            Deployment references
+                        </h2>
+                        <p>
+                            Reference names and examples; actual host configuration and private files remain on the desktop server.
+                        </p>
+                    </div>
+                    <div class="server-table-wrap">
+                        <table class="server-table">
+                            <caption>
+                                Configuration locations and purpose
+                            </caption>
+                            <thead>
+                                <tr>
+                                    <th>
+                                        Resource
+                                    </th>
+                                    <th>
+                                        Location
+                                    </th>
+                                    <th>
+                                        Purpose
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        Docker Compose
+                                    </td>
+                                    <td>
+                                        Private host /
+                                        <code>
+                                            docker-compose.yml
+                                        </code>
+                                    </td>
+                                    <td>
+                                        Owner-reviewed container deployment and service orchestration.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        nginx
+                                    </td>
+                                    <td>
+                                        Private host /
+                                        <code>
+                                            nginx.conf
+                                        </code>
+                                    </td>
+                                    <td>
+                                        TLS and reverse proxy to the loopback Python API.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        Python requirements
+                                    </td>
+                                    <td>
+                                        Private host /
+                                        <code>
+                                            requirements.txt
+                                        </code>
+                                    </td>
+                                    <td>
+                                        Pinned dependencies for the installed API and service connectors.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        Python API
+                                    </td>
+                                    <td>
+                                        Private host /
+                                        <code>
+                                            server.py
+                                        </code>
+                                    </td>
+                                    <td>
+                                        Authenticated accounts, service grants, encrypted records and protected media.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        Legacy Flask / Python files
+                                    </td>
+                                    <td>
+                                        Review locally before use
+                                    </td>
+                                    <td>
+                                        Earlier prototypes are documentation references, not a verified running service.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        ZIRA AI
+                                    </td>
+                                    <td>
+                                        Host integration pending
+                                    </td>
+                                    <td>
+                                        Register an authenticated host integration before enabling a live portal.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p>
+                        <a href="../api/">
+                            Authenticated API catalog
+                        </a>
+                        ·
+                        <a href="#server-systemd-title">
+                            Bitnodes service example
+                        </a>
+                    </p>
+                </section>
+                <section aria-labelledby="server-systemd-title" class="server-section">
+                    <div class="server-section-heading">
+                        <h2 id="server-systemd-title">
+                            Host service reference
+                        </h2>
+                        <p>
+                            Optional Linux/VM service reference. The Windows controller uses private-server/runtime; infrastructure state uses ZZX-SERVER/runtime. This does not report its runtime state.
+                        </p>
+                    </div>
+                    <pre class="server-code"><code>[Unit]
+Description=ZZX-Labs Bitnodes Crawler Daemon
+After=network-online.target redis-server.service
+Wants=network-online.target
 
-                <div class="host-status-card">
-                    <span>Updated</span>
-                    <strong id="host-updated">—</strong>
-                </div>
+[Service]
+Type=simple
+WorkingDirectory=/srv/zzx-labs-rd-site
+ExecStart=/usr/bin/python3 /srv/zzx-labs-rd-site/tools/bitnodes/bitnodesd.py run
+ExecStop=/usr/bin/python3 /srv/zzx-labs-rd-site/tools/bitnodes/bitnodesd.py stop
+Restart=always
+RestartSec=10
+User=zzx
+Group=zzx
+Environment=PYTHONUNBUFFERED=1
+Environment=REDIS_SOCKET=/tmp/redis.sock
+EnvironmentFile=-/etc/zzx-labs/bitnodes.env
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+                </section>
+                <section aria-labelledby="server-boundary-title" class="server-section">
+                    <div class="server-section-heading">
+                        <h2 id="server-boundary-title">
+                            Deployment boundary
+                        </h2>
+                        <p>
+                            The public repository supplies the interface; the private host enforces access and stores operational data.
+                        </p>
+                    </div>
+                    <div class="server-policy-grid">
+                        <div class="server-policy-card">
+                            <h3>
+                                Public frontend
+                            </h3>
+                            <p>
+                                HTML, CSS, JavaScript and generic examples may be public. Directory names and noindex do not enforce authorization.
+                            </p>
+                        </div>
+                        <div class="server-policy-card">
+                            <h3>
+                                Private host
+                            </h3>
+                            <p>
+                                Keys, credentials, logs, databases, production configuration and media remain on the desktop host.
+                            </p>
+                        </div>
+                        <div class="server-policy-card">
+                            <h3>
+                                Verified reports
+                            </h3>
+                            <p>
+                                Reports include their source timestamp. Stale reports and unreachable ports remain explicitly identified.
+                            </p>
+                        </div>
+                        <div class="server-policy-card">
+                            <h3>
+                                Scoped operations
+                            </h3>
+                            <p>
+                                Administrative permissions do not automatically grant access to private music, video, cameras or files.
+                            </p>
+                        </div>
+                    </div>
+                </section>
             </div>
-        </div>
-    </section>
-
-    <section class="host-section">
-        <div class="host-section-heading">
-            <h2>Server Deployment Areas</h2>
-            <p>Host-side resources for Linux deployment, daemon control, service supervision, and operational mirrors.</p>
-        </div>
-
-        <div class="host-grid">
-            <a href="./systemd/" class="host-card host-card-primary">
-                <span>systemd</span>
-                <h3>systemd Services</h3>
-                <p>Service units, timers, daemon launchers, restart policies, and Linux host process supervision.</p>
-            </a>
-
-            <a href="../__server/" class="host-card host-card-primary">
-                <span>Frontend</span>
-                <h3>__server Portal</h3>
-                <p>Static server resource portal for nginx, Flask, Docker, SFTP, email, storage, and ZIRA.</p>
-            </a>
-
-            <a href="../__server/nginx/" class="host-card host-card-primary">
-                <span>Proxy</span>
-                <h3>nginx Portal</h3>
-                <p>nginx routing, reverse proxy, static serving, API proxy, cache rules, and security headers.</p>
-            </a>
-
-            <a href="../__server/flask/" class="host-card host-card-primary">
-                <span>API</span>
-                <h3>Flask Portal</h3>
-                <p>Flask API launcher, API documentation, backend service planning, and local host integration.</p>
-            </a>
-
-            <a href="../bitcoin/bitnodes/" class="host-card">
-                <span>Bitnodes</span>
-                <h3>BitnodesZZX</h3>
-                <p>Bitcoin node crawler frontend, API snapshots, enrichment, mapping, and daemon status outputs.</p>
-            </a>
-
-            <a href="../bitcoin/bpi/" class="host-card">
-                <span>BPI</span>
-                <h3>ZZXBPI</h3>
-                <p>Bitcoin price index, exchange data, widgets, and JSON feeds served from the public repo.</p>
-            </a>
-
-            <a href="../bitcoin/mempoolspace/" class="host-card">
-                <span>Mempool</span>
-                <h3>MempoolspaceZZX</h3>
-                <p>Local mempool.space mirror, fee data, blockspace views, and Bitcoin network dashboards.</p>
-            </a>
-
-            <a href="../_dashboard/" class="host-card">
-                <span>NOC</span>
-                <h3>System Dashboard</h3>
-                <p>Operations dashboard for uptime, logs, system status, traffic overview, and service health.</p>
-            </a>
-        </div>
-    </section>
-
-    <section class="host-section">
-        <div class="host-section-heading">
-            <h2>Known Host Service Files</h2>
-            <p>Current host-side service references under `server/systemd/`.</p>
-        </div>
-
-        <div class="host-table-wrap">
-            <table class="host-table">
-                <thead>
-                    <tr>
-                        <th>Service</th>
-                        <th>Path</th>
-                        <th>Purpose</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>Bitnodes Crawler</td>
-                        <td><a href="./systemd/zzx-bitnodes-crawler.service">server/systemd/zzx-bitnodes-crawler.service</a></td>
-                        <td>Persistent Bitnodes daemon service using `tools/bitnodes/bitnodesd.py` or wrapper routing.</td>
-                    </tr>
-                    <tr>
-                        <td>Future Flask API</td>
-                        <td><a href="./systemd/">server/systemd/</a></td>
-                        <td>Recommended location for `zzx-labs-api.service` and related backend units.</td>
-                    </tr>
-                    <tr>
-                        <td>Future Timers</td>
-                        <td><a href="./systemd/">server/systemd/</a></td>
-                        <td>Recommended location for snapshot, backup, crawl, enrichment, and map-build timers.</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <section class="host-section">
-        <div class="host-section-heading">
-            <h2>Recommended Host Layout</h2>
-            <p>Linux deployment structure for a production or private mirror host.</p>
-        </div>
-
-        <pre class="host-code"><code>/srv/zzx-labs/
-├── index.html
-├── static/
-├── bitcoin/
-│   ├── bpi/
-│   ├── bitnodes/
-│   └── mempoolspace/
-├── tools/
-│   └── bitnodes/
-├── __server/
-│   ├── zzx-labs.py
-│   ├── zzx-labs-server.py
-│   ├── nginx.conf
-│   └── docker-compose.yml
-├── server/
-│   └── systemd/
-├── run/
-│   ├── bitnodesd.pid
-│   └── bitnodesd.status.json
-└── log/
-    ├── bitnodes/
-    ├── flask.log
-    └── nginx/</code></pre>
-    </section>
-
-    <section class="host-section">
-        <div class="host-section-heading">
-            <h2>Host Operations Policy</h2>
-            <p>Rules for safe deployment documentation and clean production practice.</p>
-        </div>
-
-        <div class="host-policy-grid">
-            <div class="host-policy-card">
-                <h3>Public-Safe Units</h3>
-                <p>Commit reusable service templates, but keep private hostnames, secrets, and environment values out of Git.</p>
+            <noscript>
+                <p class="server-warning">
+                    JavaScript is required for authenticated server access. The public page contains no private host reports.
+                </p>
+            </noscript>
+        </main>
+        <footer>
+            <div id="zzx-footer">
             </div>
-
-            <div class="host-policy-card">
-                <h3>Use Environment Files</h3>
-                <p>Place host-specific runtime values in `/etc/zzx-labs/*.env` and never commit those files.</p>
-            </div>
-
-            <div class="host-policy-card">
-                <h3>Separate Logs</h3>
-                <p>Write logs to controlled runtime paths, sanitize any public summaries, and avoid publishing raw logs.</p>
-            </div>
-
-            <div class="host-policy-card">
-                <h3>Restart Cleanly</h3>
-                <p>Use systemd restart policies for crawlers, APIs, timers, mirrors, and long-running host services.</p>
-            </div>
-        </div>
-    </section>
-</main>
-
-<footer>
-    <div id="zzx-footer"></div>
-</footer>
-</body>
+        </footer>
+    </body>
 </html>
