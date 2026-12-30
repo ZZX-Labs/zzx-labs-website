@@ -22,7 +22,7 @@
         const state = $("#admin-portal-state");
 
         if (state) {
-            state.textContent = "Ready";
+            state.textContent = "Static reference";
         }
 
         const updated = $("#admin-updated-at");
