@@ -23,7 +23,7 @@
         const updated = $("#security-updated");
 
         if (state) {
-            state.textContent = "Ready";
+            state.textContent = "Static reference";
         }
 
         if (updated) {
