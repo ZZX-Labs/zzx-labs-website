@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta content="width=device-width,initial-scale=1" name="viewport">
+        <meta content="no-referrer" name="referrer">
+        <meta content="ZZX-Labs R&amp;D research journal" name="description">
+        <meta content="script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" http-equiv="Content-Security-Policy">
+        <title>
+            Editorial portal | ZZX-Labs R&amp;D
+        </title>
+        <link href="https://zzx-labs.io/blog/editor/" rel="canonical">
+        <link href="../../blog/rss.xml" rel="alternate" title="ZZX-Labs RSS" type="application/rss+xml">
+        <link href="../../static/styles.css" rel="stylesheet">
+        <link href="../../blog/style.css" rel="stylesheet">
+        <script defer="" src="../../static/js/theme.js">
+        </script>
+        <script defer="" src="../../static/script.js">
+        </script>
+        <script defer="" src="../../blog/script.js">
+        </script>
+        <script defer="" src="editor.js">
+        </script>
+    </head>
+    <body class="zzx-research" data-blog-view="editor">
+        <a class="skip-link" href="#main-content">
+            Skip to content
+        </a>
+        <header>
+            <div id="zzx-header">
+            </div>
+        </header>
+        <div class="blog-shell">
+            <header class="research-header">
+                <div class="container header-inner">
+                    <a class="wordmark" href="../../blog/">
+                        <span class="wordmark-label">
+                            <strong>
+                                ZZX-LABS
+                            </strong>
+                            <small>
+                                RESEARCH &amp; DEVELOPMENT JOURNAL
+                            </small>
+                        </span>
+                    </a>
+                    <nav aria-label="Blog sections" class="main-nav">
+                        <a href="../../blog/">
+                            Research desk
+                        </a>
+                        <a href="../../blog/journal/">
+                            Journal
+                        </a>
+                        <a href="../../blog/blog-posts/">
+                            Archives
+                        </a>
+                        <a href="../../blog/rss/">
+                            RSS / Feeds
+                        </a>
+                        <a href="../../blog/api/">
+                            API
+                        </a>
+                        <a href="../../blog/editor/">
+                            Editor
+                        </a>
+                    </nav>
+                </div>
+            </header>
+            <main class="container" id="main-content">
+                <section class="article-shell editor-form">
+                    <h1>
+                        Blog editorial portal
+                    </h1>
+                    <p id="editor-status" role="status">
+                        Loading private-host configuration…
+                    </p>
+                    <section id="editor-auth">
+                        <form id="editor-login">
+                            <label>
+                                Account
+                                <input autocomplete="username" id="account-name" required="">
+                            </label>
+                            <label>
+                                Account passphrase
+                                <input autocomplete="current-password" id="account-pass" required="" type="password">
+                            </label>
+                            <button disabled="" id="editor-login-button">
+                                Continue to GPG proof
+                            </button>
+                        </form>
+                        <p>
+                            Enter GPG PINs only in your local GPG client.
+                        </p>
+                    </section>
+                    <section hidden="" id="editor-proof">
+                        <label>
+                            Exact challenge
+                            <textarea id="challenge" readonly=""></textarea>
+                        </label>
+                        <button id="challenge-download" type="button">
+                            Download exact challenge
+                        </button>
+                        <label>
+                            Local signing command
+                            <input id="sign-command" readonly="">
+                        </label>
+                        <form id="editor-sign">
+                            <label>
+                                Armored detached signature
+                                <textarea id="signature" required=""></textarea>
+                            </label>
+                            <input accept=".asc,.sig" id="signature-file" type="file">
+                            <button>
+                                Verify signature
+                            </button>
+                        </form>
+                    </section>
+                    <section hidden="" id="editor-private">
+                        <div class="editor-tools">
+                            <button id="new-draft" type="button">
+                                New private draft
+                            </button>
+                            <button id="renew-proof" type="button">
+                                Renew GPG proof
+                            </button>
+                            <button id="editor-logout" type="button">
+                                Sign out
+                            </button>
+                        </div>
+                        <h2>
+                            Private post tank
+                        </h2>
+                        <div class="editor-tools" id="queue">
+                        </div>
+                        <p id="revision">
+                        </p>
+                        <label>
+                            Stable slug
+                            <input id="slug" maxlength="120">
+                        </label>
+                        <label>
+                            Title
+                            <input id="title" maxlength="180">
+                        </label>
+                        <label>
+                            Summary
+                            <textarea id="summary" maxlength="800"></textarea>
+                        </label>
+                        <label>
+                            Byline
+                            <input id="byline" maxlength="100">
+                        </label>
+                        <label>
+                            Category
+                            <input id="category" maxlength="100">
+                        </label>
+                        <label>
+                            Tags, comma separated
+                            <input id="tags">
+                        </label>
+                        <label>
+                            Cover object ID, optional
+                            <input id="hero">
+                        </label>
+                        <label>
+                            Cover alt text
+                            <input id="hero-alt" maxlength="500">
+                        </label>
+                        <label>
+                            Body (plain text or basic Markdown)
+                            <textarea id="body" maxlength="100000"></textarea>
+                        </label>
+                        <div class="editor-tools">
+                            <button id="save" type="button">
+                                Save private draft
+                            </button>
+                            <button id="preview" type="button">
+                                Preview unsaved body
+                            </button>
+                        </div>
+                        <div class="article-body" id="preview-body">
+                        </div>
+                        <h2>
+                            Review the saved revision
+                        </h2>
+                        <label>
+                            <input id="approve-text" type="checkbox">
+                            Text, facts and links reviewed
+                        </label>
+                        <label>
+                            <input id="approve-tags" type="checkbox">
+                            Category and tags reviewed
+                        </label>
+                        <label>
+                            <input id="approve-media" type="checkbox">
+                            Cover, alt text and public-media decision reviewed
+                        </label>
+                        <label>
+                            Required review note
+                            <textarea id="review-note" maxlength="2000"></textarea>
+                        </label>
+                        <div class="editor-tools">
+                            <button id="review" type="button">
+                                Approve saved revision
+                            </button>
+                            <button id="publish" type="button">
+                                Publish approved revision
+                            </button>
+                            <button id="unpublish" type="button">
+                                Withdraw live host snapshot
+                            </button>
+                        </div>
+                        <p>
+                            Saving does not publish. Draft changes invalidate prior approval. Publishing uses the last saved and reviewed revision. Exported GitHub copies require a separate reviewed deployment to update or remove.
+                        </p>
+                        <h2>
+                            Cover approval
+                        </h2>
+                        <p>
+                            Import/upload images into your private data-storage vault first. Public approval allows anonymous retrieval of this selected image. Other files remain private.
+                        </p>
+                        <button id="media-list" type="button">
+                            List registered covers
+                        </button>
+                        <label>
+                            Vault object ID
+                            <input id="media-id">
+                        </label>
+                        <label>
+                            Stable PNG/JPEG alias
+                            <input id="media-alias">
+                        </label>
+                        <label>
+                            Alt text
+                            <input id="media-alt">
+                        </label>
+                        <label>
+                            <input id="media-public" type="checkbox">
+                            Explicitly permit public image delivery
+                        </label>
+                        <button id="media-save" type="button">
+                            Save cover approval
+                        </button>
+                        <pre id="media-output"></pre>
+                    </section>
+                </section>
+            </main>
+            <footer class="research-footer container">
+                <p>
+                    ZZX-Labs R&amp;D ·
+                    <a href="../../blog/rss.xml">
+                        RSS
+                    </a>
+                    ·
+                    <a href="../../blog/api/posts.json">
+                        JSON API
+                    </a>
+                </p>
+            </footer>
+        </div>
+        <footer>
+            <div id="zzx-footer">
+            </div>
+        </footer>
+    </body>
+</html>
