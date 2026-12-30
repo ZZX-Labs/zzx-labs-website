@@ -1,205 +1,339 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
-    <meta name="description" content="ZZX-Labs R&D system dashboard and operations portal.">
-
-    <title>System Dashboard | ZZX-Labs R&D</title>
-
-    <link rel="icon" href="../static/icons/favicon.ico" type="image/x-icon">
-    <link rel="icon" href="../static/icons/favicon-32.png" sizes="32x32" type="image/png">
-    <link rel="icon" href="../static/icons/favicon-16.png" sizes="16x16" type="image/png">
-    <link rel="apple-touch-icon" href="../static/icons/apple-touch-icon.png">
-
-    <link rel="stylesheet" href="../static/styles.css">
-    <link rel="stylesheet" href="./_dashboard.css">
-
-    <script src="../static/script.js" defer></script>
-    <script src="./_dashboard.js" defer></script>
-</head>
-<body data-dashboard-page="home">
-<header>
-    <div id="zzx-header"></div>
-</header>
-
-<main class="dashboard-main">
-    <div id="ticker-container"></div>
-
-    <section class="dashboard-hero" aria-labelledby="dashboard-title">
-        <div class="dashboard-overlay"></div>
-
-        <div class="dashboard-content">
-            <p class="dashboard-kicker">ZZX-Labs R&D</p>
-            <h1 id="dashboard-title">System Dashboard</h1>
-
-            <p class="dashboard-subtitle">
-                Network operations dashboard for public site health, crawler status,
+    <head>
+        <meta charset="utf-8">
+        <meta content="width=device-width, initial-scale=1.0" name="viewport">
+        <meta content="noindex, nofollow, noarchive, nosnippet" name="robots">
+        <meta content="ZZX-Labs R&amp;D system dashboard and operations portal." name="description">
+        <title>System Dashboard | ZZX-Labs R&amp;D</title>
+        <link href="../static/icons/favicon.ico" rel="icon" type="image/x-icon">
+        <link href="../static/icons/favicon-32.png" rel="icon" sizes="32x32" type="image/png">
+        <link href="../static/icons/favicon-16.png" rel="icon" sizes="16x16" type="image/png">
+        <link href="../static/icons/apple-touch-icon.png" rel="apple-touch-icon">
+        <link href="../static/styles.css" rel="stylesheet">
+        <link href="./_dashboard.css" rel="stylesheet">
+        <script defer="" src="../static/script.js">
+        </script>
+        <script defer="" src="./_dashboard.js">
+        </script>
+        <link href="../static/css/zzx-access.css" rel="stylesheet">
+        <link href="../static/css/zzx-restored-pages.css" rel="stylesheet">
+        <script defer="True" src="../static/js/theme.js">
+        </script>
+        <script defer="True" src="../static/js/zzx-access/app.js?v=052">
+        </script>
+        <meta content="no-referrer" name="referrer">
+    </head>
+    <body data-dashboard-page="home">
+        <header>
+            <div id="zzx-header">
+            </div>
+        </header>
+        <main class="dashboard-main">
+            <div id="ticker-container">
+            </div>
+            <section aria-labelledby="dashboard-title" class="dashboard-hero">
+                <div class="dashboard-overlay">
+                </div>
+                <div class="dashboard-content">
+                    <p class="dashboard-kicker">
+                        ZZX-Labs R&amp;D
+                    </p>
+                    <h1 id="dashboard-title">
+                        System Dashboard
+                    </h1>
+                    <p class="dashboard-subtitle">
+                        Network operations dashboard for public site health, crawler status,
                 server-facing resources, API outputs, uptime monitoring, release state,
                 and operational visibility.
-            </p>
-
-            <div class="dashboard-status-grid">
-                <div class="dashboard-status-card">
-                    <span>Portal</span>
-                    <strong id="dashboard-state">Ready</strong>
+                    </p>
+                    <div class="dashboard-status-grid">
+                        <div class="dashboard-status-card">
+                            <span>
+                                Portal
+                            </span>
+                            <strong id="dashboard-state">
+                                Ready
+                            </strong>
+                        </div>
+                        <div class="dashboard-status-card">
+                            <span>
+                                Mode
+                            </span>
+                            <strong>
+                                Static NOC
+                            </strong>
+                        </div>
+                        <div class="dashboard-status-card">
+                            <span>
+                                Indexing
+                            </span>
+                            <strong>
+                                Noindex
+                            </strong>
+                        </div>
+                        <div class="dashboard-status-card">
+                            <span>
+                                Updated
+                            </span>
+                            <strong id="dashboard-updated">
+                                —
+                            </strong>
+                        </div>
+                    </div>
                 </div>
-
-                <div class="dashboard-status-card">
-                    <span>Mode</span>
-                    <strong>Static NOC</strong>
+            </section>
+            <section class="dashboard-section">
+                <div class="dashboard-section-heading">
+                    <h2>
+                        Operations Panels
+                    </h2>
+                    <p>
+                        Core views for system state, uptime, service logs, traffic, and server health.
+                    </p>
                 </div>
-
-                <div class="dashboard-status-card">
-                    <span>Indexing</span>
-                    <strong>Noindex</strong>
+                <div class="dashboard-grid">
+                    <a class="dashboard-card dashboard-card-primary" href="./system-status/">
+                        <span>
+                            System
+                        </span>
+                        <h3>
+                            System Status
+                        </h3>
+                        <p>
+                            Overall site state, deployment condition, operational mode, and current public-service status.
+                        </p>
+                    </a>
+                    <a class="dashboard-card dashboard-card-primary" href="./server-health/">
+                        <span>
+                            Server
+                        </span>
+                        <h3>
+                            Server Health
+                        </h3>
+                        <p>
+                            Future host telemetry for nginx, Flask, crawler daemon, storage, and local mirrors.
+                        </p>
+                    </a>
+                    <a class="dashboard-card dashboard-card-primary" href="./uptime-monitoring/">
+                        <span>
+                            Uptime
+                        </span>
+                        <h3>
+                            Uptime Monitoring
+                        </h3>
+                        <p>
+                            Availability checks for site pages, APIs, widgets, mirrors, and public service endpoints.
+                        </p>
+                    </a>
+                    <a class="dashboard-card dashboard-card-primary" href="./traffic-overview/">
+                        <span>
+                            Traffic
+                        </span>
+                        <h3>
+                            Traffic Overview
+                        </h3>
+                        <p>
+                            High-level traffic visibility across public pages, tools, research, downloads, and widgets.
+                        </p>
+                    </a>
+                    <a class="dashboard-card dashboard-card-primary" href="./service-logs/">
+                        <span>
+                            Logs
+                        </span>
+                        <h3>
+                            Service Logs
+                        </h3>
+                        <p>
+                            Frontend-safe log summaries, public incident notes, release events, and operational records.
+                        </p>
+                    </a>
+                    <a class="dashboard-card dashboard-card-primary" href="../_admin/">
+                        <span>
+                            Admin
+                        </span>
+                        <h3>
+                            Admin Portal
+                        </h3>
+                        <p>
+                            Return to the parent administrative control panel for all operator-facing sections.
+                        </p>
+                    </a>
                 </div>
-
-                <div class="dashboard-status-card">
-                    <span>Updated</span>
-                    <strong id="dashboard-updated">—</strong>
+            </section>
+            <section class="dashboard-section">
+                <div class="dashboard-section-heading">
+                    <h2>
+                        Bitcoin Infrastructure
+                    </h2>
+                    <p>
+                        Operational links for ZZXBPI, BitnodesZZX, MempoolspaceZZX, and crawler/API status outputs.
+                    </p>
                 </div>
-            </div>
-        </div>
-    </section>
-
-    <section class="dashboard-section">
-        <div class="dashboard-section-heading">
-            <h2>Operations Panels</h2>
-            <p>Core views for system state, uptime, service logs, traffic, and server health.</p>
-        </div>
-
-        <div class="dashboard-grid">
-            <a href="./system-status/" class="dashboard-card dashboard-card-primary">
-                <span>System</span>
-                <h3>System Status</h3>
-                <p>Overall site state, deployment condition, operational mode, and current public-service status.</p>
-            </a>
-
-            <a href="./server-health/" class="dashboard-card dashboard-card-primary">
-                <span>Server</span>
-                <h3>Server Health</h3>
-                <p>Future host telemetry for nginx, Flask, crawler daemon, storage, and local mirrors.</p>
-            </a>
-
-            <a href="./uptime-monitoring/" class="dashboard-card dashboard-card-primary">
-                <span>Uptime</span>
-                <h3>Uptime Monitoring</h3>
-                <p>Availability checks for site pages, APIs, widgets, mirrors, and public service endpoints.</p>
-            </a>
-
-            <a href="./traffic-overview/" class="dashboard-card dashboard-card-primary">
-                <span>Traffic</span>
-                <h3>Traffic Overview</h3>
-                <p>High-level traffic visibility across public pages, tools, research, downloads, and widgets.</p>
-            </a>
-
-            <a href="./service-logs/" class="dashboard-card dashboard-card-primary">
-                <span>Logs</span>
-                <h3>Service Logs</h3>
-                <p>Frontend-safe log summaries, public incident notes, release events, and operational records.</p>
-            </a>
-
-            <a href="../_admin/" class="dashboard-card dashboard-card-primary">
-                <span>Admin</span>
-                <h3>Admin Portal</h3>
-                <p>Return to the parent administrative control panel for all operator-facing sections.</p>
-            </a>
-        </div>
-    </section>
-
-    <section class="dashboard-section">
-        <div class="dashboard-section-heading">
-            <h2>Bitcoin Infrastructure</h2>
-            <p>Operational links for ZZXBPI, BitnodesZZX, MempoolspaceZZX, and crawler/API status outputs.</p>
-        </div>
-
-        <div class="dashboard-grid dashboard-grid-compact">
-            <a href="../bitcoin/bpi/" class="dashboard-card">
-                <span>BPI</span>
-                <h3>ZZXBPI</h3>
-                <p>Bitcoin price index, exchange feeds, ticker widgets, market snapshots, and converter data.</p>
-            </a>
-
-            <a href="../bitcoin/bitnodes/" class="dashboard-card">
-                <span>Nodes</span>
-                <h3>BitnodesZZX</h3>
-                <p>Bitcoin node crawler frontend, maps, rankings, reachability, latency, and network distribution.</p>
-            </a>
-
-            <a href="../bitcoin/bitnodes/api/" class="dashboard-card">
-                <span>API</span>
-                <h3>Bitnodes API</h3>
-                <p>Static JSON API outputs produced by crawler, enrichment, attribution, and map systems.</p>
-            </a>
-
-            <a href="../bitcoin/mempoolspace/" class="dashboard-card">
-                <span>Mempool</span>
-                <h3>MempoolspaceZZX</h3>
-                <p>Local mempool.space mirror, blockspace metrics, fees, blocks, and transaction-state widgets.</p>
-            </a>
-        </div>
-    </section>
-
-    <section class="dashboard-section">
-        <div class="dashboard-section-heading">
-            <h2>Server Resource Index</h2>
-            <p>Static frontend links for current and planned server-related directories.</p>
-        </div>
-
-        <div class="dashboard-table-wrap">
-            <table class="dashboard-table">
-                <thead>
-                    <tr>
-                        <th>Resource</th>
-                        <th>Path</th>
-                        <th>Role</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>Server Portal</td>
-                        <td><a href="../__server/">__server/</a></td>
-                        <td>Frontend index for server-facing resources, docs, and deployment files.</td>
-                    </tr>
-                    <tr>
-                        <td>nginx</td>
-                        <td><a href="../__server/nginx/">__server/nginx/</a></td>
-                        <td>Routing, reverse proxy, mirror hosting, and deployment notes.</td>
-                    </tr>
-                    <tr>
-                        <td>Flask</td>
-                        <td><a href="../__server/flask/">__server/flask/</a></td>
-                        <td>Future Flask API instance documentation and service bridge.</td>
-                    </tr>
-                    <tr>
-                        <td>SFTP</td>
-                        <td><a href="../__server/_sftp/">__server/_sftp/</a></td>
-                        <td>Private file transfer service planning and documentation.</td>
-                    </tr>
-                    <tr>
-                        <td>Private Email</td>
-                        <td><a href="../__server/_email/">__server/_email/</a></td>
-                        <td>Private email service planning and operational notes.</td>
-                    </tr>
-                    <tr>
-                        <td>ZIRA AI</td>
-                        <td><a href="../__server/_zira-ai/">__server/_zira-ai/</a></td>
-                        <td>Adaptive AI assistant service documentation and future interface.</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <section class="dashboard-section dashboard-service-unit">
-        <div class="dashboard-section-heading">
-            <h2>Bitnodes Daemon Service</h2>
-            <p>Reference target for the host-side crawler daemon service.</p>
-        </div>
-
-        <pre class="dashboard-code"><code>[Unit]
+                <div class="dashboard-grid dashboard-grid-compact">
+                    <a class="dashboard-card" href="../bitcoin/bpi/">
+                        <span>
+                            BPI
+                        </span>
+                        <h3>
+                            ZZXBPI
+                        </h3>
+                        <p>
+                            Bitcoin price index, exchange feeds, ticker widgets, market snapshots, and converter data.
+                        </p>
+                    </a>
+                    <a class="dashboard-card" href="../bitcoin/bitnodes/">
+                        <span>
+                            Nodes
+                        </span>
+                        <h3>
+                            BitnodesZZX
+                        </h3>
+                        <p>
+                            Bitcoin node crawler frontend, maps, rankings, reachability, latency, and network distribution.
+                        </p>
+                    </a>
+                    <a class="dashboard-card" href="../bitcoin/bitnodes/api/">
+                        <span>
+                            API
+                        </span>
+                        <h3>
+                            Bitnodes API
+                        </h3>
+                        <p>
+                            Static JSON API outputs produced by crawler, enrichment, attribution, and map systems.
+                        </p>
+                    </a>
+                    <a class="dashboard-card" href="../bitcoin/mempoolspace/">
+                        <span>
+                            Mempool
+                        </span>
+                        <h3>
+                            MempoolspaceZZX
+                        </h3>
+                        <p>
+                            Local mempool.space mirror, blockspace metrics, fees, blocks, and transaction-state widgets.
+                        </p>
+                    </a>
+                </div>
+            </section>
+            <section class="dashboard-section">
+                <div class="dashboard-section-heading">
+                    <h2>
+                        Server Resource Index
+                    </h2>
+                    <p>
+                        Static frontend links for current and planned server-related directories.
+                    </p>
+                </div>
+                <div class="dashboard-table-wrap">
+                    <table class="dashboard-table">
+                        <thead>
+                            <tr>
+                                <th>
+                                    Resource
+                                </th>
+                                <th>
+                                    Path
+                                </th>
+                                <th>
+                                    Role
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    Server Portal
+                                </td>
+                                <td>
+                                    <a href="../__server/">
+                                        __server/
+                                    </a>
+                                </td>
+                                <td>
+                                    Frontend index for server-facing resources, docs, and deployment files.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    nginx
+                                </td>
+                                <td>
+                                    <a href="../__server/nginx/">
+                                        __server/nginx/
+                                    </a>
+                                </td>
+                                <td>
+                                    Routing, reverse proxy, mirror hosting, and deployment notes.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    Flask
+                                </td>
+                                <td>
+                                    <a href="../__server/flask/">
+                                        __server/flask/
+                                    </a>
+                                </td>
+                                <td>
+                                    Future Flask API instance documentation and service bridge.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    SFTP
+                                </td>
+                                <td>
+                                    <a href="../__server/_sftp/">
+                                        __server/_sftp/
+                                    </a>
+                                </td>
+                                <td>
+                                    Private file transfer service planning and documentation.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    Private Email
+                                </td>
+                                <td>
+                                    <a href="../__server/_email/">
+                                        __server/_email/
+                                    </a>
+                                </td>
+                                <td>
+                                    Private email service planning and operational notes.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    ZIRA AI
+                                </td>
+                                <td>
+                                    <a href="../__server/_zira-ai/">
+                                        __server/_zira-ai/
+                                    </a>
+                                </td>
+                                <td>
+                                    Adaptive AI assistant service documentation and future interface.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="dashboard-section dashboard-service-unit">
+                <div class="dashboard-section-heading">
+                    <h2>
+                        Bitnodes Daemon Service
+                    </h2>
+                    <p>
+                        Reference target for the host-side crawler daemon service.
+                    </p>
+                </div>
+                <pre class="dashboard-code"><code>[Unit]
 Description=ZZX-Labs Bitnodes Crawler Daemon
 After=network-online.target redis-server.service
 Wants=network-online.target
@@ -219,11 +353,90 @@ EnvironmentFile=-/etc/zzx-labs/bitnodes.env
 
 [Install]
 WantedBy=multi-user.target</code></pre>
-    </section>
-</main>
-
-<footer>
-    <div id="zzx-footer"></div>
-</footer>
-</body>
+            </section>
+            <section aria-label="Authenticated account controls" class="access-main zzx-access" data-page="dashboard" data-zzx-access="">
+                <p class="kicker">
+                    ZZX-Labs R&amp;D / Private Access
+                </p>
+                <h2>
+                    Private account access
+                </h2>
+                <nav aria-label="Assigned areas" data-access-id="nav" id="zzx-access-nav">
+                </nav>
+                <p aria-live="polite" data-access-id="status" id="zzx-access-status" role="status">
+                    Loading private-host configuration…
+                </p>
+                <section data-access-id="auth" id="zzx-access-auth">
+                    <form data-access-id="login" id="zzx-access-login">
+                        <label>
+                            Account
+                            <input autocomplete="username" data-access-id="username" id="zzx-access-username" required="">
+                        </label>
+                        <label>
+                            Account passphrase
+                            <input autocomplete="current-password" data-access-id="passphrase" id="zzx-access-passphrase" required="" type="password">
+                        </label>
+                        <button data-access-id="login-button" disabled="" id="zzx-access-login-button">
+                            Continue to GPG proof
+                        </button>
+                    </form>
+                    <p>
+                        GPG PIN entry happens in your local GPG client, never here.
+                    </p>
+                </section>
+                <section data-access-id="proof-panel" hidden="" id="zzx-access-proof-panel">
+                    <p data-access-id="fingerprint" id="zzx-access-fingerprint">
+                    </p>
+                    <label>
+                        Exact challenge
+                        <textarea data-access-id="challenge" id="zzx-access-challenge" readonly=""></textarea>
+                    </label>
+                    <button data-access-id="download" id="zzx-access-download">
+                        Download challenge
+                    </button>
+                    <label>
+                        Local signing command
+                        <input data-access-id="command" id="zzx-access-command" readonly="">
+                    </label>
+                    <form data-access-id="proof" id="zzx-access-proof">
+                        <label>
+                            Armored detached signature
+                            <textarea data-access-id="signature" id="zzx-access-signature" required=""></textarea>
+                        </label>
+                        <label>
+                            Load signature file
+                            <input accept=".asc,.sig" data-access-id="signature-file" id="zzx-access-signature-file" type="file">
+                        </label>
+                        <button>
+                            Verify signature
+                        </button>
+                    </form>
+                </section>
+                <section data-access-id="private" hidden="" id="zzx-access-private">
+                    <div class="tools">
+                        <span data-access-id="who" id="zzx-access-who">
+                        </span>
+                        <button data-access-id="refresh" id="zzx-access-refresh">
+                            Refresh
+                        </button>
+                        <button data-access-id="renew" id="zzx-access-renew">
+                            Renew GPG proof
+                        </button>
+                        <button data-access-id="logout" id="zzx-access-logout">
+                            Sign out
+                        </button>
+                    </div>
+                    <div data-access-id="content" id="zzx-access-content">
+                    </div>
+                </section>
+                <noscript>
+                    JavaScript is needed to authenticate. Public HTML contains no private account data.
+                </noscript>
+            </section>
+        </main>
+        <footer>
+            <div id="zzx-footer">
+            </div>
+        </footer>
+    </body>
 </html>
